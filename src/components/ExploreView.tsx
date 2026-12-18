@@ -80,6 +80,15 @@ export function ExploreView({
     return byContinent;
   }, [places, searchQuery, layers.continent, layers.learningFilter, learnedSet, weakSet]);
 
+  const searchedCities = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return STARTER_CITIES.filter((city) => {
+      const parent = places.find((place) => place.id === city.placeId);
+      return [city.name, city.nativeName ?? '', city.fact, parent?.name ?? ''].some((value) => value.toLowerCase().includes(q));
+    }).slice(0, 12);
+  }, [places, searchQuery]);
+
   const visibleCities = useMemo(() => {
     if (!layers.cities) return [];
     const allowedIds = new Set(layerFilteredPlaces.map((p) => p.id));
@@ -111,7 +120,7 @@ export function ExploreView({
             type="text" inputMode="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search country, capital, or language..."
+            placeholder="Search country, capital, city, or language..."
             className="min-h-[44px] w-full rounded-xl border border-slate-700/70 bg-[#0B1228] pl-10 pr-10 text-sm text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none"
           />
           {searchQuery && (
@@ -225,6 +234,17 @@ export function ExploreView({
           }}
           onStartPakistanJourney={onStartPakistanJourney}
         />
+      )}
+
+      {searchedCities.length > 0 && !selectedCity && (
+        <div className="rounded-xl border border-emerald-500/30 bg-[#091527] p-2.5">
+          <p className="text-xs font-semibold text-emerald-200">City Results ({searchedCities.length})</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {searchedCities.map((city) => (
+              <button key={city.id} type="button" onClick={() => { onUpdateLayers((prev) => ({ ...prev, cities: true })); onSelectCity(city); onFocusCoords(city.lat, city.lng, city.name, { view: 'city' }); }} className="min-h-[34px] rounded-lg border border-emerald-500/35 bg-[#0D1E35] px-2.5 text-[11px] font-medium text-emerald-100 hover:border-emerald-400 hover:bg-emerald-500/20">{city.name}</button>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Continent Filter Bar */}
