@@ -28,7 +28,8 @@ const MODES: { id: QuizMode; label: string; desc: string }[] = [
   { id: 'spelling', label: 'Hear and Spell', desc: 'Listen to the name, choose correct spelling' },
   { id: 'bigger', label: 'True Size: Bigger?', desc: 'Which country is really bigger?' },
   { id: 'neighbours', label: 'Neighbours', desc: 'Which country shares a land border?' },
-  { id: 'mixed', label: 'Mixed Games', desc: 'Flag, capital, shape, spelling, size, neighbours and more' },
+  { id: 'border', label: 'Border Trails', desc: 'Travel country to country by land borders' },
+  { id: 'mixed', label: 'Mixed Games', desc: 'Flag, capital, shape, spelling, size, neighbours, border trails and more' },
 ];
 
 const DIFFICULTIES: { id: Difficulty; label: string }[] = [

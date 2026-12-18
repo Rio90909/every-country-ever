@@ -1,5 +1,5 @@
 import { isFlagQuizEligible } from '../data/flagMetadata';
-import { getNeighbourPlaces, getPlaceAreaKm2, isBiggerQuizEligible, isNeighboursQuizEligible, isShapeQuizEligible } from '../data/geoIndex';
+import { getBorderDistance, getNeighbourPlaces, getPlaceAreaKm2, isBiggerQuizEligible, isNeighboursQuizEligible, isShapeQuizEligible } from '../data/geoIndex';
 import { ContinentFilter, Difficulty, Place, QuizMode, QuizQuestion } from '../types/earthquest';
 
 export function filterPlaces(
@@ -58,6 +58,9 @@ export function createQuestionForPlace(
   }
   if (mode === 'neighbours') {
     return createNeighboursQuestion(target, allPlaces, isReview, rng);
+  }
+  if (mode === 'border') {
+    return createBorderQuestion(target, allPlaces, isReview, rng);
   }
   const eligible =
     mode === 'flag'
@@ -174,11 +177,36 @@ function createNeighboursQuestion(target: Place, allPlaces: Place[], isReview: b
   };
 }
 
+function createBorderQuestion(target: Place, allPlaces: Place[], isReview: boolean, rng: () => number): QuizQuestion {
+  // Border Trails: travel from target to a reachable country 2-4 borders away.
+  const destinations = shuffleWithRng(allPlaces.filter((p) => {
+    const d = getBorderDistance(target.id, p.id);
+    return d !== null && d >= 2 && d <= 4;
+  }), rng);
+  const destination = destinations[0] ?? target;
+  const destinationDistance = getBorderDistance(target.id, destination.id) ?? 0;
+  const neighbours = getNeighbourPlaces(target.id);
+  const correct = neighbours.find((p) => getBorderDistance(p.id, destination.id) === destinationDistance - 1) ?? neighbours[0] ?? target;
+  const wrongNeighbours = neighbours.filter((p) => p.id !== correct.id);
+  const others = shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && p.id !== correct.id && p.id !== destination.id && !neighbours.includes(p) && p.continent === target.continent), rng);
+  const distractors = shuffleWithRng([...wrongNeighbours, ...others], rng).slice(0, 3);
+  return {
+    id: `${target.id}-border-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
+    place: correct,
+    mode: 'border',
+    prompt: `Border Trails: travel ${target.flag} ${target.name} → ${destination.flag} ${destination.name}. Which border country is the correct next step?`,
+    options: shuffleWithRng([correct, ...distractors], rng),
+    correctId: correct.id,
+    isReview,
+    comparePlace: destination,
+  };
+}
+
 export function isQuizModeEligible(place: Place, mode: QuizMode): boolean {
   if (mode === 'flag') return isFlagQuizEligible(place.id);
   if (mode === 'shape') return isShapeQuizEligible(place.id);
   if (mode === 'bigger') return isBiggerQuizEligible(place.id);
-  if (mode === 'neighbours') return isNeighboursQuizEligible(place.id);
+  if (mode === 'neighbours' || mode === 'border') return isNeighboursQuizEligible(place.id);
   return place.capital !== 'None';
 }
 
@@ -211,7 +239,7 @@ export function buildQuizDeck(
   }
   // Mixed Games rotates every game type. Shape/bigger need map geometry,
   // so swap in an eligible unused place when the drawn one has none.
-  const rotation: QuizMode[] = ['flag', 'capital', 'shape', 'spelling', 'bigger', 'neighbours', 'country'];
+  const rotation: QuizMode[] = ['flag', 'capital', 'shape', 'spelling', 'bigger', 'neighbours', 'border', 'country'];
   const usedIds = new Set(chosen.map((p) => p.id));
   return chosen.map((place, i) => {
     const questionMode = rotation[i % rotation.length];

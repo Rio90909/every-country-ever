@@ -394,3 +394,23 @@ export function getNeighbourPlaces(placeId: string): Place[] {
 export function isNeighboursQuizEligible(placeId: string): boolean {
   return placeId !== 'antarctica' && getNeighbourPlaces(placeId).length > 0;
 }
+
+
+/** Shortest land-border route length between two places, or null if no land route. */
+export function getBorderDistance(fromId: string, toId: string): number | null {
+  if (fromId === toId) return 0;
+  const seen = new Set([fromId]);
+  let frontier = [fromId];
+  for (let distance = 1; distance <= 12; distance++) {
+    const next: string[] = [];
+    for (const id of frontier) {
+      for (const neighbour of getNeighbourPlaces(id)) {
+        if (neighbour.id === toId) return distance;
+        if (!seen.has(neighbour.id)) { seen.add(neighbour.id); next.push(neighbour.id); }
+      }
+    }
+    if (!next.length) return null;
+    frontier = next;
+  }
+  return null;
+}
