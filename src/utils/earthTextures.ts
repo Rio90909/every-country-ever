@@ -604,7 +604,7 @@ export function createEarthAlbedoTexture(
         }
       }
     }
-    ctx.fillStyle = mapStyle==='video' ? '#d8c9a3' : mapStyle==='clean' ? '#f8fafc' : mapStyle==='satellite' ? '#365314' : landGrad;
+    ctx.fillStyle = mapStyle==='video' ? '#d8c9a3' : mapStyle==='clean' ? '#f8fafc' : mapStyle==='satellite' ? '#365314' : mapStyle==='night' ? '#1e293b' : mapStyle==='neon' ? '#111827' : mapStyle==='paper' ? '#fef3c7' : landGrad;
     ctx.fill('evenodd');
   }
 
