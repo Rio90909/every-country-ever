@@ -108,7 +108,7 @@ export function ExploreView({
     <div className="flex flex-col gap-3">
       {/* Search Bar + Compact Layers Trigger */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-0 flex-[1_1_100%] sm:flex-1">
+        <div className="relative min-w-0 flex-[1_1_100%]">
           <label htmlFor="explore-search" className="sr-only">
             Search countries, capitals, or languages
           </label>
@@ -136,7 +136,7 @@ export function ExploreView({
           )}
         </div>
 
-        <button onClick={onFullScreenGlobe} className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 sm:flex-none" aria-label="Full screen"><Maximize className="h-4 w-4"/><span>Full Screen Globe</span></button>
+        <button onClick={onFullScreenGlobe} className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200" aria-label="Full screen"><Maximize className="h-4 w-4"/><span>Full Screen Globe</span></button>
         <button
           ref={layersTriggerRef}
           type="button"
@@ -144,7 +144,7 @@ export function ExploreView({
           aria-expanded={layersOpen}
           aria-label="Globe Layers"
           data-testid="layers-trigger-btn"
-          className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors sm:flex-none ${
+          className={`flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
             layersOpen || activeLayerCount > 0
               ? 'border-sky-400/75 bg-sky-500/20 text-sky-200'
               : 'border-slate-700/80 bg-[#0B1228] text-slate-200 hover:border-slate-600'

@@ -107,6 +107,11 @@ export default function App() {
   }, [updateLayers]);
 
   const panelScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMobileSheetExpanded(true); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const cameraControllerRef = useRef<GlobeCameraController | null>(null);
   const preJourneyRef = useRef<PreJourneySnapshot | null>(null);
   const quizAnswerLockRef = useRef(false);
@@ -483,9 +488,9 @@ export default function App() {
       return step ? `🇵🇰 ${step.title}` : '🇵🇰 Pakistan';
     }
     if (activeTab === 'quiz' && isQuizActivelyPlaying) return 'Quiz active · Tap an answer';
+    if (focusTarget?.label) return focusTarget.label;
     if (selectedCity) return `${selectedCity.name}`;
     if (selectedPlace) return `${selectedPlace.flag} ${selectedPlace.name}`;
-    if (focusTarget?.label) return focusTarget.label;
     return 'Drag to spin · Tap a pin';
   }, [
     isJourneyActive,
@@ -623,7 +628,7 @@ export default function App() {
             </div>
           )}
 
-          {!mobileSheetExpanded && <button onClick={()=>setMobileSheetExpanded(true)} className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 lg:hidden">Open Panel</button>}{!mobileSheetExpanded && <button onClick={()=>setRotateOn(v=>!v)} className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 rounded-full bg-slate-900/90 px-4 py-2 text-xs font-bold text-white lg:hidden">{rotateOn?'Stop Rotate':'Rotate Earth'}</button>}
+          {!mobileSheetExpanded && <button onClick={()=>setMobileSheetExpanded(true)} className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg">Open Panel</button>}{!mobileSheetExpanded && <button onClick={()=>setRotateOn(v=>!v)} className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 rounded-full bg-slate-900/90 px-4 py-2 text-xs font-bold text-white shadow-lg">{rotateOn?'Stop Rotate':'Rotate Earth'}</button>}
           {/* Subtle Globe Context Caption */}
           <div
             className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[145px] sm:max-w-[260px] truncate lg:bottom-20 ${
@@ -710,7 +715,7 @@ export default function App() {
                     }}
                     onToggleLearned={handleToggleLearned}
                     onFocusGlobe={focusOnPlace}
-                    onFocusCoords={focusOnCoords}
+                    onFocusCoords={(lat,lng,label,options)=>{setSelectedPlace(null);setSelectedCity(null);focusOnCoords(lat,lng,label,options);}}
                     onStartPakistanJourney={handleStartPakistanJourney}
                     onFullScreenGlobe={enterGlobeOnly}
                   />
