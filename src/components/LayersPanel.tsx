@@ -114,7 +114,7 @@ export function LayersPanel({
         <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
           Map Style
         </p>
-        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Map style">
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Map style">
           <button
             type="button"
             onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'classic' }))}
@@ -141,8 +141,9 @@ export function LayersPanel({
                 : 'border-slate-800 bg-[#080E20] text-slate-200 hover:border-slate-700'
             }`}
           >
-            <span>Population (2023)</span>
+            <span>Population</span>
           </button>
+          <button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'flags', borders: true, flags: true }))} aria-pressed={layers.mapStyle === 'flags'} data-testid="layer-style-flags" className={`min-h-[44px] flex items-center justify-center rounded-xl border px-3 text-xs font-semibold ${layers.mapStyle === 'flags' ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}><span>Flag Mode</span></button>
         </div>
       </div>
 
@@ -156,7 +157,7 @@ export function LayersPanel({
             <span className="font-semibold text-emerald-200">Total Population (2023)</span>
             <span className="text-slate-400">Not density</span>
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-slate-200">
+          <div className="mt-2 grid grid-cols-3 gap-1.5 text-[11px] text-slate-200">
             {POPULATION_BINS.map((bin) => (
               <div key={bin.id} className="flex items-center gap-1.5 min-w-0">
                 <span
@@ -188,7 +189,7 @@ export function LayersPanel({
         <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
           Overlays
         </p>
-        <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Globe overlay toggles">
+        <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Globe overlay toggles">
           <button
             type="button"
             onClick={() => toggleOverlay('borders')}

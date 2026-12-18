@@ -5,6 +5,7 @@ import worldAtlas from 'world-atlas/countries-110m.json';
 import { GEO_INDEX } from '../data/geoIndex';
 import { getPopulationColor, POPULATION_MAP, POPULATION_SERIES_META } from '../data/population';
 import { MapStyleMode } from '../types/layers';
+import { ALL_PLACES } from '../utils/placeRegistry';
 
 interface RingCoord {
   lng: number;
@@ -99,7 +100,7 @@ export function createEarthAlbedoTexture(
   const ctx = albedoCanvas.getContext('2d')!;
 
   // 1. Ocean Backdrop (readable neutral deep navy in population mode, classic gradient otherwise)
-  if (mapStyle === 'population') {
+  if (mapStyle === 'population' || mapStyle === 'flags') {
     ctx.fillStyle = '#09152b';
     ctx.fillRect(0, 0, width, height);
   } else {
@@ -165,7 +166,7 @@ export function createEarthAlbedoTexture(
   }
 
   // 2. Fill Landmasses (Biome gradient for Classic vs Data-Driven Population Choropleth)
-  if (mapStyle === 'population') {
+  if (mapStyle === 'population' || mapStyle === 'flags') {
     for (const feat of countriesGeo.features) {
       if (!feat.geometry) continue;
       const key =
@@ -179,6 +180,7 @@ export function createEarthAlbedoTexture(
       const fillHex = placeId
         ? getPopulationColor(popRecord)
         : POPULATION_SERIES_META.missingColor;
+      const flag = placeId ? ALL_PLACES.find((x) => x.id === placeId)?.flag : undefined;
 
       ctx.beginPath();
       if (feat.geometry.type === 'Polygon') {
@@ -188,8 +190,9 @@ export function createEarthAlbedoTexture(
           drawPolygonCoords(ctx, poly, width, height);
         }
       }
-      ctx.fillStyle = fillHex;
+      ctx.fillStyle = mapStyle === 'flags' ? '#123524' : fillHex;
       ctx.fill('evenodd');
+      if (mapStyle === 'flags' && flag) { ctx.save(); ctx.clip('evenodd'); ctx.font = `${Math.max(28, width/24)}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; const entry=GEO_INDEX.find((x)=>x.placeId===placeId); if(entry){const x=((entry.labelAnchor.lng+180)/360)*width; const y=((90-entry.labelAnchor.lat)/180)*height; for(let dx=-width/8;dx<=width/8;dx+=width/16) for(let dy=-height/8;dy<=height/8;dy+=height/12) ctx.fillText(flag,x+dx,y+dy);} ctx.restore(); }
     }
   } else {
     const landGrad = ctx.createLinearGradient(0, 0, 0, height);

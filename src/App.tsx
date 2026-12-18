@@ -548,7 +548,7 @@ export default function App() {
             }}
             onFlightError={(msg) => setGlobeNotice(msg)}
             onWebglStatusChange={(ok) => setWebglAvailable(ok)}
-            autoRotateEnabled={!(isJourneyActive || (activeTab === 'quiz' && isQuizActivelyPlaying))}
+            autoRotateEnabled={activeTab === 'explore' && !selectedPlace && !selectedCity && !isJourneyActive}
             pauseCameraFlight={journeyState.status === 'paused'}
             controllerRef={cameraControllerRef}
           />

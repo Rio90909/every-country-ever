@@ -106,7 +106,7 @@ export function ExploreView({
           />
           <input
             id="explore-search"
-            type="search"
+            type="text" inputMode="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search country, capital, or language..."
@@ -314,7 +314,7 @@ export function ExploreView({
       )}
 
       <div className="flex items-center justify-between text-xs text-slate-400 px-0.5 tabular-nums">
-        <span>Showing {layerFilteredPlaces.length} places</span>
+        <span>Showing {layerFilteredPlaces.length} {layerFilteredPlaces.length === 1 ? 'place' : 'places'}</span>
         <span>Tap any row or globe pin</span>
       </div>
 
