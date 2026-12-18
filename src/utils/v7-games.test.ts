@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_PLACES } from './placeRegistry';
 import {
+  getNeighbourPlaces,
   getPlaceAreaKm2,
   getPlaceShapePath,
   isBiggerQuizEligible,
@@ -85,10 +86,26 @@ test('mixed games rotate in the new game types', () => {
   const rng = seededRng(1234);
   const deck = buildQuizDeck(ALL_PLACES, 'hard', 'mixed', [], 12, rng);
   const modes = new Set(deck.map((q) => q.mode));
-  for (const mode of ['flag', 'capital', 'shape', 'spelling', 'bigger', 'country'] as const) {
+  for (const mode of ['flag', 'capital', 'shape', 'spelling', 'bigger', 'neighbours', 'country'] as const) {
     assert.ok(modes.has(mode), `mixed deck missing ${mode}: ${[...modes].join(',')}`);
   }
   // Pakistan must be reachable in the new games, not only in old modes.
   assert.equal(isShapeQuizEligible(byId('pakistan').id), true);
   assert.equal(isBiggerQuizEligible(byId('pakistan').id), true);
+});
+
+
+test('neighbours game uses real shared borders', () => {
+  const pakistanNeighbours = getNeighbourPlaces('pakistan').map((p) => p.id).sort();
+  assert.deepEqual(pakistanNeighbours, ['afghanistan', 'china', 'india', 'iran']);
+  assert.deepEqual(getNeighbourPlaces('japan'), []);
+  const rng = seededRng(777);
+  const deck = buildQuizDeck(ALL_PLACES, 'hard', 'neighbours', [], 8, rng);
+  assert.equal(deck.length, 8);
+  for (const q of deck) {
+    assert.equal(q.mode, 'neighbours');
+    assert.ok(q.comparePlace);
+    assert.ok(getNeighbourPlaces(q.comparePlace!.id).some((p) => p.id === q.correctId));
+    assert.equal(q.options.length, 4);
+  }
 });

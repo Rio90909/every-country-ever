@@ -27,7 +27,8 @@ const MODES: { id: QuizMode; label: string; desc: string }[] = [
   { id: 'shape', label: 'Guess the Shape', desc: 'Name the country from its real outline' },
   { id: 'spelling', label: 'Hear and Spell', desc: 'Listen to the name, choose correct spelling' },
   { id: 'bigger', label: 'True Size: Bigger?', desc: 'Which country is really bigger?' },
-  { id: 'mixed', label: 'Mixed Games', desc: 'Flag, capital, shape, spelling, size and more' },
+  { id: 'neighbours', label: 'Neighbours', desc: 'Which country shares a land border?' },
+  { id: 'mixed', label: 'Mixed Games', desc: 'Flag, capital, shape, spelling, size, neighbours and more' },
 ];
 
 const DIFFICULTIES: { id: Difficulty; label: string }[] = [

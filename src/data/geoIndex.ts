@@ -365,3 +365,32 @@ export function getPlaceShapePath(placeId: string): string | null {
   SHAPE_PATH_CACHE.set(placeId, path);
   return path;
 }
+
+
+const NEIGHBOUR_CACHE = new Map<string, Place[]>();
+/** Land neighbours from shared Natural Earth boundary points in bundled geometry. */
+export function getNeighbourPlaces(placeId: string): Place[] {
+  if (NEIGHBOUR_CACHE.has(placeId)) return NEIGHBOUR_CACHE.get(placeId) ?? [];
+  const own = GEOMETRY_BY_PLACE_ID.get(placeId);
+  if (!own?.length) { NEIGHBOUR_CACHE.set(placeId, []); return []; }
+  const ownPoints = new Set<string>();
+  for (const rings of own) for (const ring of rings) for (const [lng, lat] of ring) ownPoints.add(`${lng.toFixed(4)},${lat.toFixed(4)}`);
+  const neighbours: Place[] = [];
+  for (const place of ALL_PLACES) {
+    if (place.id === placeId) continue;
+    const polygons = GEOMETRY_BY_PLACE_ID.get(place.id);
+    if (!polygons?.length) continue;
+    let shared = 0;
+    const seen = new Set<string>();
+    for (const rings of polygons) for (const ring of rings) for (const [lng, lat] of ring) {
+      const key = `${lng.toFixed(4)},${lat.toFixed(4)}`;
+      if (ownPoints.has(key) && !seen.has(key)) { seen.add(key); shared++; if (shared >= 2) break; }
+    }
+    if (shared >= 2) neighbours.push(place);
+  }
+  NEIGHBOUR_CACHE.set(placeId, neighbours);
+  return neighbours;
+}
+export function isNeighboursQuizEligible(placeId: string): boolean {
+  return placeId !== 'antarctica' && getNeighbourPlaces(placeId).length > 0;
+}

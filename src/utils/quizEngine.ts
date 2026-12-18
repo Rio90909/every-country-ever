@@ -1,5 +1,5 @@
 import { isFlagQuizEligible } from '../data/flagMetadata';
-import { getPlaceAreaKm2, isBiggerQuizEligible, isShapeQuizEligible } from '../data/geoIndex';
+import { getNeighbourPlaces, getPlaceAreaKm2, isBiggerQuizEligible, isNeighboursQuizEligible, isShapeQuizEligible } from '../data/geoIndex';
 import { ContinentFilter, Difficulty, Place, QuizMode, QuizQuestion } from '../types/earthquest';
 
 export function filterPlaces(
@@ -55,6 +55,9 @@ export function createQuestionForPlace(
 ): QuizQuestion {
   if (mode === 'bigger') {
     return createBiggerQuestion(target, allPlaces, isReview, rng);
+  }
+  if (mode === 'neighbours') {
+    return createNeighboursQuestion(target, allPlaces, isReview, rng);
   }
   const eligible =
     mode === 'flag'
@@ -152,10 +155,30 @@ function createBiggerQuestion(
   };
 }
 
+function createNeighboursQuestion(target: Place, allPlaces: Place[], isReview: boolean, rng: () => number): QuizQuestion {
+  const neighbours = getNeighbourPlaces(target.id).filter((p) => allPlaces.some((a) => a.id === p.id));
+  const correct = shuffleWithRng(neighbours, rng)[0] ?? target;
+  const neighbourIds = new Set(neighbours.map((p) => p.id));
+  const distractors = shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && p.id !== correct.id && !neighbourIds.has(p.id) && p.continent === target.continent), rng).slice(0, 3);
+  const fallback = shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && p.id !== correct.id && !neighbourIds.has(p.id) && !distractors.includes(p)), rng);
+  while (distractors.length < 3 && fallback.length) distractors.push(fallback.pop()!);
+  return {
+    id: `${target.id}-neighbours-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
+    place: correct,
+    mode: 'neighbours',
+    prompt: `Which country shares a land border with ${target.flag} ${target.name}?`,
+    options: shuffleWithRng([correct, ...distractors], rng),
+    correctId: correct.id,
+    isReview,
+    comparePlace: target,
+  };
+}
+
 export function isQuizModeEligible(place: Place, mode: QuizMode): boolean {
   if (mode === 'flag') return isFlagQuizEligible(place.id);
   if (mode === 'shape') return isShapeQuizEligible(place.id);
   if (mode === 'bigger') return isBiggerQuizEligible(place.id);
+  if (mode === 'neighbours') return isNeighboursQuizEligible(place.id);
   return place.capital !== 'None';
 }
 
@@ -188,7 +211,7 @@ export function buildQuizDeck(
   }
   // Mixed Games rotates every game type. Shape/bigger need map geometry,
   // so swap in an eligible unused place when the drawn one has none.
-  const rotation: QuizMode[] = ['flag', 'capital', 'shape', 'spelling', 'bigger', 'country'];
+  const rotation: QuizMode[] = ['flag', 'capital', 'shape', 'spelling', 'bigger', 'neighbours', 'country'];
   const usedIds = new Set(chosen.map((p) => p.id));
   return chosen.map((place, i) => {
     const questionMode = rotation[i % rotation.length];
