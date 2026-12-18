@@ -80,7 +80,7 @@ export function PlaceDetailCard({
         </button>
       </div>
 
-      <button onClick={()=>{const u=new SpeechSynthesisUtterance(place.name+'. Capital '+place.capital);u.lang='en-US';speechSynthesis.speak(u)}} className="mt-3 rounded-xl bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950">Pronounce Country</button><dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-800/90 pt-3.5 text-sm">
+      <button onClick={()=>{const u=new SpeechSynthesisUtterance(place.name+'. Capital '+place.capital);u.lang='en-US';speechSynthesis.speak(u)}} className="mt-3 rounded-xl bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950">Pronounce Country</button><p className="mt-2 text-xs text-slate-300">Say it slowly: <strong className="text-white">{place.name.replace(/([aeiouy]+)/gi, '$1-').replace(/-$/,'')}</strong> · Short spelling: {place.name.split('').join('-')}</p><dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-800/90 pt-3.5 text-sm">
         <div>
           <dt className="text-xs text-slate-400">Capital</dt>
           <dd className="font-medium text-white mt-0.5">{place.capital}</dd>

@@ -118,7 +118,7 @@ export function buildQuizDeck(
   );
 
   const chosen = [...weakCandidates, ...freshCandidates].slice(0, Math.min(count, pool.length));
-  return chosen.map((place) => createQuestionForPlace(place, modePlaces, mode, weakSet.has(place.id), rng));
+  return chosen.map((place, i) => createQuestionForPlace(place, modePlaces, mode === 'mixed' ? (['flag','capital','country'] as QuizMode[])[i % 3] : mode, weakSet.has(place.id), rng));
 }
 
 export interface QuizSessionState {

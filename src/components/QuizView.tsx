@@ -22,6 +22,7 @@ const MODES: { id: QuizMode; label: string; desc: string }[] = [
   { id: 'flag', label: 'Guess the Flag', desc: 'Match flags to countries' },
   { id: 'capital', label: 'Guess the Capital', desc: 'Name the capital city' },
   { id: 'country', label: 'Guess the Country', desc: 'Match capital back to country' },
+  { id: 'mixed', label: 'Mixed Games', desc: 'Flag, capital, country and pronunciation fun' },
 ];
 
 const DIFFICULTIES: { id: Difficulty; label: string }[] = [
