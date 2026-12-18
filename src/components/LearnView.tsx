@@ -341,7 +341,7 @@ export function LearnView({
         </div>
       </div>
 
-      {/* Offline PWA Readiness & Storage Usage Card */}
+      <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4"><h3 className="font-display text-lg font-bold text-white">Virtual Passport</h3><p className="text-xs text-slate-300 mt-1">Stamps collected: {learnedIds.length} countries learned. Learn a country, get its stamp, fill every continent, including hidden countries.</p></div>{/* Offline PWA Readiness & Storage Usage Card */}
       <OfflineStatus offline={offline} />
 
       {/* Compact Progress Backup Card (Feature A) */}
