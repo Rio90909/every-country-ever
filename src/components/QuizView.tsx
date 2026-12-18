@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ArrowRight, Check, Flame, RotateCcw, Trophy, Volume2, X } from 'lucide-react';
 import { getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
 import { Difficulty, Place, QuizMode } from '../types/earthquest';
+import { getFlagColors } from '../data/flagColors';
 import { QuizSessionState } from '../utils/quizEngine';
 
 interface QuizViewProps {
@@ -29,6 +30,7 @@ const MODES: { id: QuizMode; label: string; desc: string }[] = [
   { id: 'bigger', label: 'True Size: Bigger?', desc: 'Which country is really bigger?' },
   { id: 'neighbours', label: 'Neighbours', desc: 'Which country shares a land border?' },
   { id: 'border', label: 'Border Trails', desc: 'Travel country to country by land borders' },
+  { id: 'flagcolors', label: 'Paint the Flag', desc: 'Choose the real flag colours' },
   { id: 'mixed', label: 'Mixed Games', desc: 'Flag, capital, shape, spelling, size, neighbours, border trails and more' },
 ];
 
@@ -319,7 +321,7 @@ export function QuizView({
             }
           }
 
-          const optionText = current.mode === 'capital' ? opt.capital : current.mode === 'bigger' ? `${opt.flag} ${opt.name}` : opt.name;
+          const optionText = current.mode === 'capital' ? opt.capital : current.mode === 'flagcolors' ? (getFlagColors(opt.id)?.join(' + ') ?? opt.name) : current.mode === 'bigger' ? `${opt.flag} ${opt.name}` : opt.name;
 
           return (
             <button

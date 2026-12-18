@@ -1,4 +1,5 @@
 import { isFlagQuizEligible } from '../data/flagMetadata';
+import { getFlagColors } from '../data/flagColors';
 import { getBorderDistance, getNeighbourPlaces, getPlaceAreaKm2, isBiggerQuizEligible, isNeighboursQuizEligible, isShapeQuizEligible } from '../data/geoIndex';
 import { ContinentFilter, Difficulty, Place, QuizMode, QuizQuestion } from '../types/earthquest';
 
@@ -61,6 +62,9 @@ export function createQuestionForPlace(
   }
   if (mode === 'border') {
     return createBorderQuestion(target, allPlaces, isReview, rng);
+  }
+  if (mode === 'flagcolors') {
+    return createFlagColorsQuestion(target, allPlaces, isReview, rng);
   }
   const eligible =
     mode === 'flag'
@@ -202,11 +206,34 @@ function createBorderQuestion(target: Place, allPlaces: Place[], isReview: boole
   };
 }
 
+function createFlagColorsQuestion(target: Place, allPlaces: Place[], isReview: boolean, rng: () => number): QuizQuestion {
+  const targetColors = (getFlagColors(target.id) ?? []).join('|');
+  const seenColorSets = new Set([targetColors]);
+  const distractors: Place[] = [];
+  for (const candidate of shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && getFlagColors(p.id)), rng)) {
+    const key = getFlagColors(candidate.id)!.join('|');
+    if (seenColorSets.has(key)) continue;
+    seenColorSets.add(key);
+    distractors.push(candidate);
+    if (distractors.length >= 3) break;
+  }
+  return {
+    id: `${target.id}-flagcolors-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
+    place: target,
+    mode: 'flagcolors',
+    prompt: `Paint the Flag: which colours are in the flag of ${target.name}?`,
+    options: shuffleWithRng([target, ...distractors], rng),
+    correctId: target.id,
+    isReview,
+  };
+}
+
 export function isQuizModeEligible(place: Place, mode: QuizMode): boolean {
   if (mode === 'flag') return isFlagQuizEligible(place.id);
   if (mode === 'shape') return isShapeQuizEligible(place.id);
   if (mode === 'bigger') return isBiggerQuizEligible(place.id);
   if (mode === 'neighbours' || mode === 'border') return isNeighboursQuizEligible(place.id);
+  if (mode === 'flagcolors') return Boolean(getFlagColors(place.id));
   return place.capital !== 'None';
 }
 
@@ -239,7 +266,7 @@ export function buildQuizDeck(
   }
   // Mixed Games rotates every game type. Shape/bigger need map geometry,
   // so swap in an eligible unused place when the drawn one has none.
-  const rotation: QuizMode[] = ['flag', 'capital', 'shape', 'spelling', 'bigger', 'neighbours', 'border', 'country'];
+  const rotation: QuizMode[] = ['flag', 'capital', 'shape', 'spelling', 'bigger', 'neighbours', 'border', 'flagcolors', 'country'];
   const usedIds = new Set(chosen.map((p) => p.id));
   return chosen.map((place, i) => {
     const questionMode = rotation[i % rotation.length];

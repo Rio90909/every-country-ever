@@ -87,7 +87,7 @@ test('mixed games rotate in the new game types', () => {
   const rng = seededRng(1234);
   const deck = buildQuizDeck(ALL_PLACES, 'hard', 'mixed', [], 12, rng);
   const modes = new Set(deck.map((q) => q.mode));
-  for (const mode of ['flag', 'capital', 'shape', 'spelling', 'bigger', 'neighbours', 'border', 'country'] as const) {
+  for (const mode of ['flag', 'capital', 'shape', 'spelling', 'bigger', 'neighbours', 'border', 'flagcolors', 'country'] as const) {
     assert.ok(modes.has(mode), `mixed deck missing ${mode}: ${[...modes].join(',')}`);
   }
   // Pakistan must be reachable in the new games, not only in old modes.
@@ -132,5 +132,19 @@ test('border trails route uses shortest real land borders', () => {
     assert.ok(q.comparePlace);
     assert.equal(q.options.length, 4);
     assert.equal(q.options.filter((o) => o.id === q.correctId).length, 1);
+  }
+});
+
+
+test('paint the flag colours are curated and distinct options', async () => {
+  const { getFlagColors } = await import('../data/flagColors');
+  assert.deepEqual(getFlagColors('pakistan'), ['Green', 'White']);
+  assert.deepEqual(getFlagColors('japan'), ['White', 'Red']);
+  const rng = seededRng(321);
+  const deck = buildQuizDeck(ALL_PLACES, 'hard', 'flagcolors', [], 8, rng);
+  assert.equal(deck.length, 8);
+  for (const q of deck) {
+    assert.ok(getFlagColors(q.correctId));
+    assert.equal(new Set(q.options.map((o) => getFlagColors(o.id)?.join('|'))).size, q.options.length);
   }
 });

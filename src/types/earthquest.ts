@@ -31,7 +31,7 @@ export type RecognitionStatus =
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-export type QuizMode = 'flag' | 'capital' | 'country' | 'shape' | 'spelling' | 'bigger' | 'neighbours' | 'border' | 'mixed';
+export type QuizMode = 'flag' | 'capital' | 'country' | 'shape' | 'spelling' | 'bigger' | 'neighbours' | 'border' | 'flagcolors' | 'mixed';
 
 export interface Place {
   id: string;

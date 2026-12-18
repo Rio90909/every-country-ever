@@ -1,0 +1,36 @@
+/** Curated main flag colours for well-known flags. Only verified simple sets are used in quiz. */
+export const FLAG_COLORS: Record<string, string[]> = {
+  pakistan: ['Green', 'White'],
+  india: ['Saffron orange', 'White', 'Green', 'Navy blue'],
+  china: ['Red', 'Yellow'],
+  japan: ['White', 'Red'],
+  france: ['Blue', 'White', 'Red'],
+  germany: ['Black', 'Red', 'Gold'],
+  italy: ['Green', 'White', 'Red'],
+  canada: ['Red', 'White'],
+  usa: ['Red', 'White', 'Blue'],
+  brazil: ['Green', 'Yellow', 'Blue', 'White'],
+  australia: ['Blue', 'White', 'Red'],
+  egypt: ['Red', 'White', 'Black'],
+  turkey: ['Red', 'White'],
+  south_korea: ['White', 'Red', 'Blue', 'Black'],
+  spain: ['Red', 'Yellow'],
+  argentina: ['Sky blue', 'White', 'Gold'],
+  mexico: ['Green', 'White', 'Red'],
+  nigeria: ['Green', 'White'],
+  kenya: ['Black', 'Red', 'Green', 'White'],
+  south_africa: ['Green', 'Gold', 'Black', 'Blue', 'Red', 'White'],
+  indonesia: ['Red', 'White'],
+  thailand: ['Red', 'White', 'Blue'],
+  vietnam: ['Red', 'Yellow'],
+  bangladesh: ['Green', 'Red'],
+  sri_lanka: ['Maroon', 'Gold', 'Green', 'Orange'],
+  nepal: ['Blue', 'Red', 'White'],
+  iran: ['Green', 'White', 'Red'],
+  iraq: ['Red', 'White', 'Black', 'Green'],
+  saudi_arabia: ['Green', 'White'],
+  uae: ['Red', 'Green', 'White', 'Black'],
+};
+export function getFlagColors(placeId: string): string[] | null {
+  return FLAG_COLORS[placeId] ?? null;
+}
