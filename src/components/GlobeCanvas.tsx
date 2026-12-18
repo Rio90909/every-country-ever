@@ -285,7 +285,7 @@ export function GlobeCanvas({
 
     renderer.setSize(width, height);
     // Cap pixel ratio cleanly on mobile/high-DPI screens
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
@@ -757,7 +757,7 @@ export function GlobeCanvas({
       const h = container.clientHeight || height;
       if (w <= 0 || h <= 0) return;
 
-      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       const targetW = Math.round(w * dpr);
       const targetH = Math.round(h * dpr);
       if (labelCanvas.width !== targetW || labelCanvas.height !== targetH) {
