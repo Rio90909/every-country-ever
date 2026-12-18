@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>EarthQuest - Every Country Ever</title>
+    <meta name="description" content="Explore a 3D interactive globe and master every country, hidden place, territory, old empire, and world history." />
+    <meta property="og:title" content="EarthQuest - Every Country Ever" />
+    <meta property="og:description" content="Explore a 3D interactive globe and master every country, hidden place, territory, old empire, and world history." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#050814" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="EarthQuest" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  </head>
+  <body class="bg-[#050814] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-white">
+    <div id="root"><main style="background:#050814;color:#eef6ff;padding:2rem;font:1rem/1.6 system-ui;min-height:100vh">
+<h1>EarthQuest</h1><p id="boot-state" role="status">Opening your atlas…</p>
+<section id="rescue" hidden>
+<p>Offline files may be missing. Reconnect and retry. Repair only checks app files. Keep site data to protect your progress.</p>
+<button style="padding:1rem" onclick="location.reload()">Retry</button>
+<button style="padding:1rem" onclick="repairAtlas()">Repair offline files</button>
+</section>
+<script>
+function bootMessage(text){
+ const status=document.getElementById('boot-state')
+ if(status){status.textContent=text;document.getElementById('rescue').hidden=false}
+}
+setTimeout(()=>bootMessage('EarthQuest is taking longer than expected.'),5000)
+async function repairAtlas(){
+ bootMessage('Checking files…')
+ try{
+ const registration=await navigator.serviceWorker.getRegistration()
+ const channel=new MessageChannel()
+ const timer=setTimeout(()=>bootMessage('Reconnect and retry repair.'),30000)
+ channel.port1.onmessage=e=>{
+ clearTimeout(timer)
+ if(e.data?.ready)location.reload()
+ else {bootMessage('Repair incomplete. Reconnect, close all EarthQuest windows and reopen for the latest version.');registration.update().catch(()=>{})}
+ }
+ registration.active.postMessage({type:'REPAIR_CORE'},[channel.port2])
+ }catch{bootMessage('Offline service unavailable. Reconnect and retry.')}
+}
+</script></main>
+</div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
