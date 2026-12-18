@@ -1,6 +1,6 @@
 import { ContinentFilter } from './earthquest';
 
-export type MapStyleMode = 'classic' | 'population' | 'flags' | 'video' | 'satellite' | 'clean' | 'night' | 'neon' | 'paper';
+export type MapStyleMode = 'classic' | 'population' | 'flags' | 'video' | 'satellite' | 'clean' | 'night' | 'neon' | 'paper' | 'animated';
 export type LearningFilterMode = 'all' | 'learned' | 'weak';
 
 export interface GlobeLayersState {

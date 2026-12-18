@@ -294,8 +294,8 @@ test('7.8 & 8 Starter cities, central source registry & Pakistan reference conte
   assert.equal(cityAudit.ok, true, JSON.stringify(cityAudit.issues));
 
   const pkCities = STARTER_CITIES.filter((c) => c.placeId === 'pakistan');
-  assert.equal(pkCities.length, 5);
-  assert.ok(STARTER_CITIES.length >= 10);
+  assert.equal(pkCities.length, 10);
+  assert.equal(STARTER_CITIES.length, 16);
 
   const pkAudit = validateCountryReferenceContent(
     PAKISTAN_REFERENCE_CONTENT,

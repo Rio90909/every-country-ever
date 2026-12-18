@@ -471,7 +471,7 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
   const ctx = albedoCanvas.getContext('2d', mapStyle === 'flags' ? {willReadFrequently: true} : undefined)!;
 
   // 1. Ocean Backdrop (readable neutral deep navy in population mode, classic gradient otherwise)
-  if (mapStyle === 'population' || mapStyle === 'flags' || mapStyle === 'video') {
+  if (mapStyle === 'population' || mapStyle === 'flags' || mapStyle === 'video' || mapStyle === 'animated') {
     ctx.fillStyle = '#09152b';
     ctx.fillRect(0, 0, width, height);
   } else {
@@ -604,7 +604,7 @@ export function createEarthAlbedoTexture(
         }
       }
     }
-    ctx.fillStyle = mapStyle==='video' ? '#d8c9a3' : mapStyle==='clean' ? '#f8fafc' : mapStyle==='satellite' ? '#365314' : mapStyle==='night' ? '#1e293b' : mapStyle==='neon' ? '#111827' : mapStyle==='paper' ? '#fef3c7' : landGrad;
+    ctx.fillStyle = mapStyle==='video' ? '#d8c9a3' : mapStyle==='clean' ? '#f8fafc' : mapStyle==='satellite' ? '#365314' : mapStyle==='night' ? '#1e293b' : mapStyle==='neon' ? '#111827' : mapStyle==='paper' ? '#fef3c7' : mapStyle==='animated' ? '#14532d' : landGrad;
     ctx.fill('evenodd');
   }
 
@@ -618,7 +618,7 @@ export function createEarthAlbedoTexture(
       }
     }
     ctx.strokeStyle =
-      mapStyle==='video' ? 'rgba(255,255,255,0.95)' : mapStyle === 'population' ? 'rgba(15, 23, 42, 0.72)' : 'rgba(186, 230, 253, 0.34)';
+      mapStyle==='animated' ? 'rgba(34,211,238,0.95)' : mapStyle==='video' ? 'rgba(255,255,255,0.95)' : mapStyle === 'population' ? 'rgba(15, 23, 42, 0.72)' : 'rgba(186, 230, 253, 0.34)';
     ctx.lineWidth = Math.max(0.85, width / 1700);
     ctx.stroke();
   }
@@ -632,7 +632,7 @@ export function createEarthAlbedoTexture(
     }
   }
   ctx.strokeStyle =
-    mapStyle === 'population' ? 'rgba(148, 163, 184, 0.35)' : 'rgba(125, 211, 252, 0.42)';
+    mapStyle === 'animated' ? 'rgba(232,121,249,0.85)' : mapStyle === 'population' ? 'rgba(148, 163, 184, 0.35)' : 'rgba(125, 211, 252, 0.42)';
   ctx.lineWidth = Math.max(0.9, width / 1700);
   ctx.stroke();
 
