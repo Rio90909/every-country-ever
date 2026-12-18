@@ -129,7 +129,7 @@ export function computeTargetCameraDistance(
 
   if (view === 'full') {
     // Frame the full globe sphere with breathing room for floating HUD & zoom controls
-    const fillFraction = safeAspect < 1 ? 0.72 : 0.76;
+    const fillFraction = safeAspect < 1 ? 0.86 : 0.76;
     const raw = safeRadius / Math.sin(effectiveHalfFovRad * fillFraction);
     return clampNumber(raw, safeMin, safeMax);
   }

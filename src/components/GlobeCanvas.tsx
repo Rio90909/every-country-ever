@@ -74,7 +74,7 @@ interface GlobeCanvasProps {
 const GLOBE_RADIUS = 1.58;
 const CAMERA_FOV = 42;
 const MIN_CAMERA_DIST = 2.65;
-const MAX_CAMERA_DIST = 8.4;
+const MAX_CAMERA_DIST = 14.5;
 
 const _origin = { x: 0, y: 0, z: 0 };
 const _vec3A = new THREE.Vector3();
