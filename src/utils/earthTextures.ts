@@ -471,8 +471,8 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
   const ctx = albedoCanvas.getContext('2d', mapStyle === 'flags' ? {willReadFrequently: true} : undefined)!;
 
   // 1. Ocean Backdrop (readable neutral deep navy in population mode, classic gradient otherwise)
-  if (mapStyle === 'population' || mapStyle === 'flags' || mapStyle === 'video' || mapStyle === 'animated') {
-    ctx.fillStyle = '#09152b';
+  if (mapStyle === 'population' || mapStyle === 'flags' || mapStyle === 'video' || mapStyle === 'animated' || mapStyle === 'satellite') {
+    ctx.fillStyle = mapStyle === 'satellite' ? '#04101f' : '#09152b';
     ctx.fillRect(0, 0, width, height);
   } else {
     const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
@@ -604,7 +604,17 @@ export function createEarthAlbedoTexture(
         }
       }
     }
-    ctx.fillStyle = mapStyle==='video' ? '#d8c9a3' : mapStyle==='clean' ? '#f8fafc' : mapStyle==='satellite' ? '#365314' : mapStyle==='night' ? '#1e293b' : mapStyle==='neon' ? '#111827' : mapStyle==='paper' ? '#fef3c7' : mapStyle==='animated' ? '#14532d' : landGrad;
+    const satelliteGrad = ctx.createLinearGradient(0, 0, 0, height);
+    satelliteGrad.addColorStop(0.0, '#f8fafc');
+    satelliteGrad.addColorStop(0.12, '#14532d');
+    satelliteGrad.addColorStop(0.27, '#3f6212');
+    satelliteGrad.addColorStop(0.38, '#b45309');
+    satelliteGrad.addColorStop(0.5, '#052e16');
+    satelliteGrad.addColorStop(0.63, '#a16207');
+    satelliteGrad.addColorStop(0.82, '#365314');
+    satelliteGrad.addColorStop(0.92, '#f8fafc');
+    satelliteGrad.addColorStop(1.0, '#ffffff');
+    ctx.fillStyle = mapStyle==='video' ? '#d8c9a3' : mapStyle==='clean' ? '#f8fafc' : mapStyle==='satellite' ? satelliteGrad : mapStyle==='night' ? '#1e293b' : mapStyle==='neon' ? '#111827' : mapStyle==='paper' ? '#fef3c7' : mapStyle==='animated' ? '#14532d' : landGrad;
     ctx.fill('evenodd');
   }
 

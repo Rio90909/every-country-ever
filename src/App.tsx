@@ -632,7 +632,7 @@ export default function App() {
           {/* Subtle Globe Context Caption */}
           <div
             className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[145px] sm:max-w-[260px] truncate lg:bottom-20 ${
-              compactGlobeOnMobile || !mobileSheetExpanded ? 'hidden lg:block' : ''
+              compactGlobeOnMobile || !mobileSheetExpanded ? 'hidden' : ''
             }`}
           >
             <span className="text-[11px] font-medium tracking-wide text-slate-300/85 whitespace-nowrap drop-shadow">
