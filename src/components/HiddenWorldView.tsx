@@ -52,10 +52,14 @@ export function HiddenWorldView({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h2 className="font-display text-xl font-bold text-white">Hidden World & Territories</h2>
+        <h2 className="font-display text-xl font-bold text-white">V6 Big Hidden World</h2>
         <p className="text-xs text-slate-400 mt-1">
           Places missing from standard country lists—explained in plain English.
         </p>
+      </div>
+
+      <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs leading-relaxed text-amber-100">
+        <strong className="text-white">Hidden names to memorize ({hiddenPlaces.length}):</strong> {hiddenPlaces.map((place) => `${place.flag} ${place.name}`).join(' · ')}
       </div>
 
       <div role="group" aria-label="Filter hidden places by status" className="flex flex-wrap gap-1.5">
