@@ -497,13 +497,13 @@ export default function App() {
   const compactGlobeOnMobile = (activeTab === 'quiz' && isQuizActivelyPlaying) || isJourneyChallenge;
 
   const mobileGlobeHeightClass = !mobileSheetExpanded
-    ? 'h-[82dvh]'
+    ? 'h-[100dvh]'
     : compactGlobeOnMobile
       ? 'h-[22dvh]'
       : 'h-[40dvh]';
 
   const mobileAsideHeightClass = !mobileSheetExpanded
-    ? 'h-[18dvh]'
+    ? 'h-0 hidden'
     : compactGlobeOnMobile
       ? 'h-[78dvh]'
       : 'h-[60dvh]';
