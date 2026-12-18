@@ -192,7 +192,7 @@ export function createEarthAlbedoTexture(
       }
       ctx.fillStyle = mapStyle === 'flags' ? '#123524' : fillHex;
       ctx.fill('evenodd');
-      if (mapStyle === 'flags' && flag) { ctx.save(); ctx.clip('evenodd'); ctx.font = `${Math.max(28, width/24)}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; const entry=GEO_INDEX.find((x)=>x.placeId===placeId); if(entry){const x=((entry.labelAnchor.lng+180)/360)*width; const y=((90-entry.labelAnchor.lat)/180)*height; for(let dx=-width/8;dx<=width/8;dx+=width/16) for(let dy=-height/8;dy<=height/8;dy+=height/12) ctx.fillText(flag,x+dx,y+dy);} ctx.restore(); }
+      if (mapStyle === 'flags' && flag) { ctx.save(); ctx.clip('evenodd'); ctx.font = `${Math.max(90, width/6)}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; const entry=GEO_INDEX.find((x)=>x.placeId===placeId); if(entry){const x=((entry.labelAnchor.lng+180)/360)*width; const y=((90-entry.labelAnchor.lat)/180)*height; ctx.save(); ctx.translate(x,y); ctx.scale(1.6,1); ctx.fillText(flag,0,0); ctx.restore();} ctx.restore(); }
     }
   } else {
     const landGrad = ctx.createLinearGradient(0, 0, 0, height);
