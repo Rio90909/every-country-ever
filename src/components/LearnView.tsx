@@ -17,6 +17,7 @@ import {
 import { OfflineStatusState } from '../hooks/useOfflineStatus';
 import { Place, UserProgress } from '../types/earthquest';
 import { OfflineStatus } from './OfflineStatus';
+import { getNeighbourPlaces } from '../data/geoIndex';
 import {
   DAMAGED_KEY,
   BackupValidationSuccess,
@@ -626,7 +627,7 @@ export function LearnView({
             <>
               <div className="flex items-center justify-between">
                 <p className="text-xs text-slate-400">
-                  Review these places, then quiz again to clear them.
+                  Review Queue: learn these in order, say the name, check neighbours, then quiz again to clear them.
                 </p>
                 <button
                   type="button"
@@ -637,7 +638,7 @@ export function LearnView({
                   <span>Drill in Quiz</span>
                 </button>
               </div>
-              {weakPlaces.map((place) => (
+              {weakPlaces.map((place, index) => (
                 <div
                   key={place.id}
                   className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-[#0A1024] p-3.5"
@@ -652,11 +653,15 @@ export function LearnView({
                       <div className="font-display font-bold text-sm text-white leading-tight">
                         {place.name}
                       </div>
-                      <div className="text-xs text-slate-300 truncate">
-                        Capital: {place.capital} · {place.continent}
+                      <div className="text-xs text-slate-300">
+                        Step {index + 1} · Capital: {place.capital} · {place.continent} · {place.language}
+                      </div>
+                      <div className="text-[11px] text-amber-200/90">
+                        Neighbours: {getNeighbourPlaces(place.id).map((n) => n.name).join(', ') || 'No land neighbours'}
                       </div>
                     </div>
                   </button>
+                  <button type="button" onClick={() => { const u = new SpeechSynthesisUtterance(place.name); u.lang = 'en-US'; speechSynthesis.speak(u); }} className="min-h-[40px] shrink-0 rounded-xl border border-sky-700 bg-sky-900/40 px-3 py-1.5 text-xs font-semibold text-sky-200">Say</button>
                   <button
                     type="button"
                     onClick={() => onClearWeakPlace(place.id)}
