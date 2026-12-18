@@ -89,3 +89,6 @@
     animation: none;
   }
 }
+
+html, body, #root { max-width: 100%; overflow-x: hidden; }
+* { box-sizing: border-box; }

@@ -448,27 +448,27 @@ export function LearnView({
           type="button"
           onClick={() => setLearnTab('daily')}
           aria-pressed={learnTab === 'daily'}
-          className={`min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums ${
+          className={`min-h-[40px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
             learnTab === 'daily' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
-          All Countries ({allPlaces.length})
+          All {allPlaces.length}
         </button>
         <button
           type="button"
           onClick={() => setLearnTab('names')}
           aria-pressed={learnTab === 'names'}
-          className={`min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums ${
+          className={`min-h-[40px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
             learnTab === 'names' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
-          Names A-Z
+          Names
         </button>
         <button
           type="button"
           onClick={() => setLearnTab('weak')}
           aria-pressed={learnTab === 'weak'}
-          className={`min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums ${
+          className={`min-h-[40px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
             learnTab === 'weak' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
@@ -478,11 +478,11 @@ export function LearnView({
           type="button"
           onClick={() => setLearnTab('memorized')}
           aria-pressed={learnTab === 'memorized'}
-          className={`min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums ${
+          className={`min-h-[40px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
             learnTab === 'memorized' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
-          Memorized ({learnedPlaces.length})
+          Learned {learnedPlaces.length}
         </button>
       </div>
 

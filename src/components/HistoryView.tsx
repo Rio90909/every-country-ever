@@ -48,7 +48,7 @@ export function HistoryView({ onFocusCoords }: HistoryViewProps) {
           type="button"
           onClick={() => setSection('timeline')}
           aria-pressed={section === 'timeline'}
-          className={`min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+          className={`min-h-[40px] flex items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
             section === 'timeline' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
@@ -59,18 +59,18 @@ export function HistoryView({ onFocusCoords }: HistoryViewProps) {
           type="button"
           onClick={() => setSection('old')}
           aria-pressed={section === 'old'}
-          className={`min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+          className={`min-h-[40px] flex items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
             section === 'old' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
           <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Old Countries</span>
+          <span>Old</span>
         </button>
         <button
           type="button"
           onClick={() => setSection('continents')}
           aria-pressed={section === 'continents'}
-          className={`min-h-[40px] flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+          className={`min-h-[40px] flex items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
             section === 'continents' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >

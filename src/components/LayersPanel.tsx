@@ -120,7 +120,7 @@ export function LayersPanel({
             onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'classic' }))}
             aria-pressed={layers.mapStyle === 'classic'}
             data-testid="layer-style-classic"
-            className={`min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl border px-1.5 text-[11px] font-semibold transition-colors ${
               layers.mapStyle === 'classic'
                 ? 'border-sky-400 bg-sky-500 text-slate-950'
                 : 'border-slate-800 bg-[#080E20] text-slate-200 hover:border-slate-700'
@@ -135,7 +135,7 @@ export function LayersPanel({
             onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'population' }))}
             aria-pressed={layers.mapStyle === 'population'}
             data-testid="layer-style-population"
-            className={`min-h-[44px] flex items-center justify-center rounded-xl border px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] flex items-center justify-center rounded-xl border px-1.5 text-[11px] font-semibold transition-colors ${
               layers.mapStyle === 'population'
                 ? 'border-emerald-400 bg-emerald-400 text-slate-950'
                 : 'border-slate-800 bg-[#080E20] text-slate-200 hover:border-slate-700'
@@ -143,7 +143,7 @@ export function LayersPanel({
           >
             <span>Population</span>
           </button>
-          <button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'flags', borders: true, flags: true }))} aria-pressed={layers.mapStyle === 'flags'} data-testid="layer-style-flags" className={`min-h-[44px] flex items-center justify-center rounded-xl border px-3 text-xs font-semibold ${layers.mapStyle === 'flags' ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}><span>Flag Mode</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'video', borders: true, countryNames: true, flags: false }))} aria-pressed={layers.mapStyle === 'video'} className="min-h-[44px] rounded-xl border px-3 text-xs font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Video Map</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'satellite', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-3 text-xs font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Satellite Earth</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'clean', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-3 text-xs font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Clean Map</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'paper', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-3 text-xs font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Paper Map</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'neon', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-3 text-xs font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Neon Game</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'night', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-3 text-xs font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Night Earth</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'animated', borders: true, countryNames: true, cities: true, flags: false }))} aria-pressed={layers.mapStyle === 'animated'} data-testid="layer-style-animated" className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold ${layers.mapStyle === 'animated' ? 'border-fuchsia-300 bg-fuchsia-400 text-slate-950' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}><span>Animated Game</span></button>
+          <button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'flags', borders: true, flags: true }))} aria-pressed={layers.mapStyle === 'flags'} data-testid="layer-style-flags" className={`min-h-[44px] flex items-center justify-center rounded-xl border px-1.5 text-[11px] font-semibold ${layers.mapStyle === 'flags' ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}><span>Flag Mode</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'video', borders: true, countryNames: true, flags: false }))} aria-pressed={layers.mapStyle === 'video'} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Video Map</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'satellite', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Satellite Earth</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'clean', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Clean Map</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'paper', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Paper Map</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'neon', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Neon Game</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'night', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Night Earth</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'animated', borders: true, countryNames: true, cities: true, flags: false }))} aria-pressed={layers.mapStyle === 'animated'} data-testid="layer-style-animated" className={`min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold ${layers.mapStyle === 'animated' ? 'border-fuchsia-300 bg-fuchsia-400 text-slate-950' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}><span>Animated Game</span></button>
         </div>
       </div>
 
@@ -195,20 +195,20 @@ export function LayersPanel({
             onClick={() => toggleOverlay('borders')}
             aria-pressed={layers.borders}
             data-testid="layer-toggle-borders"
-            className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold transition-colors ${
               layers.borders
                 ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
                 : 'border-slate-800 bg-[#080E20] text-slate-400 hover:text-slate-200'
             }`}
           >
-            Borders: {layers.borders ? 'On' : 'Off'}</button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, trueSize: !prev.trueSize, mapStyle: !prev.trueSize ? 'video' : prev.mapStyle, borders: true, countryNames: true }))} className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold ${layers.trueSize ? 'border-sky-400/70 bg-sky-500/20 text-sky-200' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}>True Size: {layers.trueSize ? 'On' : 'Off'}</button>
+            Borders: {layers.borders ? 'On' : 'Off'}</button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, trueSize: !prev.trueSize, mapStyle: !prev.trueSize ? 'video' : prev.mapStyle, borders: true, countryNames: true }))} className={`min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold ${layers.trueSize ? 'border-sky-400/70 bg-sky-500/20 text-sky-200' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}>True Size: {layers.trueSize ? 'On' : 'Off'}</button>
 
           <button
             type="button"
             onClick={() => toggleOverlay('countryNames')}
             aria-pressed={layers.countryNames}
             data-testid="layer-toggle-names"
-            className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold transition-colors ${
               layers.countryNames
                 ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
                 : 'border-slate-800 bg-[#080E20] text-slate-400 hover:text-slate-200'
@@ -222,7 +222,7 @@ export function LayersPanel({
             onClick={() => toggleOverlay('flags')}
             aria-pressed={layers.flags}
             data-testid="layer-toggle-flags"
-            className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold transition-colors ${
               layers.flags
                 ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
                 : 'border-slate-800 bg-[#080E20] text-slate-400 hover:text-slate-200'
@@ -236,7 +236,7 @@ export function LayersPanel({
             onClick={() => toggleOverlay('cities')}
             aria-pressed={layers.cities}
             data-testid="layer-toggle-cities"
-            className={`min-h-[44px] rounded-xl border px-3 text-xs font-semibold transition-colors ${
+            className={`min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold transition-colors ${
               layers.cities
                 ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
                 : 'border-slate-800 bg-[#080E20] text-slate-400 hover:text-slate-200'
@@ -327,7 +327,7 @@ export function LayersPanel({
           type="button"
           onClick={onResetLayers}
           data-testid="layers-reset-btn"
-          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-[#0D1631] px-3 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-[#0D1631] px-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-800"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Reset Layers</span>
