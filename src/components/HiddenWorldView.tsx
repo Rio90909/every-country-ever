@@ -52,7 +52,7 @@ export function HiddenWorldView({
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <h2 className="font-display text-xl font-bold text-white">V6 Big Hidden World</h2>
+        <h2 className="font-display text-xl font-bold text-white">V7 Big Hidden World</h2>
         <p className="text-xs text-slate-400 mt-1">
           Places missing from standard country lists—explained in plain English.
         </p>

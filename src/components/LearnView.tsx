@@ -522,7 +522,7 @@ export function LearnView({
                       {place.flag}
                     </span>
                     <div className="min-w-0">
-                      <div className="font-display font-bold text-sm text-white truncate">
+                      <div className="font-display font-bold text-sm text-white leading-tight">
                         {place.name}
                       </div>
                       <div className="text-xs text-slate-400 truncate">
@@ -540,7 +540,7 @@ export function LearnView({
                       aria-label={
                         revealed ? `Hide ${place.name} capital` : `Reveal ${place.name} capital`
                       }
-                      className="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-slate-800 bg-[#0D152E] text-slate-300 hover:text-white"
+                      className="flex min-h-[40px] min-w-[38px] items-center justify-center rounded-xl border border-slate-800 bg-[#0D152E] text-slate-300 hover:text-white"
                     >
                       <Eye className="h-4 w-4" />
                     </button>
@@ -548,7 +548,7 @@ export function LearnView({
                       type="button"
                       onClick={() => onCompleteDailyPlace(place.id)}
                       aria-label={done ? `${place.name} completed` : `Mark ${place.name} memorized`}
-                      className={`flex min-h-[42px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
+                      className={`flex min-h-[40px] items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
                         done
                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                           : 'bg-sky-500 text-slate-950 hover:bg-sky-400'
@@ -649,7 +649,7 @@ export function LearnView({
                   >
                     <span className="text-3xl leading-none shrink-0">{place.flag}</span>
                     <div className="min-w-0">
-                      <div className="font-display font-bold text-sm text-white truncate">
+                      <div className="font-display font-bold text-sm text-white leading-tight">
                         {place.name}
                       </div>
                       <div className="text-xs text-slate-300 truncate">

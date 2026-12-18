@@ -1397,12 +1397,24 @@ export function GlobeCanvas({
     };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
 
+    let previousContainerHeight = height;
     const resizeObserver = new ResizeObserver((entries) => {
       if (disposed || !entries.length) return;
       const { width: w, height: h } = entries[0].contentRect;
       if (w <= 0 || h <= 0) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      // Entering globe-only/fullscreen makes the canvas much taller and narrower.
+      // Refit once so the whole globe is inside the phone width, not clipped.
+      if (h > previousContainerHeight * 1.35 && camera.aspect < 0.85) {
+        const fitDistance = computeTargetCameraDistance('full', getBounds());
+        if (camera.position.length() < fitDistance) {
+          camera.position.normalize().multiplyScalar(fitDistance);
+          camera.lookAt(0, 0, 0);
+          controls.update();
+        }
+      }
+      previousContainerHeight = h;
       renderer.setSize(w, h);
       renderer.render(scene, camera);
       if (isSoftwareGl) requestRender();

@@ -505,13 +505,13 @@ export default function App() {
     ? 'h-[100dvh]'
     : compactGlobeOnMobile
       ? 'h-[22dvh]'
-      : 'h-[40dvh]';
+      : 'h-[34dvh]';
 
   const mobileAsideHeightClass = !mobileSheetExpanded
     ? 'h-0 hidden'
     : compactGlobeOnMobile
       ? 'h-[78dvh]'
-      : 'h-[60dvh]';
+      : 'h-[66dvh]';
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#050814] text-slate-100">
@@ -654,7 +654,7 @@ export default function App() {
               aria-expanded={mobileSheetExpanded}
               className="flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-700/70 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-sky-300"
             >
-              <span>{mobileSheetExpanded ? 'Full Screen Globe' : 'Open Panel'}</span>
+              <span>{mobileSheetExpanded ? 'Globe Only' : 'Open Panel'}</span>
               {mobileSheetExpanded ? (
                 <ChevronDown className="h-3.5 w-3.5" />
               ) : (
