@@ -64,7 +64,7 @@ export default function App() {
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [selectedCity, setSelectedCity] = useState<CityRecord | null>(null);
   const [focusTarget, setFocusTarget] = useState<GlobeFocusTarget | null>(null);
-  const [mobileSheetExpanded, setMobileSheetExpanded] = useState<boolean>(true);
+  const [mobileSheetExpanded, setMobileSheetExpanded] = useState<boolean>(true); const [rotateOn,setRotateOn]=useState(true);
   const {
     progress,
     change: commitProgress,
@@ -548,7 +548,7 @@ export default function App() {
             }}
             onFlightError={(msg) => setGlobeNotice(msg)}
             onWebglStatusChange={(ok) => setWebglAvailable(ok)}
-            autoRotateEnabled={activeTab === 'explore' && !selectedPlace && !selectedCity && !isJourneyActive}
+            autoRotateEnabled={rotateOn && activeTab === 'explore' && !selectedPlace && !selectedCity && !isJourneyActive}
             pauseCameraFlight={journeyState.status === 'paused'}
             controllerRef={cameraControllerRef}
           />
@@ -618,7 +618,7 @@ export default function App() {
             </div>
           )}
 
-          {!mobileSheetExpanded && <button onClick={()=>setMobileSheetExpanded(true)} className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 lg:hidden">Open Panel</button>}
+          {!mobileSheetExpanded && <button onClick={()=>setMobileSheetExpanded(true)} className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 lg:hidden">Open Panel</button>}<button onClick={()=>setRotateOn(v=>!v)} className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 rounded-full bg-slate-900/90 px-4 py-2 text-xs font-bold text-white lg:hidden">{rotateOn?'Stop Rotate':'Rotate Earth'}</button>
           {/* Subtle Globe Context Caption */}
           <div
             className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[145px] sm:max-w-[260px] truncate lg:bottom-20 ${
