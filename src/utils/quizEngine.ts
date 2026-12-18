@@ -1,4 +1,5 @@
 import { isFlagQuizEligible } from '../data/flagMetadata';
+import { getPlaceAreaKm2, isBiggerQuizEligible, isShapeQuizEligible } from '../data/geoIndex';
 import { ContinentFilter, Difficulty, Place, QuizMode, QuizQuestion } from '../types/earthquest';
 
 export function filterPlaces(
@@ -52,12 +53,23 @@ export function createQuestionForPlace(
   isReview = false,
   rng: () => number = Math.random,
 ): QuizQuestion {
+  if (mode === 'bigger') {
+    return createBiggerQuestion(target, allPlaces, isReview, rng);
+  }
   const eligible =
     mode === 'flag'
       ? allPlaces.filter((p) => isFlagQuizEligible(p.id) && p.flag !== target.flag)
       : allPlaces.filter((p) => p.capital !== 'None');
   const sameContinent = eligible.filter((p) => p.id !== target.id && p.continent === target.continent);
   const others = eligible.filter((p) => p.id !== target.id && p.continent !== target.continent);
+  if (mode === 'spelling') {
+    // Prefer names that look/sound close, so spelling really has to be heard.
+    const close = (p: Place) =>
+      p.name[0]?.toLowerCase() === target.name[0]?.toLowerCase() ||
+      Math.abs(p.name.length - target.name.length) <= 2;
+    sameContinent.sort((a, b) => Number(close(b)) - Number(close(a)));
+    others.sort((a, b) => Number(close(b)) - Number(close(a)));
+  }
   const orderedPool = [
     ...shuffleWithRng(sameContinent, rng),
     ...shuffleWithRng(others, rng),
@@ -79,6 +91,10 @@ export function createQuestionForPlace(
     prompt = 'Which country or place matches this flag?';
   } else if (mode === 'capital') {
     prompt = `What is the capital of ${target.name}?`;
+  } else if (mode === 'shape') {
+    prompt = 'Which country or place has this shape?';
+  } else if (mode === 'spelling') {
+    prompt = 'Listen to the name, then choose the correct spelling.';
   } else {
     prompt = `Which country has the capital ${target.capital}?`;
   }
@@ -94,6 +110,55 @@ export function createQuestionForPlace(
   };
 }
 
+
+/**
+ * True-size game: the correct answer is whichever of the two places is
+ * really larger, using area computed from the bundled map polygons.
+ * The pair is chosen with a clear size gap so the answer is never a
+ * coin-flip between near-equal countries.
+ */
+function createBiggerQuestion(
+  target: Place,
+  allPlaces: Place[],
+  isReview: boolean,
+  rng: () => number,
+): QuizQuestion {
+  const targetArea = getPlaceAreaKm2(target.id);
+  const candidates = allPlaces.filter(
+    (p) => p.id !== target.id && isBiggerQuizEligible(p.id),
+  );
+  const scored = candidates
+    .map((p) => {
+      const area = getPlaceAreaKm2(p.id) ?? 0;
+      const ratio = targetArea && area ? Math.max(targetArea, area) / Math.min(targetArea, area) : 0;
+      return { place: p, area, ratio };
+    })
+    .filter((c) => c.ratio >= 1.35);
+  const fair = scored.filter((c) => c.ratio <= 60);
+  const pool = shuffleWithRng(fair.length ? fair : scored, rng);
+  const compare = pool[0]?.place ?? candidates[0] ?? target;
+  const compareArea = getPlaceAreaKm2(compare.id) ?? 0;
+  const larger = (targetArea ?? 0) >= compareArea ? target : compare;
+  const smaller = larger.id === target.id ? compare : target;
+  return {
+    id: `${larger.id}-bigger-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
+    place: larger,
+    mode: 'bigger',
+    prompt: 'Which one is really bigger in true size?',
+    options: shuffleWithRng([larger, smaller], rng),
+    correctId: larger.id,
+    isReview,
+    comparePlace: smaller,
+  };
+}
+
+export function isQuizModeEligible(place: Place, mode: QuizMode): boolean {
+  if (mode === 'flag') return isFlagQuizEligible(place.id);
+  if (mode === 'shape') return isShapeQuizEligible(place.id);
+  if (mode === 'bigger') return isBiggerQuizEligible(place.id);
+  return place.capital !== 'None';
+}
+
 export function buildQuizDeck(
   places: Place[],
   difficulty: Difficulty,
@@ -103,9 +168,9 @@ export function buildQuizDeck(
   rng: () => number = Math.random,
 ): QuizQuestion[] {
   const modePlaces =
-    mode === 'flag'
-      ? places.filter((p) => isFlagQuizEligible(p.id))
-      : places.filter((p) => p.capital !== 'None');
+    mode === 'mixed'
+      ? places.filter((p) => p.capital !== 'None')
+      : places.filter((p) => isQuizModeEligible(p, mode));
   const pool = getDifficultyPool(modePlaces, difficulty);
   const weakSet = new Set(weakIds);
   const weakCandidates = shuffleWithRng(
@@ -118,7 +183,30 @@ export function buildQuizDeck(
   );
 
   const chosen = [...weakCandidates, ...freshCandidates].slice(0, Math.min(count, pool.length));
-  return chosen.map((place, i) => createQuestionForPlace(place, modePlaces, mode === 'mixed' ? (['flag','capital','country'] as QuizMode[])[i % 3] : mode, weakSet.has(place.id), rng));
+  if (mode !== 'mixed') {
+    return chosen.map((place) => createQuestionForPlace(place, modePlaces, mode, weakSet.has(place.id), rng));
+  }
+  // Mixed Games rotates every game type. Shape/bigger need map geometry,
+  // so swap in an eligible unused place when the drawn one has none.
+  const rotation: QuizMode[] = ['flag', 'capital', 'shape', 'spelling', 'bigger', 'country'];
+  const usedIds = new Set(chosen.map((p) => p.id));
+  return chosen.map((place, i) => {
+    const questionMode = rotation[i % rotation.length];
+    let target = place;
+    if (!isQuizModeEligible(target, questionMode)) {
+      const swap = shuffleWithRng(
+        places.filter((p) => !usedIds.has(p.id) && isQuizModeEligible(p, questionMode)),
+        rng,
+      )[0];
+      if (swap) {
+        usedIds.delete(place.id);
+        usedIds.add(swap.id);
+        target = swap;
+      }
+    }
+    const effectiveMode = isQuizModeEligible(target, questionMode) ? questionMode : 'capital';
+    return createQuestionForPlace(target, places, effectiveMode, weakSet.has(target.id), rng);
+  });
 }
 
 export interface QuizSessionState {

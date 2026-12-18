@@ -1,4 +1,6 @@
-import { ArrowRight, Check, Flame, RotateCcw, Trophy, X } from 'lucide-react';
+import { useEffect } from 'react';
+import { ArrowRight, Check, Flame, RotateCcw, Trophy, Volume2, X } from 'lucide-react';
+import { getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
 import { Difficulty, Place, QuizMode } from '../types/earthquest';
 import { QuizSessionState } from '../utils/quizEngine';
 
@@ -22,7 +24,10 @@ const MODES: { id: QuizMode; label: string; desc: string }[] = [
   { id: 'flag', label: 'Guess the Flag', desc: 'Match flags to countries' },
   { id: 'capital', label: 'Guess the Capital', desc: 'Name the capital city' },
   { id: 'country', label: 'Guess the Country', desc: 'Match capital back to country' },
-  { id: 'mixed', label: 'Mixed Games', desc: 'Flag, capital, country and pronunciation fun' },
+  { id: 'shape', label: 'Guess the Shape', desc: 'Name the country from its real outline' },
+  { id: 'spelling', label: 'Hear and Spell', desc: 'Listen to the name, choose correct spelling' },
+  { id: 'bigger', label: 'True Size: Bigger?', desc: 'Which country is really bigger?' },
+  { id: 'mixed', label: 'Mixed Games', desc: 'Flag, capital, shape, spelling, size and more' },
 ];
 
 const DIFFICULTIES: { id: Difficulty; label: string }[] = [
@@ -30,6 +35,22 @@ const DIFFICULTIES: { id: Difficulty; label: string }[] = [
   { id: 'medium', label: 'Medium' },
   { id: 'hard', label: 'Hard' },
 ];
+
+
+function speakText(text: string, rate = 0.8) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'en-US';
+  utterance.rate = rate;
+  window.speechSynthesis.speak(utterance);
+}
+
+function formatAreaKm2(placeId: string): string {
+  const area = getPlaceAreaKm2(placeId);
+  if (!area) return 'area unknown';
+  return `about ${Math.round(area).toLocaleString('en-US')} km\u00B2`;
+}
 
 export function QuizView({
   weakIds,
@@ -46,6 +67,16 @@ export function QuizView({
   onNextQuestion,
   onQuitQuiz,
 }: QuizViewProps) {
+  const activeQuestion =
+    session && !session.finished ? session.deck[session.currentIndex] : null;
+  useEffect(() => {
+    if (activeQuestion?.mode === 'spelling') {
+      speakText(activeQuestion.place.name, 0.75);
+    }
+    // Speak once per new spelling question.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeQuestion?.id]);
+
   // Setup screen
   if (!session) {
     return (
@@ -224,7 +255,31 @@ export function QuizView({
 
       {/* Question Card */}
       <div className="rounded-2xl border border-slate-700/60 bg-[#0C142B] px-3.5 py-2.5 text-center">
-        {current.mode === 'flag' ? (
+        {current.mode === 'shape' ? (
+          <div className="py-1">
+            <svg viewBox="0 0 200 140" className="mx-auto h-32 w-full max-w-[260px]" role="img" aria-label="Mystery country shape">
+              <path d={getPlaceShapePath(current.place.id) ?? ''} fill="#38bdf8" fillOpacity="0.85" fillRule="evenodd" stroke="#e0f2fe" strokeWidth="1.2" />
+            </svg>
+            <p className="mt-1 text-xs sm:text-sm font-medium text-slate-200">{current.prompt}</p>
+          </div>
+        ) : current.mode === 'spelling' ? (
+          <div className="py-1">
+            <p className="text-xs sm:text-sm font-medium text-slate-200">{current.prompt}</p>
+            <div className="mt-2.5 flex justify-center gap-2">
+              <button type="button" onClick={() => speakText(current.place.name, 0.75)} className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-sky-400">
+                <Volume2 className="h-4 w-4" aria-hidden="true" /> Hear the name
+              </button>
+              <button type="button" onClick={() => speakText(current.place.name.split('').join(', '), 0.65)} className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-500/10 px-4 py-2 text-sm font-bold text-sky-200 hover:bg-sky-500/20">
+                Hear the letters
+              </button>
+            </div>
+          </div>
+        ) : current.mode === 'bigger' ? (
+          <div className="py-1">
+            <p className="text-xs text-slate-400 mb-0.5">True Size · maps can lie, real area does not</p>
+            <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">{current.prompt}</h3>
+          </div>
+        ) : current.mode === 'flag' ? (
           <div className="py-1">
             <div className="text-5xl leading-none select-none" role="img" aria-label="Mystery flag">
               {current.place.flag}
@@ -262,7 +317,7 @@ export function QuizView({
             }
           }
 
-          const optionText = current.mode === 'capital' ? opt.capital : opt.name;
+          const optionText = current.mode === 'capital' ? opt.capital : current.mode === 'bigger' ? `${opt.flag} ${opt.name}` : opt.name;
 
           return (
             <button
@@ -290,10 +345,18 @@ export function QuizView({
             {feedbackState === 'correct' ? (
               <span className="font-semibold text-emerald-300">
                 Correct! {current.place.flag} {current.place.name} ({current.place.capital})
+                {current.mode === 'bigger' && current.comparePlace
+                  ? ` · ${formatAreaKm2(current.place.id)} vs ${current.comparePlace.name} ${formatAreaKm2(current.comparePlace.id)}`
+                  : ''}
+                {current.mode === 'spelling' ? ` · ${current.place.name.split('').join('-')}` : ''}
               </span>
             ) : (
               <span className="font-semibold text-rose-300">
                 Answer: {current.place.flag} {current.place.name} · Repeating soon
+                {current.mode === 'bigger' && current.comparePlace
+                  ? ` · ${formatAreaKm2(current.place.id)} vs ${current.comparePlace.name} ${formatAreaKm2(current.comparePlace.id)}`
+                  : ''}
+                {current.mode === 'spelling' ? ` · ${current.place.name.split('').join('-')}` : ''}
               </span>
             )}
           </div>

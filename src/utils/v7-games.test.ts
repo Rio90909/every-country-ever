@@ -1,0 +1,94 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ALL_PLACES } from './placeRegistry';
+import {
+  getPlaceAreaKm2,
+  getPlaceShapePath,
+  isBiggerQuizEligible,
+  isShapeQuizEligible,
+} from '../data/geoIndex';
+import { buildQuizDeck, createQuestionForPlace } from './quizEngine';
+
+function seededRng(seed = 42) {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+}
+
+const byId = (id: string) => {
+  const place = ALL_PLACES.find((p) => p.id === id);
+  assert.ok(place, `missing place ${id}`);
+  return place;
+};
+
+test('true-size areas from bundled geometry order big countries correctly', () => {
+  const russia = getPlaceAreaKm2('russia') ?? 0;
+  const canada = getPlaceAreaKm2('canada') ?? 0;
+  const china = getPlaceAreaKm2('china') ?? 0;
+  const pakistan = getPlaceAreaKm2('pakistan') ?? 0;
+  const france = getPlaceAreaKm2('france') ?? 0;
+  // Known real-world ordering; geometry areas must preserve it.
+  assert.ok(russia > canada, `Russia ${russia} should exceed Canada ${canada}`);
+  assert.ok(canada > china, `Canada ${canada} should exceed China ${china}`);
+  assert.ok(china > pakistan, `China ${china} should exceed Pakistan ${pakistan}`);
+  assert.ok(pakistan > france, `Pakistan ${pakistan} should exceed France ${france}`);
+  // Pakistan is about 882k km2 in reality; simplified 110m geometry must land nearby.
+  assert.ok(pakistan > 700_000 && pakistan < 1_050_000, `Pakistan area ${pakistan} implausible`);
+});
+
+test('shape game has readable silhouettes and excludes Antarctica', () => {
+  for (const id of ['pakistan', 'france', 'brazil', 'japan', 'italy']) {
+    assert.equal(isShapeQuizEligible(id), true, `${id} should be shape-eligible`);
+    const path = getPlaceShapePath(id);
+    assert.ok(path && path.startsWith('M') && path.includes('Z'), `${id} shape path missing`);
+  }
+  assert.equal(isShapeQuizEligible('antarctica'), false);
+  assert.equal(isBiggerQuizEligible('antarctica'), false);
+  const eligible = ALL_PLACES.filter((p) => isShapeQuizEligible(p.id));
+  assert.ok(eligible.length >= 120, `only ${eligible.length} shape-eligible places`);
+});
+
+test('bigger questions always mark the truly larger place correct', () => {
+  const rng = seededRng(7);
+  for (let i = 0; i < 40; i++) {
+    const target = ALL_PLACES[Math.floor(rng() * ALL_PLACES.length)];
+    if (!isBiggerQuizEligible(target.id)) continue;
+    const question = createQuestionForPlace(target, ALL_PLACES, 'bigger', false, rng);
+    assert.equal(question.options.length, 2);
+    assert.ok(question.comparePlace, 'compare place missing');
+    const correctArea = getPlaceAreaKm2(question.correctId) ?? 0;
+    const other = question.options.find((o) => o.id !== question.correctId);
+    assert.ok(other);
+    const otherArea = getPlaceAreaKm2(other.id) ?? 0;
+    assert.ok(correctArea > otherArea, `${question.correctId} not larger than ${other.id}`);
+    assert.ok(correctArea / otherArea >= 1.3, 'size gap too small to be fair');
+  }
+});
+
+test('spelling and shape decks contain the target exactly once', () => {
+  const rng = seededRng(99);
+  for (const mode of ['spelling', 'shape'] as const) {
+    const deck = buildQuizDeck(ALL_PLACES, 'hard', mode, [], 8, rng);
+    assert.equal(deck.length, 8, `${mode} deck size`);
+    for (const question of deck) {
+      assert.equal(question.mode, mode);
+      assert.equal(question.options.length, 4);
+      assert.equal(question.options.filter((o) => o.id === question.correctId).length, 1);
+      if (mode === 'shape') assert.equal(isShapeQuizEligible(question.place.id), true);
+    }
+  }
+});
+
+test('mixed games rotate in the new game types', () => {
+  const rng = seededRng(1234);
+  const deck = buildQuizDeck(ALL_PLACES, 'hard', 'mixed', [], 12, rng);
+  const modes = new Set(deck.map((q) => q.mode));
+  for (const mode of ['flag', 'capital', 'shape', 'spelling', 'bigger', 'country'] as const) {
+    assert.ok(modes.has(mode), `mixed deck missing ${mode}: ${[...modes].join(',')}`);
+  }
+  // Pakistan must be reachable in the new games, not only in old modes.
+  assert.equal(isShapeQuizEligible(byId('pakistan').id), true);
+  assert.equal(isBiggerQuizEligible(byId('pakistan').id), true);
+});

@@ -31,7 +31,7 @@ export type RecognitionStatus =
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
-export type QuizMode = 'flag' | 'capital' | 'country' | 'mixed';
+export type QuizMode = 'flag' | 'capital' | 'country' | 'shape' | 'spelling' | 'bigger' | 'mixed';
 
 export interface Place {
   id: string;
@@ -95,6 +95,8 @@ export interface QuizQuestion {
   options: Place[];
   correctId: string;
   isReview?: boolean;
+  /** For 'bigger' questions: the smaller place shown beside the correct larger one. */
+  comparePlace?: Place;
 }
 
 export interface UserProgress {

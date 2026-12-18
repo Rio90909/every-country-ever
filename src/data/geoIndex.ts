@@ -66,6 +66,10 @@ const PLACE_BY_LOWER_NAME = new Map<string, Place>(
   ALL_PLACES.map((p) => [p.name.toLowerCase(), p]),
 );
 
+// Bundled Natural Earth polygons per place, used for the shape game and for
+// true-size area comparison. Coordinates are [longitude, latitude] degrees.
+const GEOMETRY_BY_PLACE_ID = new Map<string, number[][][][]>();
+
 const MATCHED_ATLAS_BY_PLACE_ID = new Map<
   string,
   { atlasIds: string[]; atlasNames: string[]; representation: GeoRepresentationType }
@@ -79,6 +83,18 @@ for (const feat of ATLAS_FEATURES) {
     ? ALL_PLACES.find((p) => p.id === overrideId)
     : PLACE_BY_LOWER_NAME.get(rawName.toLowerCase());
   if (!matchedPlace) continue;
+
+  const polygons =
+    feat.geometry.type === 'Polygon'
+      ? [feat.geometry.coordinates as number[][][]]
+      : feat.geometry.type === 'MultiPolygon'
+        ? (feat.geometry.coordinates as number[][][][])
+        : [];
+  if (polygons.length) {
+    const existingPolygons = GEOMETRY_BY_PLACE_ID.get(matchedPlace.id) ?? [];
+    existingPolygons.push(...polygons);
+    GEOMETRY_BY_PLACE_ID.set(matchedPlace.id, existingPolygons);
+  }
 
   const hasNumericId = feat.id != null && String(feat.id).trim().length > 0;
   const representation: GeoRepresentationType = !hasNumericId
@@ -242,4 +258,110 @@ export function findPlaceAtLatLng(lat: number, lng: number): Place | null {
     if ([normalizedLng, normalizedLng + 360, normalizedLng - 360].some((lngTry) => polygons.some((rings) => polygonContains(rings, lat, lngTry)))) return place;
   }
   return null;
+}
+
+const EARTH_RADIUS_KM = 6371;
+const DEG = Math.PI / 180;
+
+function wrapDeltaLng(delta: number): number {
+  return ((delta + 540) % 360) - 180;
+}
+
+/** Spherical ring area (Chamberlain-Duquette), km2. Holes subtract via caller sign handling. */
+function ringAreaKm2(ring: number[][]): number {
+  let total = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [lng1, lat1] = ring[i];
+    const [lng2, lat2] = ring[(i + 1) % ring.length];
+    total += wrapDeltaLng(lng2 - lng1) * DEG * (2 + Math.sin(lat1 * DEG) + Math.sin(lat2 * DEG));
+  }
+  return Math.abs((total * EARTH_RADIUS_KM * EARTH_RADIUS_KM) / 2);
+}
+
+const AREA_CACHE = new Map<string, number | null>();
+
+/**
+ * True land area in km2 computed from the bundled Natural Earth 110m
+ * polygons. This is a close map-geometry area (coastline simplified at
+ * 110m), good for honest size comparison; it is not an official statistic.
+ * Returns null when the place has no bundled polygon.
+ */
+export function getPlaceAreaKm2(placeId: string): number | null {
+  if (AREA_CACHE.has(placeId)) return AREA_CACHE.get(placeId) ?? null;
+  const polygons = GEOMETRY_BY_PLACE_ID.get(placeId);
+  let area: number | null = null;
+  if (polygons?.length) {
+    area = 0;
+    for (const rings of polygons) {
+      rings.forEach((ring, index) => {
+        area = (area ?? 0) + (index === 0 ? ringAreaKm2(ring) : -ringAreaKm2(ring));
+      });
+    }
+    if (!(area > 0)) area = null;
+  }
+  AREA_CACHE.set(placeId, area);
+  return area;
+}
+
+/** Places with a readable silhouette for the shape game. Antarctica is excluded: its polygon wraps the pole. */
+export function isShapeQuizEligible(placeId: string): boolean {
+  if (placeId === 'antarctica') return false;
+  const area = getPlaceAreaKm2(placeId);
+  return area !== null && area >= 8000;
+}
+
+/** Places usable in the true-size bigger game. */
+export function isBiggerQuizEligible(placeId: string): boolean {
+  if (placeId === 'antarctica') return false;
+  const area = getPlaceAreaKm2(placeId);
+  return area !== null && area >= 1000;
+}
+
+const SHAPE_PATH_CACHE = new Map<string, string | null>();
+
+/**
+ * SVG path (viewBox 0 0 200 140) of the place silhouette, longitude
+ * unwrapped around the place centre so Russia/Fiji do not split, and
+ * x scaled by cos(latitude) so the shape keeps true proportions.
+ */
+export function getPlaceShapePath(placeId: string): string | null {
+  if (SHAPE_PATH_CACHE.has(placeId)) return SHAPE_PATH_CACHE.get(placeId) ?? null;
+  const polygons = GEOMETRY_BY_PLACE_ID.get(placeId);
+  const place = ALL_PLACES.find((p) => p.id === placeId);
+  let path: string | null = null;
+  if (polygons?.length && place) {
+    const centerLng = place.lng;
+    const xScale = Math.max(0.2, Math.cos(place.lat * DEG));
+    const projected: { x: number; y: number }[][] = [];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const rings of polygons) {
+      for (const ring of rings) {
+        const points = ring.map(([lng, lat]) => {
+          const x = wrapDeltaLng(lng - centerLng) * xScale;
+          const y = -lat;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          return { x, y };
+        });
+        if (points.length >= 3) projected.push(points);
+      }
+    }
+    const spanX = Math.max(maxX - minX, 0.001);
+    const spanY = Math.max(maxY - minY, 0.001);
+    const scale = Math.min(188 / spanX, 128 / spanY);
+    const offsetX = (200 - spanX * scale) / 2;
+    const offsetY = (140 - spanY * scale) / 2;
+    path = projected
+      .map((points) =>
+        points
+          .map((pt, i) => `${i === 0 ? 'M' : 'L'}${(offsetX + (pt.x - minX) * scale).toFixed(1)},${(offsetY + (pt.y - minY) * scale).toFixed(1)}`)
+          .join('') + 'Z',
+      )
+      .join('');
+    if (!path) path = null;
+  }
+  SHAPE_PATH_CACHE.set(placeId, path);
+  return path;
 }
