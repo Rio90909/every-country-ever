@@ -176,11 +176,11 @@ export const STARTER_CITIES: CityRecord[] = [
     sourceIds: ['natural-earth-world-atlas'],
     verification: 'verified',
   },
-  {id:'city-pk-faisalabad',placeId:'pakistan',name:'Faisalabad',lat:31.4504,lng:73.135,roles:['industrial-city'],importance:80,population:null,populationYear:null,fact:'Major textile and industrial city in Punjab.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
-  {id:'city-pk-multan',placeId:'pakistan',name:'Multan',lat:30.1575,lng:71.5249,roles:['historic-city'],importance:78,population:null,populationYear:null,fact:'Historic city known as the City of Saints.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
-  {id:'city-pk-rawalpindi',placeId:'pakistan',name:'Rawalpindi',lat:33.5651,lng:73.0169,roles:['twin-city'],importance:82,population:null,populationYear:null,fact:'Twin city of Islamabad with old bazaars and military history.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
-  {id:'city-pk-hyderabad',placeId:'pakistan',name:'Hyderabad',lat:25.396,lng:68.3578,roles:['historic-city'],importance:74,population:null,populationYear:null,fact:'Historic Sindh city on the Indus River.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
-  {id:'city-pk-rahim-yar-khan',placeId:'pakistan',name:'Rahim Yar Khan',lat:28.4202,lng:70.2952,roles:['city'],importance:70,population:null,populationYear:null,fact:'City in southern Punjab near the Indus plain.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
+  {id:'city-pk-faisalabad',placeId:'pakistan',name:'Faisalabad',lat:31.4504,lng:73.135,roles:['major-city'],importance:80,population:null,populationYear:null,fact:'Major textile and industrial city in Punjab.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
+  {id:'city-pk-multan',placeId:'pakistan',name:'Multan',lat:30.1575,lng:71.5249,roles:['cultural-center'],importance:78,population:null,populationYear:null,fact:'Historic city known as the City of Saints.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
+  {id:'city-pk-rawalpindi',placeId:'pakistan',name:'Rawalpindi',lat:33.5651,lng:73.0169,roles:['major-city'],importance:82,population:null,populationYear:null,fact:'Twin city of Islamabad with old bazaars and military history.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
+  {id:'city-pk-hyderabad',placeId:'pakistan',name:'Hyderabad',lat:25.396,lng:68.3578,roles:['cultural-center'],importance:74,population:null,populationYear:null,fact:'Historic Sindh city on the Indus River.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
+  {id:'city-pk-rahim-yar-khan',placeId:'pakistan',name:'Rahim Yar Khan',lat:28.4202,lng:70.2952,roles:['major-city'],importance:70,population:null,populationYear:null,fact:'City in southern Punjab near the Indus plain.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
 ];
 
 export const CITIES_MAP = new Map<string, CityRecord>(STARTER_CITIES.map((c) => [c.id, c]));
