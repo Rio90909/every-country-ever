@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Building2, CheckCircle2, Compass, Layers, Play, Search, X } from 'lucide-react';
+import { Building2, CheckCircle2, Compass, Layers, Maximize, Play, Search, X } from 'lucide-react';
 import { STARTER_CITIES } from '../data/cities';
 import { POPULATION_BINS, POPULATION_SERIES_META } from '../data/population';
 import { CityRecord } from '../types/content';
@@ -138,7 +138,7 @@ export function ExploreView({
           }`}
         >
           <Layers className="h-4 w-4" aria-hidden="true" />
-          <span>Layers</span>
+          <span>Layers</span></button><button onClick={()=>document.documentElement.requestFullscreen?.()} className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200" aria-label="Full screen"><Maximize className="h-4 w-4"/><span>Full</span>
           {activeLayerCount > 0 && (
             <span className="rounded-md bg-sky-400 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-950">
               {activeLayerCount}
