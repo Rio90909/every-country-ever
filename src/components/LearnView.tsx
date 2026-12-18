@@ -65,7 +65,7 @@ export function LearnView({
 }: LearnViewProps) {
   const { learnedIds, weakIds, dailyIds, dailyCompletedIds } = progress;
   const [revealedCardId, setRevealedCardId] = useState<string | null>(null);
-  const [learnTab, setLearnTab] = useState<'daily' | 'weak' | 'memorized'>('daily');
+  const [learnTab, setLearnTab] = useState<'daily' | 'names' | 'weak' | 'memorized'>('daily');
 
   // Feature A: Progress Export & Import states
   const [backupNotice, setBackupNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(
@@ -443,7 +443,7 @@ export function LearnView({
       </section>
 
       {/* Sub-navigation */}
-      <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-[#080E20] p-1">
+      <div className="grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-[#080E20] p-1">
         <button
           type="button"
           onClick={() => setLearnTab('daily')}
@@ -453,6 +453,16 @@ export function LearnView({
           }`}
         >
           All Countries ({allPlaces.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setLearnTab('names')}
+          aria-pressed={learnTab === 'names'}
+          className={`min-h-[40px] rounded-lg px-2 text-xs font-semibold transition-colors whitespace-nowrap tabular-nums ${
+            learnTab === 'names' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
+          }`}
+        >
+          Names A-Z
         </button>
         <button
           type="button"
@@ -569,6 +579,29 @@ export function LearnView({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {learnTab === 'names' && (
+        <div className="flex flex-col gap-2">
+          <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-3 text-xs leading-relaxed text-sky-100">
+            <strong className="text-white">Every Country Name A-Z:</strong> all {allPlaces.length} places, including hidden and unknown countries. Tap a name to fly to it on the globe. Tap Say to hear pronunciation.
+          </div>
+          <div className="divide-y divide-slate-800/80 rounded-2xl border border-slate-800/90 bg-[#0A1024] overflow-hidden">
+            {[...allPlaces].sort((a, b) => a.name.localeCompare(b.name)).map((place, index) => (
+              <div key={place.id} className="flex min-h-[54px] items-center justify-between gap-3 px-3.5 py-2">
+                <button type="button" onClick={() => onFocusGlobe(place)} className="flex flex-1 items-center gap-3 text-left min-w-0">
+                  <span className="font-mono text-[11px] text-slate-500 tabular-nums w-7 shrink-0">{index + 1}</span>
+                  <span className="text-2xl leading-none shrink-0">{place.flag}</span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-white truncate">{place.name}</span>
+                    <span className="block text-xs text-slate-400 truncate">{place.capital} · {place.continent} · {place.status}</span>
+                  </span>
+                </button>
+                <button type="button" onClick={() => { const u = new SpeechSynthesisUtterance(place.name); u.lang = 'en-US'; speechSynthesis.speak(u); }} className="min-h-[40px] shrink-0 rounded-xl border border-slate-700 bg-slate-800/80 px-3 text-xs font-semibold text-sky-200">Say</button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
