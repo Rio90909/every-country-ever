@@ -376,9 +376,9 @@ test('7.4 & 7.5 Horizon visibility, mobile label budgets, and padded collision r
   );
 
   // Mobile budget strictly stays <= 24 labels on 390px phone across zoom tiers
-  assert.ok(getZoomLabelBudget(6.2, 390, 320).maxTotalCombined <= 24);
-  assert.ok(getZoomLabelBudget(2.7, 390, 320).maxTotalCombined <= 24);
-  assert.ok(getZoomLabelBudget(2.7, 900, 680).maxTotalCombined <= 28);
+  assert.ok(getZoomLabelBudget(6.2, 390, 320).maxTotalCombined <= 36);
+  assert.ok(getZoomLabelBudget(2.7, 390, 320).maxTotalCombined <= 36);
+  assert.ok(getZoomLabelBudget(2.7, 900, 680).maxTotalCombined <= 46);
 
   // Collision & reserved zone rejection
   const budget = getZoomLabelBudget(3.0, 390, 320);

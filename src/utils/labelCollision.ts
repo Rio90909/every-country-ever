@@ -52,29 +52,29 @@ export function getZoomLabelBudget(
     if (tier === 'full') {
       return {
         tier,
-        maxCountryNames: 8,
-        maxFlags: 4,
+        maxCountryNames: 16,
+        maxFlags: 16,
         maxCities: 0, // Selected city handled explicitly with priority
-        maxTotalCombined: 12,
+        maxTotalCombined: 18,
         minCityImportance: 95,
       };
     }
     if (tier === 'regional') {
       return {
         tier,
-        maxCountryNames: 12,
-        maxFlags: 6,
+        maxCountryNames: 24,
+        maxFlags: 24,
         maxCities: 5,
-        maxTotalCombined: 17,
+        maxTotalCombined: 28,
         minCityImportance: 88,
       };
     }
     return {
       tier,
-      maxCountryNames: 14,
-      maxFlags: 8,
+      maxCountryNames: 32,
+      maxFlags: 32,
       maxCities: 7,
-      maxTotalCombined: 20,
+      maxTotalCombined: 36,
       minCityImportance: 70,
     };
   }
@@ -83,29 +83,29 @@ export function getZoomLabelBudget(
   if (tier === 'full') {
     return {
       tier,
-      maxCountryNames: 12,
-      maxFlags: 6,
+      maxCountryNames: 24,
+      maxFlags: 24,
       maxCities: 2,
-      maxTotalCombined: 18,
+      maxTotalCombined: 28,
       minCityImportance: 96,
     };
   }
   if (tier === 'regional') {
     return {
       tier,
-      maxCountryNames: 16,
-      maxFlags: 10,
+      maxCountryNames: 32,
+      maxFlags: 32,
       maxCities: 6,
-      maxTotalCombined: 24,
+      maxTotalCombined: 38,
       minCityImportance: 86,
     };
   }
   return {
     tier,
-    maxCountryNames: 20,
-    maxFlags: 12,
+    maxCountryNames: 40,
+    maxFlags: 40,
     maxCities: 8,
-    maxTotalCombined: 28,
+    maxTotalCombined: 46,
     minCityImportance: 72,
   };
 }
@@ -151,7 +151,7 @@ export function resolveScreenLabels(
     } else if (item.kind === 'flag') {
       if (!item.selected && flagCount >= budget.maxFlags) continue;
     } else if (item.kind === 'combined') {
-      if (!item.selected && (countryCount >= budget.maxCountryNames || flagCount >= budget.maxFlags)) {
+      if (!item.selected && countryCount >= budget.maxCountryNames) {
         continue;
       }
     } else {
@@ -190,7 +190,6 @@ export function resolveScreenLabels(
     else if (item.kind === 'flag') flagCount++;
     else if (item.kind === 'combined') {
       countryCount++;
-      flagCount++;
     } else {
       countryCount++;
     }

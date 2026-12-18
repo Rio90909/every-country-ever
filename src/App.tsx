@@ -100,6 +100,11 @@ export default function App() {
       importing,
   );
   const { layers, updateLayers, resetLayers } = useGlobeLayers();
+  const enterGlobeOnly = useCallback(() => {
+    updateLayers((prev) => ({ ...prev, borders: true, countryNames: true, flags: true }));
+    setMobileSheetExpanded(false);
+    try { void document.documentElement.requestFullscreen?.(); } catch { /* Globe-only layout still applies without browser fullscreen. */ }
+  }, [updateLayers]);
 
   const panelScrollRef = useRef<HTMLDivElement>(null);
   const cameraControllerRef = useRef<GlobeCameraController | null>(null);
@@ -522,7 +527,7 @@ export default function App() {
         {/* 3D Globe Viewport */}
         <section
           aria-label="3D Interactive Earth"
-          className={`relative w-full min-w-0 pt-12 lg:h-full lg:flex-1 lg:pt-14 lg:pb-16 ${mobileGlobeHeightClass}`}
+          className={`relative w-full min-w-0 lg:h-full lg:flex-1 lg:pt-14 lg:pb-16 ${mobileSheetExpanded ? 'pt-12' : 'pt-0'} ${mobileGlobeHeightClass}`}
         >
           <GlobeCanvas
             places={ALL_PLACES}
@@ -618,11 +623,11 @@ export default function App() {
             </div>
           )}
 
-          {!mobileSheetExpanded && <button onClick={()=>setMobileSheetExpanded(true)} className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 lg:hidden">Open Panel</button>}<button onClick={()=>setRotateOn(v=>!v)} className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 rounded-full bg-slate-900/90 px-4 py-2 text-xs font-bold text-white lg:hidden">{rotateOn?'Stop Rotate':'Rotate Earth'}</button>
+          {!mobileSheetExpanded && <button onClick={()=>setMobileSheetExpanded(true)} className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 lg:hidden">Open Panel</button>}{!mobileSheetExpanded && <button onClick={()=>setRotateOn(v=>!v)} className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 rounded-full bg-slate-900/90 px-4 py-2 text-xs font-bold text-white lg:hidden">{rotateOn?'Stop Rotate':'Rotate Earth'}</button>}
           {/* Subtle Globe Context Caption */}
           <div
             className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[145px] sm:max-w-[260px] truncate lg:bottom-20 ${
-              compactGlobeOnMobile ? 'hidden lg:block' : ''
+              compactGlobeOnMobile || !mobileSheetExpanded ? 'hidden lg:block' : ''
             }`}
           >
             <span className="text-[11px] font-medium tracking-wide text-slate-300/85 whitespace-nowrap drop-shadow">
@@ -645,7 +650,7 @@ export default function App() {
             </span>
             <button
               type="button"
-              onClick={() => setMobileSheetExpanded((v) => !v)}
+              onClick={() => mobileSheetExpanded ? enterGlobeOnly() : setMobileSheetExpanded(true)}
               aria-expanded={mobileSheetExpanded}
               className="flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-700/70 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-sky-300"
             >
@@ -707,6 +712,7 @@ export default function App() {
                     onFocusGlobe={focusOnPlace}
                     onFocusCoords={focusOnCoords}
                     onStartPakistanJourney={handleStartPakistanJourney}
+                    onFullScreenGlobe={enterGlobeOnly}
                   />
                 )}
 

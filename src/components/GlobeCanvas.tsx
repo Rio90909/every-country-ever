@@ -6,7 +6,6 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-110m.json';
-import { shouldShowOnFlagLayer } from '../data/flagMetadata';
 import { GEO_INDEX_MAP } from '../data/geoIndex';
 import { POPULATION_MAP } from '../data/population';
 import { DEFAULT_GLOBE_LAYERS } from '../hooks/useGlobeLayers';
@@ -804,7 +803,7 @@ export function GlobeCanvas({
 
       if (countryNames || flags) {
         for (const place of visiblePlacesRef.current) {
-          const allowFlag = flags && shouldShowOnFlagLayer(place.id);
+          const allowFlag = flags;
           if (!countryNames && !allowFlag) continue;
 
           const geoEntry = GEO_INDEX_MAP.get(place.id);
