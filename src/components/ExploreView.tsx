@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Building2, CheckCircle2, Compass, Layers, Maximize, Play, Search, X } from 'lucide-react';
 import { STARTER_CITIES } from '../data/cities';
+import { LANDMARKS } from '../data/landmarks';
 import { POPULATION_BINS, POPULATION_SERIES_META } from '../data/population';
 import { CityRecord } from '../types/content';
 import { ContinentFilter, Place } from '../types/earthquest';
@@ -246,6 +247,15 @@ export function ExploreView({
           </div>
         </div>
       )}
+
+      <details className="rounded-xl border border-violet-500/30 bg-[#120B2A] p-2.5">
+        <summary className="cursor-pointer text-xs font-semibold text-violet-200">V7 Landmark Explorer ({LANDMARKS.length})</summary>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {LANDMARKS.map((landmark) => (
+            <button key={landmark.id} type="button" title={`${landmark.city} - ${landmark.fact}`} onClick={() => onFocusCoords(landmark.lat, landmark.lng, landmark.name, { view: 'city', markerMode: 'beacon' })} className="min-h-[34px] rounded-lg border border-violet-500/35 bg-[#1B123D] px-2.5 text-[11px] font-medium text-violet-100 hover:border-violet-300">{landmark.name}</button>
+          ))}
+        </div>
+      </details>
 
       {/* Continent Filter Bar */}
       <div
