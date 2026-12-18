@@ -203,3 +203,43 @@ export function auditGeoIndex(places: Place[] = ALL_PLACES): GeoIndexAuditReport
     unassignedAtlasGeometries,
   };
 }
+
+
+function ringContains(ring: number[][], lat: number, lng: number): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    const crosses = yi > lat !== yj > lat;
+    if (crosses) {
+      const xAtLat = ((xj - xi) * (lat - yi)) / (yj - yi || 1e-9) + xi;
+      if (lng < xAtLat) inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function polygonContains(rings: number[][][], lat: number, lng: number): boolean {
+  if (!rings.length || !ringContains(rings[0], lat, lng)) return false;
+  return !rings.slice(1).some((hole) => ringContains(hole, lat, lng));
+}
+
+export function findPlaceAtLatLng(lat: number, lng: number): Place | null {
+  const normalizedLng = ((lng + 540) % 360) - 180;
+  for (const feat of ATLAS_FEATURES) {
+    if (!feat.geometry) continue;
+    const rawName = typeof feat.properties?.name === 'string' ? feat.properties.name : '';
+    const overrideId = ATLAS_NAME_TO_PLACE_ID[rawName];
+    const place = overrideId
+      ? ALL_PLACES.find((p) => p.id === overrideId)
+      : PLACE_BY_LOWER_NAME.get(rawName.toLowerCase());
+    if (!place) continue;
+    const polygons = feat.geometry.type === 'Polygon'
+      ? [feat.geometry.coordinates as number[][][]]
+      : feat.geometry.type === 'MultiPolygon'
+        ? (feat.geometry.coordinates as number[][][][])
+        : [];
+    if ([normalizedLng, normalizedLng + 360, normalizedLng - 360].some((lngTry) => polygons.some((rings) => polygonContains(rings, lat, lngTry)))) return place;
+  }
+  return null;
+}

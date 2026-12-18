@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-110m.json';
-import { GEO_INDEX_MAP } from '../data/geoIndex';
+import { findPlaceAtLatLng, GEO_INDEX_MAP } from '../data/geoIndex';
 import { POPULATION_MAP } from '../data/population';
 import { DEFAULT_GLOBE_LAYERS } from '../hooks/useGlobeLayers';
 import { CityRecord } from '../types/content';
@@ -1312,10 +1312,23 @@ export function GlobeCanvas({
         }
       }
 
+      // Click/tap anywhere inside country land, especially after zooming in.
+      if (earthHits.length > 0) {
+        const localPoint = earthMesh.worldToLocal(earthHits[0].point.clone()).normalize();
+        const lat = 90 - THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(localPoint.y, -1, 1)));
+        const theta = Math.atan2(localPoint.z, -localPoint.x);
+        const lng = THREE.MathUtils.radToDeg(theta) - 180;
+        const landPlace = findPlaceAtLatLng(lat, lng);
+        if (landPlace && visiblePlacesRef.current.some((place) => place.id === landPlace.id)) {
+          onSelectPlaceRef.current(landPlace);
+          return;
+        }
+      }
+
       // Generous front-hemisphere screen-space touch fallback (28px) for small islands & thumb taps
       if (citiesInstanced.visible) {
         let closestCity: CityRecord | null = null;
-        let closestCityPx = 26;
+        let closestCityPx = camera.position.length() < 3.4 ? 44 : 30;
         for (const city of visibleCitiesRef.current) {
           const cv = latLngToVector3(city.lat, city.lng, GLOBE_RADIUS + 0.024);
           if (
@@ -1345,7 +1358,7 @@ export function GlobeCanvas({
       }
 
       let closestScreenPlace: Place | null = null;
-      let closestPx = 28;
+      let closestPx = camera.position.length() < 3.4 ? 60 : 36;
       for (const p of visiblePlacesRef.current) {
         const pv = latLngToVector3(p.lat, p.lng, GLOBE_RADIUS + 0.02);
         if (
