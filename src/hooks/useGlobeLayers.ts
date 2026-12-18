@@ -43,7 +43,7 @@ export function sanitizeGlobeLayersState(raw: unknown): GlobeLayersState {
     return { ...DEFAULT_GLOBE_LAYERS };
   }
   const obj = raw as Partial<GlobeLayersState>;
-  const mapStyle: MapStyleMode = obj.mapStyle === 'population' || obj.mapStyle === 'flags' || obj.mapStyle === 'video' ? obj.mapStyle : 'classic';
+  const mapStyle: MapStyleMode = obj.mapStyle === 'population' || obj.mapStyle === 'flags' || obj.mapStyle === 'video' || obj.mapStyle === 'satellite' || obj.mapStyle === 'clean' ? obj.mapStyle : 'classic';
   const learningFilter: LearningFilterMode =
     obj.learningFilter === 'learned' || obj.learningFilter === 'weak' ? obj.learningFilter : 'all';
   const continent: ContinentFilter = VALID_CONTINENTS.includes(obj.continent as ContinentFilter)
