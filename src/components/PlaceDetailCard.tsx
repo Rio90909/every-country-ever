@@ -80,7 +80,7 @@ export function PlaceDetailCard({
         </button>
       </div>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-800/90 pt-3.5 text-sm">
+      <button onClick={()=>{const u=new SpeechSynthesisUtterance(place.name+'. Capital '+place.capital);u.lang='en-US';speechSynthesis.speak(u)}} className="mt-3 rounded-xl bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950">Pronounce Country</button><dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-800/90 pt-3.5 text-sm">
         <div>
           <dt className="text-xs text-slate-400">Capital</dt>
           <dd className="font-medium text-white mt-0.5">{place.capital}</dd>
