@@ -210,8 +210,7 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
 
   const applyUpdateNow = useCallback(() => {
     // Consent never overrides another window. The browser owns the queue.
-    queue(true);
-    setUpdateDismissed(false);
+    queue(true); setUpdateDismissed(false); registrationRef.current?.waiting?.postMessage({type:'SKIP_WAITING'}); setTimeout(()=>location.reload(),800);
   }, []);
 
   const dismissUpdateNotice = useCallback(() => {

@@ -84,7 +84,7 @@ self.addEventListener('activate', (event) =>
 );
 self.addEventListener('message', (event) => {
   const type = event.data?.type;
-  if (!event.ports[0] || !['CHECK_OFFLINE_READY', 'REPAIR_CORE'].includes(type)) return;
+  if(type==='SKIP_WAITING'){self.skipWaiting();return;} if (!event.ports[0] || !['CHECK_OFFLINE_READY', 'REPAIR_CORE'].includes(type)) return;
   event.waitUntil(
     inspect(type === 'REPAIR_CORE').then(
       (result) => event.ports[0].postMessage(result),
