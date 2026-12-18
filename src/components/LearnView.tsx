@@ -320,9 +320,9 @@ export function LearnView({
       <div className="rounded-2xl border border-slate-700/60 bg-[#0C142B] p-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-xl font-bold text-white">Daily 10 &amp; Mastery</h2>
+            <h2 className="font-display text-xl font-bold text-white">Memorize All Countries</h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Memorize 10 places a day and review your weak spots.
+              Memorize every country in one line list, not only 10. Daily goal is first 10, then keep going all 209.
             </p>
           </div>
           <div className="text-right tabular-nums">
@@ -452,7 +452,7 @@ export function LearnView({
             learnTab === 'daily' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
-          Daily 10 ({dailyDoneCount}/10)
+          All Countries ({allPlaces.length})
         </button>
         <button
           type="button"
@@ -486,7 +486,7 @@ export function LearnView({
             </div>
           )}
 
-          {dailyPlaces.map((place, index) => {
+          {allPlaces.map((place, index) => {
             const done = dailyCompletedSet.has(place.id);
             const revealed = revealedCardId === place.id;
             return (
