@@ -618,6 +618,7 @@ export default function App() {
             </div>
           )}
 
+          {!mobileSheetExpanded && <button onClick={()=>setMobileSheetExpanded(true)} className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 lg:hidden">Open Panel</button>}
           {/* Subtle Globe Context Caption */}
           <div
             className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[145px] sm:max-w-[260px] truncate lg:bottom-20 ${
