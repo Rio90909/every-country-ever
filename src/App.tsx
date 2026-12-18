@@ -649,7 +649,7 @@ export default function App() {
               aria-expanded={mobileSheetExpanded}
               className="flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-700/70 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-sky-300"
             >
-              <span>{mobileSheetExpanded ? 'Globe View' : 'Open Panel'}</span>
+              <span>{mobileSheetExpanded ? 'Full Screen Globe' : 'Open Panel'}</span>
               {mobileSheetExpanded ? (
                 <ChevronDown className="h-3.5 w-3.5" />
               ) : (
