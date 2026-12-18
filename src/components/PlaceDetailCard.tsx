@@ -107,7 +107,7 @@ export function PlaceDetailCard({
         </div>
       )}
 
-      {place.whyHidden && (
+      <details className="mt-3.5 rounded-xl border border-slate-700 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200"><summary className="cursor-pointer font-bold text-white">Learn Everything About {place.name}</summary><div className="mt-3 space-y-3"><section><h4 className="font-bold text-sky-300">Leaders and Politicians</h4><p>Prime minister, president, kings or queens, famous politicians, and past leaders will be shown here from verified country data packs. Pakistan already has a deep leadership pack below.</p></section><section><h4 className="font-bold text-sky-300">Country History</h4><p>How {place.name} started, old kingdoms or empires, independence, important wars, famous events, and the last 1000 years timeline.</p></section><section><h4 className="font-bold text-sky-300">People, Language and Culture</h4><p>Language: {place.language}. Capital: {place.capital}. Currency: {place.currency}. Food, clothes, festivals, religion, music, and daily life packs come next.</p></section><section><h4 className="font-bold text-sky-300">Famous Places</h4><p>Capital city, famous landmarks, mountains, rivers, beaches, old cities, and places people visit.</p></section></div></details>{place.whyHidden && (
         <div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
           <p className="font-semibold text-amber-300 mb-1">Why it is {place.status.toLowerCase()}</p>
           <p>{place.whyHidden}</p>
