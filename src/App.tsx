@@ -510,12 +510,12 @@ export default function App() {
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#050814] text-slate-100">
-      <TopHud
+      {mobileSheetExpanded && <TopHud
         learnedCount={progress.learnedIds.length}
         totalCount={ALL_PLACES.length}
         currentStreak={progress.currentStreak}
         highScore={progress.highScore}
-      />
+      />}
 
       {/* Responsive Stage: 3D Globe on Left/Center (desktop) or Upper Region (mobile) */}
       <main className="relative flex h-full w-full flex-col overflow-hidden lg:flex-row">
@@ -768,7 +768,7 @@ export default function App() {
         </aside>
       </main>
 
-      <BottomNav
+      {mobileSheetExpanded && <BottomNav
         activeTab={activeTab}
         onChangeTab={(tab) => {
           if (isJourneyActive) {
@@ -791,7 +791,7 @@ export default function App() {
           }
           setMobileSheetExpanded(true);
         }}
-      />
+      />}
     </div>
   );
 }
