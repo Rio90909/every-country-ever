@@ -1,6 +1,6 @@
 import { ContinentFilter } from './earthquest';
 
-export type MapStyleMode = 'classic' | 'population' | 'flags' | 'video' | 'satellite' | 'clean' | 'night' | 'neon' | 'paper' | 'animated';
+export type MapStyleMode = 'classic' | 'population' | 'flags' | 'video' | 'satellite' | 'clean' | 'night' | 'neon' | 'paper' | 'animated' | 'temperature';
 export type LearningFilterMode = 'all' | 'learned' | 'weak';
 
 export interface GlobeLayersState {
@@ -12,6 +12,7 @@ export interface GlobeLayersState {
   flags: boolean;
   cities: boolean;
   trueSize?: boolean;
+  seasonMonth?: number;
   continent: ContinentFilter;
   learningFilter: LearningFilterMode;
 }

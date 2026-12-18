@@ -4,6 +4,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-110m.json';
 import { GEO_INDEX } from '../data/geoIndex';
 import { getPopulationColor, POPULATION_MAP, POPULATION_SERIES_META } from '../data/population';
+import { estimateSeasonalTempC, temperatureColor } from '../data/temperature';
 import type { MapStyleMode } from '../types/layers';
 import { ALL_PLACES } from '../utils/placeRegistry';
 
@@ -73,6 +74,7 @@ const FEATURE_TO_PLACE_ID = buildFeatureToPlaceIdLookup();
 export interface EarthAlbedoOptions {
   mapStyle: MapStyleMode | 'flags';
   borders: boolean;
+  seasonMonth?: number;
 }
 
 export interface EarthTextureSet {
@@ -555,7 +557,7 @@ export function createEarthAlbedoTexture(
   }
 
   // 2. Fill Landmasses (Biome gradient for Classic vs Data-Driven Population Choropleth)
-  if (mapStyle === 'population') {
+  if (mapStyle === 'population' || mapStyle === 'temperature') {
     for (const feat of countriesGeo.features) {
       if (!feat.geometry) continue;
       const key =
@@ -565,10 +567,13 @@ export function createEarthAlbedoTexture(
             ? `name:${String(feat.properties.name)}`
             : '';
       const placeId = FEATURE_TO_PLACE_ID.get(key);
+      const place = placeId ? ALL_PLACES.find((p) => p.id === placeId) : undefined;
       const popRecord = placeId ? POPULATION_MAP.get(placeId) : undefined;
-      const fillHex = placeId
-        ? getPopulationColor(popRecord)
-        : POPULATION_SERIES_META.missingColor;
+      const fillHex = mapStyle === 'temperature'
+        ? temperatureColor(estimateSeasonalTempC(place?.lat ?? 0, options.seasonMonth ?? new Date().getMonth()))
+        : placeId
+          ? getPopulationColor(popRecord)
+          : POPULATION_SERIES_META.missingColor;
 
       ctx.beginPath();
       if (feat.geometry.type === 'Polygon') {

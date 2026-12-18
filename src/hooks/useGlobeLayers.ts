@@ -24,6 +24,7 @@ export const DEFAULT_GLOBE_LAYERS: GlobeLayersState = {
   flags: true,
   cities: false,
   trueSize: false,
+  seasonMonth: new Date().getMonth(),
   continent: 'All',
   learningFilter: 'all',
 };
@@ -43,7 +44,7 @@ export function sanitizeGlobeLayersState(raw: unknown): GlobeLayersState {
     return { ...DEFAULT_GLOBE_LAYERS };
   }
   const obj = raw as Partial<GlobeLayersState>;
-  const mapStyle: MapStyleMode = obj.mapStyle === 'population' || obj.mapStyle === 'flags' || obj.mapStyle === 'video' || obj.mapStyle === 'satellite' || obj.mapStyle === 'clean' || obj.mapStyle === 'night' || obj.mapStyle === 'neon' || obj.mapStyle === 'paper' || obj.mapStyle === 'animated' ? obj.mapStyle : 'classic';
+  const mapStyle: MapStyleMode = obj.mapStyle === 'population' || obj.mapStyle === 'flags' || obj.mapStyle === 'video' || obj.mapStyle === 'satellite' || obj.mapStyle === 'clean' || obj.mapStyle === 'night' || obj.mapStyle === 'neon' || obj.mapStyle === 'paper' || obj.mapStyle === 'animated' || obj.mapStyle === 'temperature' ? obj.mapStyle : 'classic';
   const learningFilter: LearningFilterMode =
     obj.learningFilter === 'learned' || obj.learningFilter === 'weak' ? obj.learningFilter : 'all';
   const continent: ContinentFilter = VALID_CONTINENTS.includes(obj.continent as ContinentFilter)
@@ -59,6 +60,7 @@ export function sanitizeGlobeLayersState(raw: unknown): GlobeLayersState {
     flags: typeof obj.flags === 'boolean' ? obj.flags : true,
     cities: typeof obj.cities === 'boolean' ? obj.cities : false,
     trueSize: typeof obj.trueSize === 'boolean' ? obj.trueSize : false,
+    seasonMonth: typeof obj.seasonMonth === 'number' && obj.seasonMonth >= 0 && obj.seasonMonth <= 11 ? Math.round(obj.seasonMonth) : new Date().getMonth(),
     continent,
     learningFilter,
   };

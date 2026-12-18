@@ -109,3 +109,11 @@ test('neighbours game uses real shared borders', () => {
     assert.equal(q.options.length, 4);
   }
 });
+
+test('temperature estimate reverses seasons by hemisphere', async () => {
+  const { estimateSeasonalTempC } = await import('../data/temperature');
+  assert.ok(estimateSeasonalTempC(30, 6) > estimateSeasonalTempC(30, 0), 'Pakistan latitude warmer in July than January');
+  assert.ok(estimateSeasonalTempC(-33, 0) > estimateSeasonalTempC(-33, 6), 'Australia latitude warmer in January than July');
+  assert.ok(estimateSeasonalTempC(0, 0) > 24, 'equator stays warm');
+  assert.ok(estimateSeasonalTempC(-85, 0) < -12, 'Antarctica stays freezing');
+});

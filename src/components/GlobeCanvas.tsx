@@ -246,7 +246,7 @@ export function GlobeCanvas({
   const zoomByRef = useRef<((factor: number) => void) | null>(null);
   const localControllerRef = useRef<GlobeCameraController | null>(null);
   const cancelFlightFnRef = useRef<(() => void) | null>(null);
-  const lastTextureKeyRef = useRef<string>(`${layers.mapStyle}:${layers.borders ? '1' : '0'}`);
+  const lastTextureKeyRef = useRef<string>(`${layers.mapStyle}:${layers.borders ? '1' : '0'}:${layers.seasonMonth ?? ''}`);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -384,6 +384,7 @@ export function GlobeCanvas({
     let currentAlbedoMap = createEarthAlbedoTexture(maxAnisotropy, isSoftwareGl, {
       mapStyle: layersRef.current.mapStyle,
       borders: layersRef.current.borders,
+      seasonMonth: layersRef.current.seasonMonth,
     });
     const roughnessMap = createEarthRoughnessTexture(maxAnisotropy, isSoftwareGl);
 
@@ -1127,6 +1128,7 @@ export function GlobeCanvas({
       const nextMap = createEarthAlbedoTexture(maxAnisotropy, isSoftwareGl, {
         mapStyle: layersRef.current.mapStyle,
         borders: layersRef.current.borders,
+        seasonMonth: layersRef.current.seasonMonth,
       });
       const oldMap = currentAlbedoMap;
       currentAlbedoMap = nextMap;
@@ -1503,12 +1505,12 @@ export function GlobeCanvas({
   }, [highlightedCountryId]);
 
   useEffect(() => {
-    const nextKey = `${layers.mapStyle}:${layers.borders ? '1' : '0'}`;
+    const nextKey = `${layers.mapStyle}:${layers.borders ? '1' : '0'}:${layers.seasonMonth ?? ''}`;
     if (lastTextureKeyRef.current !== nextKey) {
       lastTextureKeyRef.current = nextKey;
       updateTextureRef.current?.();
     }
-  }, [layers.mapStyle, layers.borders]);
+  }, [layers.mapStyle, layers.borders, layers.seasonMonth]);
 
   useEffect(() => {
     const labelLayersOff = !layers.countryNames && !layers.flags && !layers.cities;

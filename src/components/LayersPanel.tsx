@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Globe2, Layers, RotateCcw, X } from 'lucide-react';
 import { POPULATION_BINS, POPULATION_SERIES_META } from '../data/population';
+import { MONTH_NAMES, TEMPERATURE_BINS } from '../data/temperature';
 import { ContinentFilter } from '../types/earthquest';
 import { GlobeLayersState, LearningFilterMode } from '../types/layers';
 
@@ -144,8 +145,33 @@ export function LayersPanel({
             <span>Population</span>
           </button>
           <button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'flags', borders: true, flags: true }))} aria-pressed={layers.mapStyle === 'flags'} data-testid="layer-style-flags" className={`min-h-[44px] flex items-center justify-center rounded-xl border px-1.5 text-[11px] font-semibold ${layers.mapStyle === 'flags' ? 'border-amber-300 bg-amber-300 text-slate-950' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}><span>Flag Mode</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'video', borders: true, countryNames: true, flags: false }))} aria-pressed={layers.mapStyle === 'video'} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Video Map</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'satellite', borders: true, countryNames: true }))} aria-pressed={layers.mapStyle === 'satellite'} className={`min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold ${layers.mapStyle === 'satellite' ? 'border-emerald-300 bg-emerald-400 text-slate-950' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}><span>Satellite Earth</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'clean', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Clean Map</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'paper', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Paper Map</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'neon', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Neon Game</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'night', borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-slate-800 bg-[#080E20] text-slate-200"><span>Night Earth</span></button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'animated', borders: true, countryNames: true, cities: true, flags: false }))} aria-pressed={layers.mapStyle === 'animated'} data-testid="layer-style-animated" className={`min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold ${layers.mapStyle === 'animated' ? 'border-fuchsia-300 bg-fuchsia-400 text-slate-950' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}><span>Animated Game</span></button>
+          <button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, mapStyle: 'temperature', borders: true, countryNames: true }))} aria-pressed={layers.mapStyle === 'temperature'} data-testid="layer-style-temperature" className={`min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold ${layers.mapStyle === 'temperature' ? 'border-orange-300 bg-orange-400 text-slate-950' : 'border-slate-800 bg-[#080E20] text-slate-200'}`}><span>Temperature Mode</span></button>
         </div>
       </div>
+
+      {layers.mapStyle === 'temperature' && (
+        <div data-testid="temperature-legend" className="mt-2.5 rounded-xl border border-orange-500/30 bg-[#070E20] p-2.5">
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="font-semibold text-orange-200">Seasonal temperature estimate</span>
+            <span className="text-slate-400">Not live weather</span>
+          </div>
+          <label className="mt-2 block text-[11px] text-slate-300">
+            Season month
+            <select value={layers.seasonMonth ?? new Date().getMonth()} onChange={(e) => onUpdateLayers((prev) => ({ ...prev, seasonMonth: Number(e.target.value) }))} className="mt-1 min-h-[44px] w-full rounded-xl border border-slate-700 bg-[#0B1228] px-3 text-sm text-white">
+              {MONTH_NAMES.map((name, index) => <option key={name} value={index}>{name}</option>)}
+            </select>
+          </label>
+          <div className="mt-2 grid grid-cols-2 gap-1.5 text-[11px] text-slate-200">
+            {TEMPERATURE_BINS.map((bin) => (
+              <div key={bin.label} className="flex items-center gap-1.5 min-w-0">
+                <span className="h-3 w-3 rounded-sm border border-white/20 shrink-0" style={{ backgroundColor: bin.color }} aria-hidden="true" />
+                <span className="leading-tight">{bin.label}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[10px] text-slate-400">Red/orange = hot, yellow/green = warm/cool, blue/white = cold. North and south seasons reverse. Real weather also changes with mountains, ocean and wind.</p>
+        </div>
+      )}
 
       {/* Population Legend (visible whenever Population style active) */}
       {layers.mapStyle === 'population' && (

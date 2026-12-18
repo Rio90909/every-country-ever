@@ -1,0 +1,34 @@
+/**
+ * Seasonal temperature estimate for learning, not live weather.
+ * Model: latitude + month solar season. Northern and southern hemispheres
+ * reverse, equator stays warm, poles stay cold. Real places also depend on
+ * altitude, ocean, wind and local climate, so UI must label this estimate.
+ */
+export const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+export function estimateSeasonalTempC(lat: number, month: number): number {
+  const m = Math.min(11, Math.max(0, Math.round(month)));
+  // Solar declination peaks around June solstice, lowest December.
+  const season = Math.cos(((m - 5.7) / 12) * Math.PI * 2); // +1 near June, -1 near December
+  const hemisphereSeason = lat >= 0 ? season : -season;
+  const base = 29 - Math.abs(lat) * 0.48;
+  const seasonalSwing = Math.min(11, Math.abs(lat) * 0.25) * hemisphereSeason;
+  const polarPenalty = Math.max(0, Math.abs(lat) - 60) * 0.85;
+  return Math.round(base + seasonalSwing - polarPenalty);
+}
+export function temperatureColor(tempC: number): string {
+  if (tempC >= 30) return '#dc2626';
+  if (tempC >= 24) return '#f97316';
+  if (tempC >= 17) return '#facc15';
+  if (tempC >= 9) return '#84cc16';
+  if (tempC >= 0) return '#38bdf8';
+  if (tempC >= -12) return '#2563eb';
+  return '#e0f2fe';
+}
+export const TEMPERATURE_BINS = [
+  { label: '30°C+ very hot', color: '#dc2626' },
+  { label: '24–29°C hot', color: '#f97316' },
+  { label: '17–23°C warm', color: '#facc15' },
+  { label: '9–16°C cool', color: '#84cc16' },
+  { label: '0–8°C cold', color: '#38bdf8' },
+  { label: 'Below 0°C freezing', color: '#2563eb' },
+];
