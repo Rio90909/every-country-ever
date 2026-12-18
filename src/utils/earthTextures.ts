@@ -471,7 +471,7 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
   const ctx = albedoCanvas.getContext('2d', mapStyle === 'flags' ? {willReadFrequently: true} : undefined)!;
 
   // 1. Ocean Backdrop (readable neutral deep navy in population mode, classic gradient otherwise)
-  if (mapStyle === 'population' || mapStyle === 'flags') {
+  if (mapStyle === 'population' || mapStyle === 'flags' || mapStyle === 'video') {
     ctx.fillStyle = '#09152b';
     ctx.fillRect(0, 0, width, height);
   } else {
@@ -604,7 +604,7 @@ export function createEarthAlbedoTexture(
         }
       }
     }
-    ctx.fillStyle = landGrad;
+    ctx.fillStyle = mapStyle==='video' ? '#d8c9a3' : landGrad;
     ctx.fill('evenodd');
   }
 
@@ -618,7 +618,7 @@ export function createEarthAlbedoTexture(
       }
     }
     ctx.strokeStyle =
-      mapStyle === 'population' ? 'rgba(15, 23, 42, 0.72)' : 'rgba(186, 230, 253, 0.34)';
+      mapStyle==='video' ? 'rgba(255,255,255,0.95)' : mapStyle === 'population' ? 'rgba(15, 23, 42, 0.72)' : 'rgba(186, 230, 253, 0.34)';
     ctx.lineWidth = Math.max(0.85, width / 1700);
     ctx.stroke();
   }
