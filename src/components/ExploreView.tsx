@@ -136,6 +136,7 @@ export function ExploreView({
           )}
         </div>
 
+        <button onClick={onFullScreenGlobe} className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 sm:flex-none" aria-label="Full screen"><Maximize className="h-4 w-4"/><span>Full Screen Globe</span></button>
         <button
           ref={layersTriggerRef}
           type="button"
@@ -150,7 +151,7 @@ export function ExploreView({
           }`}
         >
           <Layers className="h-4 w-4" aria-hidden="true" />
-          <span>Layers</span></button><button onClick={onFullScreenGlobe} className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 sm:flex-none" aria-label="Full screen"><Maximize className="h-4 w-4"/><span>Full Screen Globe</span>
+          <span>Layers</span>
           {activeLayerCount > 0 && (
             <span className="rounded-md bg-sky-400 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-950">
               {activeLayerCount}
