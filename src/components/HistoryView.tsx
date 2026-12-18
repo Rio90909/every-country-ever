@@ -36,9 +36,9 @@ export function HistoryView({ onFocusCoords }: HistoryViewProps) {
   return (
     <div className="flex flex-col gap-3.5">
       <div>
-        <h2 className="font-display text-xl font-bold text-white">World & Name History</h2>
+        <h2 className="font-display text-xl font-bold text-white">V6 Big Time Machine</h2>
         <p className="text-xs text-slate-400 mt-1">
-          Scrub 1,000 years of borders, vanished countries, and continent names.
+          Travel 1,000 years: old countries, empires, continent names, and how the world changed.
         </p>
       </div>
 
@@ -110,6 +110,11 @@ export function HistoryView({ onFocusCoords }: HistoryViewProps) {
               <span>1026</span>
               <span>1526</span>
               <span>2026</span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => handleYearChange(Math.max(1026, year - 100))} className="min-h-[40px] rounded-xl border border-slate-700 bg-slate-800/80 px-3 text-xs font-bold text-sky-200">Back 100 Years</button>
+              <button type="button" onClick={() => handleYearChange(Math.min(2026, year + 100))} className="min-h-[40px] rounded-xl bg-sky-500 px-3 text-xs font-bold text-slate-950">Forward 100 Years</button>
             </div>
 
             {/* Quick Milestone Jump Buttons */}
