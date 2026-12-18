@@ -315,7 +315,7 @@ export function ExploreView({
 
       <div className="flex items-center justify-between text-xs text-slate-400 px-0.5 tabular-nums">
         <span>Showing {layerFilteredPlaces.length} {layerFilteredPlaces.length === 1 ? 'place' : 'places'}</span>
-        <span>Tap any row or globe pin</span>
+        <span>All countries in one line list, scroll down</span>
       </div>
 
       {/* Country List */}
