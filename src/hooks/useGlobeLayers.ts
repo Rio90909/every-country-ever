@@ -23,6 +23,7 @@ export const DEFAULT_GLOBE_LAYERS: GlobeLayersState = {
   countryNames: false,
   flags: false,
   cities: false,
+  trueSize: false,
   continent: 'All',
   learningFilter: 'all',
 };
@@ -57,6 +58,7 @@ export function sanitizeGlobeLayersState(raw: unknown): GlobeLayersState {
     countryNames: typeof obj.countryNames === 'boolean' ? obj.countryNames : false,
     flags: typeof obj.flags === 'boolean' ? obj.flags : false,
     cities: typeof obj.cities === 'boolean' ? obj.cities : false,
+    trueSize: typeof obj.trueSize === 'boolean' ? obj.trueSize : false,
     continent,
     learningFilter,
   };

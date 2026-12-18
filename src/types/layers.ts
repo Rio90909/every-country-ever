@@ -11,6 +11,7 @@ export interface GlobeLayersState {
   countryNames: boolean;
   flags: boolean;
   cities: boolean;
+  trueSize?: boolean;
   continent: ContinentFilter;
   learningFilter: LearningFilterMode;
 }

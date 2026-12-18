@@ -201,8 +201,7 @@ export function LayersPanel({
                 : 'border-slate-800 bg-[#080E20] text-slate-400 hover:text-slate-200'
             }`}
           >
-            Borders: {layers.borders ? 'On' : 'Off'}
-          </button>
+            Borders: {layers.borders ? 'On' : 'Off'}</button><button type="button" onClick={() => onUpdateLayers((prev) => ({ ...prev, trueSize: !prev.trueSize, mapStyle: !prev.trueSize ? 'video' : prev.mapStyle, borders: true, countryNames: true }))} className="min-h-[44px] rounded-xl border px-3 text-xs font-semibold border-slate-800 bg-[#080E20] text-slate-200">True Size: {layers.trueSize ? 'On' : 'Off'}</button>
 
           <button
             type="button"
