@@ -52,29 +52,29 @@ export function getZoomLabelBudget(
     if (tier === 'full') {
       return {
         tier,
-        maxCountryNames: 16,
-        maxFlags: 16,
+        maxCountryNames: 18,
+        maxFlags: 18,
         maxCities: 0, // Selected city handled explicitly with priority
-        maxTotalCombined: 18,
+        maxTotalCombined: 20,
         minCityImportance: 95,
       };
     }
     if (tier === 'regional') {
       return {
         tier,
-        maxCountryNames: 24,
-        maxFlags: 24,
+        maxCountryNames: 36,
+        maxFlags: 36,
         maxCities: 5,
-        maxTotalCombined: 28,
+        maxTotalCombined: 40,
         minCityImportance: 88,
       };
     }
     return {
       tier,
-      maxCountryNames: 32,
-      maxFlags: 32,
+      maxCountryNames: 48,
+      maxFlags: 48,
       maxCities: 7,
-      maxTotalCombined: 36,
+      maxTotalCombined: 52,
       minCityImportance: 70,
     };
   }
@@ -83,29 +83,29 @@ export function getZoomLabelBudget(
   if (tier === 'full') {
     return {
       tier,
-      maxCountryNames: 24,
-      maxFlags: 24,
+      maxCountryNames: 28,
+      maxFlags: 28,
       maxCities: 2,
-      maxTotalCombined: 28,
+      maxTotalCombined: 32,
       minCityImportance: 96,
     };
   }
   if (tier === 'regional') {
     return {
       tier,
-      maxCountryNames: 32,
-      maxFlags: 32,
+      maxCountryNames: 48,
+      maxFlags: 48,
       maxCities: 6,
-      maxTotalCombined: 38,
+      maxTotalCombined: 54,
       minCityImportance: 86,
     };
   }
   return {
     tier,
-    maxCountryNames: 40,
-    maxFlags: 40,
+    maxCountryNames: 64,
+    maxFlags: 64,
     maxCities: 8,
-    maxTotalCombined: 46,
+    maxTotalCombined: 72,
     minCityImportance: 72,
   };
 }

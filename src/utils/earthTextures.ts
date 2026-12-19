@@ -35,8 +35,16 @@ function drawProjectedRing(
     const lat = ring[i][1];
     const [x, y] = toXY(lng, lat);
 
-    // Avoid horizontal wrap streaks across the antimeridian (±180 deg)
-    if (Math.abs(lng - prev.lng) > 180) {
+    // Avoid horizontal wrap streaks across the antimeridian (±180 deg).
+    // Antarctica's ring jumps +180 -> -180 at about -85 lat: route the
+    // path around the bottom edge so the South Pole is filled ice,
+    // not a black hole (V7.15).
+    if (Math.abs(lng - prev.lng) > 180 && lat < -60 && prev.lat < -60) {
+      const [prevX] = toXY(prev.lng, prev.lat);
+      ctx.lineTo(prevX, height);
+      ctx.lineTo(x, height);
+      ctx.lineTo(x, y);
+    } else if (Math.abs(lng - prev.lng) > 180) {
       ctx.moveTo(x, y);
     } else {
       ctx.lineTo(x, y);
@@ -107,6 +115,9 @@ const MAIN_CLUSTER: Partial<Record<string, WindowRule>> = {
   NZ: [165, -48, 180, -33, '#143b74'],
   GB: [-9, 49, 3, 61.5, '#173667'],
   AU: [112, -45, 155, -9, '#162d70'],
+  // Canada: frame mainland + near islands; far Arctic islands get the
+  // flag's white field instead of stretching the leaf to the pole.
+  CA: [-142, 41, -52, 73, '#ffffff'],
 };
 const NEUTRAL = '#52647a';
 const ICE = '#dceaf7';

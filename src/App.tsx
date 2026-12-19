@@ -4,6 +4,7 @@ import { STARTER_CITIES } from './data/cities';
 import { COUNTRIES } from './data/countries';
 import { HIDDEN_PLACES, SPECIAL_PLACES } from './data/hiddenPlaces';
 import { PAKISTAN_JOURNEY } from './data/pakistanJourneyData';
+import { GEO_INDEX_MAP } from './data/geoIndex';
 import { useGlobeLayers } from './hooks/useGlobeLayers';
 import { useOfflineStatus } from './hooks/useOfflineStatus';
 import { CityRecord } from './types/content';
@@ -143,7 +144,8 @@ export default function App() {
 
   const focusOnPlace = useCallback(
     (place: Place) => {
-      focusOnCoords(place.lat, place.lng, place.name, { view: 'country' });
+      const anchor = GEO_INDEX_MAP.get(place.id)?.labelAnchor ?? place;
+      focusOnCoords(anchor.lat, anchor.lng, place.name, { view: 'country' });
     },
     [focusOnCoords],
   );
@@ -488,9 +490,10 @@ export default function App() {
       return step ? `🇵🇰 ${step.title}` : '🇵🇰 Pakistan';
     }
     if (activeTab === 'quiz' && isQuizActivelyPlaying) return 'Quiz active · Tap an answer';
+    // Selected place/city already shows on the globe label + detail card;
+    // repeating it as plain bottom text was a duplicate (V7.15).
+    if (selectedPlace || selectedCity) return '';
     if (focusTarget?.label) return focusTarget.label;
-    if (selectedCity) return `${selectedCity.name}`;
-    if (selectedPlace) return `${selectedPlace.flag} ${selectedPlace.name}`;
     return 'Drag to spin · Tap a pin';
   }, [
     isJourneyActive,
@@ -632,7 +635,7 @@ export default function App() {
           {/* Subtle Globe Context Caption */}
           <div
             className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[145px] sm:max-w-[260px] truncate lg:bottom-20 ${
-              compactGlobeOnMobile || !mobileSheetExpanded ? 'hidden' : ''
+              compactGlobeOnMobile || !mobileSheetExpanded || !activeFocusLabel ? 'hidden' : ''
             }`}
           >
             <span className="text-[11px] font-medium tracking-wide text-slate-300/85 whitespace-nowrap drop-shadow">

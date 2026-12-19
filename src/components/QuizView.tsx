@@ -293,7 +293,15 @@ export function QuizView({
         ) : (
           <div className="py-1">
             <p className="text-xs text-slate-400 mb-0.5">
-              {current.mode === 'capital' ? `${current.place.flag} ${current.place.continent}` : 'World Capitals'}
+              {current.mode === 'capital'
+                ? `${current.place.flag} ${current.place.continent}`
+                : current.mode === 'flagcolors'
+                  ? 'Paint the Flag · Real flag colours'
+                  : current.mode === 'neighbours'
+                    ? 'Neighbours · Land borders'
+                    : current.mode === 'border'
+                      ? 'Border Trails · Land route'
+                      : 'World Capitals'}
             </p>
             <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-snug">
               {current.prompt}

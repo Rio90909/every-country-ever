@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-110m.json';
-import { findPlaceAtLatLng, GEO_INDEX_MAP } from '../data/geoIndex';
+import { findPlaceAtLatLng, GEO_INDEX_MAP, getPlaceAreaKm2 } from '../data/geoIndex';
 import { POPULATION_MAP } from '../data/population';
 import { DEFAULT_GLOBE_LAYERS } from '../hooks/useGlobeLayers';
 import { CityRecord } from '../types/content';
@@ -142,7 +142,14 @@ interface ActiveFlightState {
   onComplete?: () => void;
 }
 
-function computePlaceLabelPriority(place: Place, isSelected: boolean, isLearned: boolean, isWeak: boolean): number {
+function computePlaceLabelPriority(
+  place: Place,
+  isSelected: boolean,
+  isLearned: boolean,
+  isWeak: boolean,
+  cameraDistance = 8,
+  centrality = 0,
+): number {
   if (isSelected) return 1000;
   const pop = POPULATION_MAP.get(place.id)?.value ?? 0;
   let base = 110;
@@ -156,6 +163,18 @@ function computePlaceLabelPriority(place: Place, isSelected: boolean, isLearned:
   if (place.status === 'Recognized') base += 30;
   if (isWeak) base += 35;
   if (isLearned) base += 10;
+  // V7.15: zoomed into a region, small countries must not lose every
+  // label slot to big neighbours. Boost small land and labels near the
+  // centre of the view (the region Rio is actually looking at).
+  if (cameraDistance < 4.45) {
+    const area = getPlaceAreaKm2(place.id);
+    if (area !== null && area < 120_000) {
+      base += Math.round(190 * (1 - Math.log10(Math.max(area, 100)) / Math.log10(120_000)));
+    } else if (area === null) {
+      base += 150; // marker-only small/hidden places
+    }
+    base += Math.round(centrality * 170);
+  }
   return base;
 }
 
@@ -497,7 +516,7 @@ export function GlobeCanvas({
     // 3-Part Selected / Focus Beacon Group
     const beaconGroup = new THREE.Group();
     beaconGroup.visible = false;
-    const beaconStemGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8);
+    const beaconStemGeo = new THREE.CylinderGeometry(0.004, 0.004, 0.09, 8);
     const beaconStemMat = new THREE.MeshStandardMaterial({
       color: 0x38bdf8,
       emissive: 0x38bdf8,
@@ -505,9 +524,9 @@ export function GlobeCanvas({
       roughness: 0.2,
     });
     const beaconStem = new THREE.Mesh(beaconStemGeo, beaconStemMat);
-    beaconStem.position.y = 0.08;
+    beaconStem.position.y = 0.045;
 
-    const beaconOrbGeo = new THREE.SphereGeometry(0.036, 14, 12);
+    const beaconOrbGeo = new THREE.SphereGeometry(0.019, 14, 12);
     const beaconOrbMat = new THREE.MeshStandardMaterial({
       color: 0xfef08a,
       emissive: 0xf59e0b,
@@ -515,9 +534,9 @@ export function GlobeCanvas({
       roughness: 0.15,
     });
     const beaconOrb = new THREE.Mesh(beaconOrbGeo, beaconOrbMat);
-    beaconOrb.position.y = 0.17;
+    beaconOrb.position.y = 0.1;
 
-    const beaconRingGeo = new THREE.RingGeometry(0.042, 0.068, 24);
+    const beaconRingGeo = new THREE.RingGeometry(0.02, 0.032, 24);
     const beaconRingMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       side: THREE.DoubleSide,
@@ -527,7 +546,7 @@ export function GlobeCanvas({
     });
     const beaconRing = new THREE.Mesh(beaconRingGeo, beaconRingMat);
     beaconRing.rotation.x = -Math.PI / 2;
-    beaconRing.position.y = 0.015;
+    beaconRing.position.y = 0.008;
 
     beaconGroup.add(beaconStem, beaconOrb, beaconRing);
     globeGroup.add(beaconGroup);
@@ -626,7 +645,8 @@ export function GlobeCanvas({
 
       for (let i = 0; i < count; i++) {
         const p = filteredPlaces[i];
-        const pos = latLngToVector3(p.lat, p.lng, GLOBE_RADIUS + 0.008);
+        const anchor = GEO_INDEX_MAP.get(p.id)?.labelAnchor ?? p;
+        const pos = latLngToVector3(anchor.lat, anchor.lng, GLOBE_RADIUS + 0.008);
         const isSelected = p.id === selectedId || p.id === highlightedId;
         if (p.id === selectedId) selectedPlace = p;
 
@@ -634,7 +654,7 @@ export function GlobeCanvas({
         const isWeak = weakSet.has(p.id);
         const isHidden = p.status !== 'Recognized';
 
-        const baseScale = isSelected ? 1.38 : isWeak ? 1.1 : isHidden ? 1.04 : 0.92;
+        const baseScale = isSelected ? 1.08 : isWeak ? 1.1 : isHidden ? 1.04 : 0.92;
         const scaleFactor = baseScale * zoomScale * (isSelected ? 1.0 : layerDampen);
         _vec3A.set(pos.x, pos.y, pos.z);
         _quat.identity();
@@ -662,7 +682,8 @@ export function GlobeCanvas({
       }
 
       if (selectedPlace && !selectedCityIdRef.current) {
-        placeSurfaceMarker(selectedPlace.lat, selectedPlace.lng, 'beacon');
+        const anchor = GEO_INDEX_MAP.get(selectedPlace.id)?.labelAnchor ?? selectedPlace;
+        placeSurfaceMarker(anchor.lat, anchor.lng, 'beacon');
       } else if (!highlightedId && !selectedCityIdRef.current) {
         beaconGroup.visible = false;
         mountainMarkerGroup.visible = false;
@@ -818,7 +839,7 @@ export function GlobeCanvas({
               globeCenter: _origin,
               cameraPosition: camera.position,
               effectiveRadius: GLOBE_RADIUS,
-              horizonMargin: 0.1,
+              horizonMargin: camDist < 4.45 ? 0.03 : 0.1,
             })
           ) {
             continue;
@@ -876,6 +897,8 @@ export function GlobeCanvas({
               isSelected,
               learnedSet.has(place.id),
               weakSet.has(place.id),
+              camDist,
+              Math.max(0, 1 - Math.hypot(labelX - w / 2, labelY - h / 2) / Math.max(w, h)),
             ),
             selected: isSelected,
             isIslandLeader: Boolean(offset),
@@ -930,7 +953,7 @@ export function GlobeCanvas({
         w,
         h,
         prevAcceptedLabelIds,
-        16,
+        budget.tier === 'close' ? 2 : budget.tier === 'regional' ? 4 : 8,
       );
       prevAcceptedLabelIds = new Set(accepted.map((l) => l.id));
       renderProjectedLabelsCanvas(ctx, w, h, dpr, accepted);

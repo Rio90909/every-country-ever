@@ -123,9 +123,132 @@ for (const feat of ATLAS_FEATURES) {
   }
 }
 
+// V7.15 Map Truth: label anchors must sit inside the country's own land,
+// not on its capital (place.lat/lng are capital-ish for many places, which
+// put e.g. the Egypt label near Cairo and Canada's near Ottawa).
+// For mapped places we take the largest polygon and search a coarse grid
+// inside it for the point farthest from the border (polylabel-style), so
+// the name sits on the widest part of the land. Marker-only places keep
+// their coordinates; Antarctica keeps its pole-centred anchor.
+function wrapLngDelta(delta: number): number {
+  return ((delta + 540) % 360) - 180;
+}
+function ringPlanarArea(ring: number[][], refLng: number, xScale: number): number {
+  let twice = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [lng1, lat1] = ring[i];
+    const [lng2, lat2] = ring[(i + 1) % ring.length];
+    twice += (refLng + wrapLngDelta(lng1 - refLng)) * xScale * lat2
+      - (refLng + wrapLngDelta(lng2 - refLng)) * xScale * lat1;
+  }
+  return Math.abs(twice) / 2;
+}
+function pointInRing(ring: number[][], lat: number, lng: number, refLng: number): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = refLng + wrapLngDelta(ring[i][0] - refLng);
+    const yi = ring[i][1];
+    const xj = refLng + wrapLngDelta(ring[j][0] - refLng);
+    const yj = ring[j][1];
+    if (yi > lat !== yj > lat) {
+      const xAtLat = ((xj - xi) * (lat - yi)) / (yj - yi || 1e-9) + xi;
+      if (lng < xAtLat) inside = !inside;
+    }
+  }
+  return inside;
+}
+function distToRing(ring: number[][], lat: number, lng: number, refLng: number, xScale: number): number {
+  const px = lng * xScale;
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const ax = (refLng + wrapLngDelta(ring[i][0] - refLng)) * xScale;
+    const ay = ring[i][1];
+    const next = ring[(i + 1) % ring.length];
+    const bx = (refLng + wrapLngDelta(next[0] - refLng)) * xScale;
+    const by = next[1];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    const t = len2 ? Math.max(0, Math.min(1, ((px - ax) * dx + (lat - ay) * dy) / len2)) : 0;
+    const ex = ax + t * dx - px;
+    const ey = ay + t * dy - lat;
+    const d = ex * ex + ey * ey;
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
+}
+export function computeLabelAnchor(place: Place): { lat: number; lng: number } {
+  const fallback = { lat: place.lat, lng: place.lng };
+  if (place.id === 'antarctica') return fallback;
+  const polygons = GEOMETRY_BY_PLACE_ID.get(place.id);
+  if (!polygons?.length) return fallback;
+  // Largest polygon by planar area (longitude shrunk by cos latitude).
+  let largest: number[][][] | null = null;
+  let largestArea = -1;
+  for (const rings of polygons) {
+    const outer = rings[0];
+    if (!outer || outer.length < 3) continue;
+    const meanLat = outer.reduce((sum, pt) => sum + pt[1], 0) / outer.length;
+    const xScale = Math.max(0.15, Math.cos((meanLat * Math.PI) / 180));
+    const area = ringPlanarArea(outer, place.lng, xScale);
+    if (area > largestArea) { largestArea = area; largest = rings; }
+  }
+  if (!largest) return fallback;
+  const outer = largest[0];
+  const refLng = place.lng;
+  let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  for (const [lng, lat] of outer) {
+    const x = refLng + wrapLngDelta(lng - refLng);
+    minLng = Math.min(minLng, x); maxLng = Math.max(maxLng, x);
+    minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
+  }
+  const centreLat = (minLat + maxLat) / 2;
+  const xScale = Math.max(0.15, Math.cos((centreLat * Math.PI) / 180));
+  const inside = (lat: number, lng: number) =>
+    pointInRing(outer, lat, lng, refLng)
+    && !largest!.slice(1).some((hole) => pointInRing(hole, lat, lng, refLng));
+  // Candidates: bbox centre + coarse grid; keep the interior point with
+  // the most clearance from every border, lightly preferring the centre
+  // so long thin countries label near their middle, not at one end.
+  let best: { lat: number; lng: number; score: number } | null = null;
+  const consider = (lat: number, lng: number) => {
+    if (!inside(lat, lng)) return;
+    const clearance = Math.min(
+      distToRing(outer, lat, lng, refLng, xScale),
+      ...largest!.slice(1).map((hole) => distToRing(hole, lat, lng, refLng, xScale)),
+    );
+    const centrePenalty = Math.hypot((lng - (minLng + maxLng) / 2) * xScale, lat - centreLat) * 0.18;
+    const score = clearance - centrePenalty;
+    if (!best || score > best.score) best = { lat, lng, score };
+  };
+  consider(centreLat, (minLng + maxLng) / 2);
+  const steps = 20;
+  for (let i = 0; i <= steps; i++) {
+    for (let j = 0; j <= steps; j++) {
+      consider(minLat + ((maxLat - minLat) * i) / steps, minLng + ((maxLng - minLng) * j) / steps);
+    }
+  }
+  if (!best) return fallback;
+  const chosen: { lat: number; lng: number } = best;
+  return { lat: chosen.lat, lng: ((chosen.lng + 540) % 360) - 180 };
+}
+/** True when the place's label anchor lies inside its own mapped land. */
+export function isLabelAnchorInsideLand(placeId: string): boolean {
+  const place = ALL_PLACES.find((p) => p.id === placeId);
+  if (!place) return false;
+  if (placeId === 'antarctica') return true;
+  const polygons = GEOMETRY_BY_PLACE_ID.get(placeId);
+  if (!polygons?.length) return false;
+  const anchor = computeLabelAnchor(place);
+  return polygons.some((rings) =>
+    pointInRing(rings[0], anchor.lat, anchor.lng, place.lng)
+    && !rings.slice(1).some((hole) => pointInRing(hole, anchor.lat, anchor.lng, place.lng)));
+}
+
 function toEntry(place: Place): GeoIndexEntry {
   const matched = MATCHED_ATLAS_BY_PLACE_ID.get(place.id);
   const pop = POPULATION_MAP.get(place.id);
+  const anchor = computeLabelAnchor(place);
 
   return {
     placeId: place.id,
@@ -134,8 +257,8 @@ function toEntry(place: Place): GeoIndexEntry {
     iso2: null,
     iso3: pop?.iso3 ?? null,
     representation: matched ? matched.representation : 'marker-only',
-    labelAnchor: { lat: place.lat, lng: place.lng },
-    overview: { lat: place.lat, lng: place.lng },
+    labelAnchor: anchor,
+    overview: anchor,
     smallIslandOffset: SMALL_ISLAND_OFFSETS[place.id],
   };
 }
@@ -558,6 +681,13 @@ export function isNeighboursQuizEligible(placeId: string): boolean {
 
 
 /** Shortest land-border route length between two places, or null if no land route. */
+// Border Trails must not jump continents through an overseas territory:
+// France's geometry includes French Guiana, which is its own EarthQuest
+// place, so France-Brazil / France-Suriname are not trail steps.
+const OVERSEAS_TRAIL_JUMPS = new Set(['brazil|france', 'france|suriname']);
+function isOverseasTrailJump(a: string, b: string): boolean {
+  return OVERSEAS_TRAIL_JUMPS.has([a, b].sort().join('|'));
+}
 export function getBorderDistance(fromId: string, toId: string): number | null {
   if (fromId === toId) return 0;
   const seen = new Set([fromId]);
@@ -566,6 +696,7 @@ export function getBorderDistance(fromId: string, toId: string): number | null {
     const next: string[] = [];
     for (const id of frontier) {
       for (const neighbour of getNeighbourPlaces(id)) {
+        if (isOverseasTrailJump(id, neighbour.id)) continue;
         if (neighbour.id === toId) return distance;
         if (!seen.has(neighbour.id)) { seen.add(neighbour.id); next.push(neighbour.id); }
       }

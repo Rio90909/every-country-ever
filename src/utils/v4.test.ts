@@ -375,10 +375,12 @@ test('7.4 & 7.5 Horizon visibility, mobile label budgets, and padded collision r
     false,
   );
 
-  // Mobile budget strictly stays <= 24 labels on 390px phone across zoom tiers
-  assert.ok(getZoomLabelBudget(6.2, 390, 320).maxTotalCombined <= 36);
-  assert.ok(getZoomLabelBudget(2.7, 390, 320).maxTotalCombined <= 36);
-  assert.ok(getZoomLabelBudget(2.7, 900, 680).maxTotalCombined <= 46);
+  // V7.15: full globe stays uncrowded; regional/close budgets grew so
+  // small-country names can show when zoomed into their region.
+  assert.ok(getZoomLabelBudget(6.2, 390, 320).maxTotalCombined <= 20);
+  assert.ok(getZoomLabelBudget(2.7, 390, 320).maxTotalCombined >= 48);
+  assert.ok(getZoomLabelBudget(2.7, 900, 680).maxTotalCombined >= 64);
+  assert.ok(getZoomLabelBudget(6.2, 900, 680).maxTotalCombined <= 32);
 
   // Collision & reserved zone rejection
   const budget = getZoomLabelBudget(3.0, 390, 320);

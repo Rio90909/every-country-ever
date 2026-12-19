@@ -348,10 +348,15 @@ export function LearnView({
       </div>
 
       <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4"><h3 className="font-display text-lg font-bold text-white">Virtual Passport</h3><p className="text-xs text-slate-300 mt-1">Stamps collected: {learnedIds.length} countries learned. Learn a country, get its stamp, fill every continent, including hidden countries.</p><p className="mt-3 text-xs font-bold text-amber-200">Continent Passport Progress</p><div className="mt-2 flex flex-wrap gap-1.5">{['Asia','Europe','Africa','North America','South America','Oceania','Antarctica'].map((continent) => { const total = allPlaces.filter((place) => place.continent.split('/').map((part) => part.trim()).includes(continent)).length; const done = allPlaces.filter((place) => learnedSet.has(place.id) && place.continent.split('/').map((part) => part.trim()).includes(continent)).length; return <span key={continent} className="rounded-full border border-amber-300/30 bg-slate-950/50 px-2.5 py-1 text-[11px] font-semibold text-amber-100">{continent}: {done}/{total}</span>; })}</div></div>{/* Offline PWA Readiness & Storage Usage Card */}
-      <TrueSizeCompare allPlaces={allPlaces} />
-      <GuidedJourneys allPlaces={allPlaces} onFocusGlobe={onFocusGlobe} />
-      <Phrasebook allPlaces={allPlaces} />
-      <CultureCards allPlaces={allPlaces} />
+      <nav aria-label="Learn tools" className="flex flex-wrap gap-1.5">
+        {[['learn-true-size', 'True Size Drag'], ['learn-journeys', 'Journeys'], ['learn-phrasebook', 'Phrasebook'], ['learn-culture', 'Culture Cards']].map(([id, label]) => (
+          <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="min-h-[38px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-bold text-sky-200">{label}</button>
+        ))}
+      </nav>
+      <div id="learn-true-size"><TrueSizeCompare allPlaces={allPlaces} /></div>
+      <div id="learn-journeys"><GuidedJourneys allPlaces={allPlaces} onFocusGlobe={onFocusGlobe} /></div>
+      <div id="learn-phrasebook"><Phrasebook allPlaces={allPlaces} /></div>
+      <div id="learn-culture"><CultureCards allPlaces={allPlaces} /></div>
       <OfflineStatus offline={offline} />
 
       {/* Compact Progress Backup Card (Feature A) */}
