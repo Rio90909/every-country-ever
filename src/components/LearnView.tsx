@@ -21,7 +21,7 @@ import { TrueSizeCompare } from './TrueSizeCompare';
 import { GuidedJourneys } from './GuidedJourneys';
 import { Phrasebook } from './Phrasebook';
 import { CultureCards } from './CultureCards';
-import { CompareCountries } from './CompareCountries'; // V7.29 Clear Names 3 Countries
+import { CompareCountries } from './CompareCountries'; // V7.30 Clear Names 4 Countries
 import { getNeighbourPlaces } from '../data/geoIndex';
 import {
   DAMAGED_KEY,
