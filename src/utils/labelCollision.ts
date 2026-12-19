@@ -169,8 +169,9 @@ export function resolveScreenLabels(
     // V7.16: if the exact anchor pill collides / hits HUD / panel edge,
     // small and close-zoom labels try nearby leader positions instead of
     // vanishing (Israel, Vatican, UK at max zoom, Netherlands...).
-    const inwardX=item.x<viewportWidth/2?58:-58; const inwardY=item.y<viewportHeight/2?24:-24; const shifts: [number,number][] = item.allowShift || item.isIslandLeader || item.selected
-      ? [[0,0],[inwardX,inwardY],[0,-24],[0,24],[-58,0],[58,0],[-58,-24],[58,-24],[-58,24],[58,24],[0,-46],[0,46]] // V7.37 shifts capped near own land, never far over ocean
+    const inwardX=item.x<viewportWidth/2?30:-30; const inwardY=item.y<viewportHeight/2?20:-20; // V7.41 small shifts keep pills on land, leader line if displaced
+    const shifts: [number,number][] = item.allowShift || item.isIslandLeader || item.selected
+      ? [[0,0],[0,-20],[0,20],[-30,0],[30,0],[inwardX,inwardY],[-30,-20],[30,-20],[-30,20],[30,20]] // V7.41 shifts capped 30px near own land, never far over ocean/sea
       : [[0,0]];
     let placed: {x:number;y:number;rect:Rect2D}|null=null;
     for (const [dx,dy] of shifts) {

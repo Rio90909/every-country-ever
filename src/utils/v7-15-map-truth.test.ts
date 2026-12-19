@@ -12,7 +12,7 @@ import { HIDDEN_PLACES } from '../data/hiddenPlaces';
 import { TIMELINE_MILESTONES, OLD_COUNTRIES } from '../data/history';
 import type { QuizMode } from '../types/earthquest';
 
-// V7.40 Big Fix: labels on own land, small names zoomed, no duplicate
+// V7.41 Mode Fixes: labels on own land, small names zoomed, no duplicate
 // selected caption/disc, Antarctica pole filled, honest Earth Colors.
 
 test('every mapped label anchor lies inside its own land', () => {
@@ -101,6 +101,6 @@ test('expanded app verification: quiz, daily, journeys, phrase, culture, hidden,
 
 test('exactly one V7.15 badge, no old badge', () => {
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.40 Big Fix').length - 1, 1);
+  assert.equal(hud.split('V7.41 Mode Fixes').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.14/);
 });

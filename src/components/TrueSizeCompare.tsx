@@ -218,10 +218,10 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
             fillRule="evenodd"
           />
         </g>
-        <text x="14" y={VIEW_H - 14} fill="#7DD3FC" fontSize="12" fontWeight="700">
+        <text x="18" y={VIEW_H - 18} fill="#7DD3FC" fontSize="12" fontWeight="700">
           <PlaceFlag place={base} /> {base.name}
         </text>
-        <text x={VIEW_W - 14} y="24" fill="#FDE68A" fontSize="12" fontWeight="700" textAnchor="end">
+        <text x={VIEW_W - 18} y="28" fill="#FDE68A" fontSize="12" fontWeight="700" textAnchor="end">
           <PlaceFlag place={overlay} /> {overlay.name}
         </text>
       </svg>

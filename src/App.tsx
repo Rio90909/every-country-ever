@@ -656,11 +656,11 @@ export default function App() {
           {!mobileSheetExpanded && <button onClick={()=>setMobileSheetExpanded(true)} className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 rounded-full bg-sky-400 px-4 py-2 text-xs font-bold text-slate-950 shadow-lg">Open Panel</button>}{!mobileSheetExpanded && <button onClick={()=>setRotateOn((v:boolean)=>!v)} className="absolute bottom-16 left-1/2 -translate-x-1/2 z-30 rounded-full bg-slate-900/90 px-4 py-2 text-xs font-bold text-white shadow-lg">{rotateOn?'Stop Rotate':'Rotate Earth'}</button>}
           {/* Subtle Globe Context Caption */}
           <div
-            className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[145px] sm:max-w-[260px] truncate lg:bottom-20 ${
+            className={`pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 max-w-[220px] sm:max-w-[320px] lg:bottom-24 bottom-24 ${
               compactGlobeOnMobile || !mobileSheetExpanded || !activeFocusLabel ? 'hidden' : ''
             }`}
           >
-            <span className="text-[11px] font-medium tracking-wide text-slate-300/85 whitespace-nowrap drop-shadow">
+            <span className="text-[11px] font-medium tracking-wide text-slate-300/85 leading-snug drop-shadow">
               {activeFocusLabel}
             </span>
           </div>

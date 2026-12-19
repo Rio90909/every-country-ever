@@ -373,7 +373,7 @@ export function PakistanJourneyUI({
             {PAKISTAN_JOURNEY.flag}
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-white truncate">{PAKISTAN_JOURNEY.title}</p>
+            <p className="text-xs font-bold text-white leading-snug">{PAKISTAN_JOURNEY.title}</p>
             <p
               data-testid="pakistan-step-counter"
               className="text-[11px] font-mono text-emerald-300 tabular-nums"

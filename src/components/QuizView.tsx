@@ -45,13 +45,30 @@ const DIFFICULTIES: { id: Difficulty; label: string }[] = [
 ];
 
 
-function speakText(text: string, rate = 0.8) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-US';
-  utterance.rate = rate;
-  window.speechSynthesis.speak(utterance);
+export function speakText(text: string, rate = 0.8, onFallback?: (msg: string) => void): boolean {
+  // V7.41 Hear and Spell: called directly from Hear click (user gesture);
+  // resume() unblocks Chrome autoplay-paused synth; honest fallback text.
+  if (typeof window === 'undefined' || !('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    onFallback?.(`Sound is not available here. Say it slowly: ${text}`);
+    return false;
+  }
+  try {
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    synth.resume?.();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'en-US';
+    utterance.rate = rate;
+    const voices = synth.getVoices?.() ?? [];
+    const voice = voices.find((v) => v.lang?.toLowerCase().startsWith('en')) ?? voices[0];
+    if (voice) utterance.voice = voice;
+    utterance.onerror = () => onFallback?.(`Voice could not play here. Say it slowly: ${text}`);
+    synth.speak(utterance);
+    return true;
+  } catch {
+    onFallback?.(`Voice could not play here. Say it slowly: ${text}`);
+    return false;
+  }
 }
 
 function formatAreaKm2(placeId: string): string {
@@ -88,17 +105,12 @@ export function QuizView({
   const [customTopics, setCustomTopics] = useState<QuizMode[]>(['flag', 'capital']);
   const [customCount, setCustomCount] = useState(10);
   const [customWeakOnly, setCustomWeakOnly] = useState(false);
+  const [speechFallback, setSpeechFallback] = useState<string | null>(null);
   const customOptions: CustomQuizOptions = { continent: customContinent, topics: customTopics, difficulty, count: customCount, weakOnly: customWeakOnly };
   const customPoolSize = customQuizPool(places, customOptions, weakIds).length;
   const toggleTopic = (topic: QuizMode) =>
     setCustomTopics((prev) => (prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic]));
-  useEffect(() => {
-    if (activeQuestion?.mode === 'spelling') {
-      speakText(activeQuestion.place.name, 0.75);
-    }
-    // Speak once per new spelling question.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeQuestion?.id]);
+  useEffect(() => { setSpeechFallback(null); }, [activeQuestion?.id]); // V7.41 no auto-speak without gesture; Hear click speaks
 
   // Setup screen
   if (!session) {
@@ -107,7 +119,7 @@ export function QuizView({
         <div>
           <h2 className="font-display text-xl font-bold text-white">Geography Quiz</h2>
           <p className="text-xs text-slate-400 mt-1">
-            Missed countries automatically repeat later so you memorize them fast.
+            8 questions per round. Missed countries automatically repeat later so you memorize them fast.
           </p>
         </div>
 
@@ -333,13 +345,14 @@ export function QuizView({
           <div className="py-1">
             <p className="text-xs sm:text-sm font-medium text-slate-200">{current.prompt}</p>
             <div className="mt-2.5 flex justify-center gap-2">
-              <button type="button" onClick={() => speakText(current.place.name, 0.75)} className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-sky-400">
+              <button type="button" onClick={() => speakText(current.place.name, 0.75, setSpeechFallback)} className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-sky-400">
                 <Volume2 className="h-4 w-4" aria-hidden="true" /> Hear the name
               </button>
-              <button type="button" onClick={() => speakText(current.place.name.split('').join(', '), 0.65)} className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-500/10 px-4 py-2 text-sm font-bold text-sky-200 hover:bg-sky-500/20">
+              <button type="button" onClick={() => speakText(current.place.name.split('').join(', '), 0.65, setSpeechFallback)} className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-500/10 px-4 py-2 text-sm font-bold text-sky-200 hover:bg-sky-500/20">
                 Hear the letters
               </button>
             </div>
+            {speechFallback && <p role="status" className="mt-2 text-xs text-amber-200">{speechFallback}</p>}
           </div>
         ) : current.mode === 'bigger' ? (
           <div className="py-1">

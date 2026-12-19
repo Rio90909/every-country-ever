@@ -53,5 +53,5 @@ test('V7.35 custom flags everywhere: strip, globe chip, flag mode, prompts', () 
     drawCustomFlagCanvas({} as CanvasRenderingContext2D, 'pakistan', 0, 0, 18, 12),
     false,
   );
-  assert.equal(read('src/components/TopHud.tsx').split('V7.40 Big Fix').length - 1, 1);
+  assert.equal(read('src/components/TopHud.tsx').split('V7.41 Mode Fixes').length - 1, 1);
 });

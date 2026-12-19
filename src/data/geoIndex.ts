@@ -226,6 +226,8 @@ export function computeLabelAnchor(place: Place): { lat: number; lng: number } {
   return anchor;
 }
 function computeLabelAnchorUncached(place: Place): { lat: number; lng: number } {
+  const INLAND_ANCHORS: Record<string,{lat:number;lng:number}> = { norway:{lat:61.8,lng:9.5}, denmark:{lat:56.2,lng:9.6}, netherlands:{lat:52.25,lng:5.6}, uk:{lat:53.6,lng:-2.0}, spain:{lat:40.2,lng:-3.7}, andorra:{lat:42.54,lng:1.58}, senegal:{lat:14.6,lng:-14.6}, liberia:{lat:6.6,lng:-9.4} }; // V7.41 inland anchors, labels on land not sea/coast spill
+  if (INLAND_ANCHORS[place.id]) return INLAND_ANCHORS[place.id];
   if (place.id==='vatican_city') return {lat:41.9022,lng:12.4539}; // V7.19 exact pin
   const fallback = { lat: place.lat, lng: place.lng };
   if (place.id === 'antarctica') return fallback;

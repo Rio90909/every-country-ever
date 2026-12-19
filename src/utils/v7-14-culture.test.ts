@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { CULTURE_CARDS, cultureCardForPlace } from '../data/culture';
 import { ALL_PLACES } from './placeRegistry';
 
-// V7.40 Big Fix batch 2: 30 more verified places (60 total), no duplicates,
+// V7.41 Mode Fixes batch 2: 30 more verified places (60 total), no duplicates,
 // uncovered places still honestly return null.
 
 test('batch 2 cards present and correct', () => {
@@ -24,6 +24,6 @@ test('no duplicate placeIds after batch 2', () => {
 
 test('exactly one V7.14 badge, no old badge', () => {
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
-  assert.equal(hud.split('V7.40 Big Fix').length - 1, 1);
+  assert.equal(hud.split('V7.41 Mode Fixes').length - 1, 1);
   assert.ok(!hud.includes('V7.13'));
 });

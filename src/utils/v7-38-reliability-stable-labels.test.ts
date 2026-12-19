@@ -105,7 +105,7 @@ test('V7.38 learned vs visited separate, visited in backup', () => {
   assert.ok(parsedOld.ok);
   if (parsedOld.ok) assert.deepEqual(parsedOld.payload.visitedIds, []);
   const hud = read('src/components/TopHud.tsx');
-  assert.equal(hud.split('V7.40 Big Fix').length - 1, 1);
+  assert.equal(hud.split('V7.41 Mode Fixes').length - 1, 1);
 });
 
 test('V7.40 flags inside land only, badges default off, names separate', () => {
