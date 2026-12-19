@@ -253,7 +253,7 @@ export function ExploreView({
       )}
 
       <details className="rounded-xl border border-violet-500/30 bg-[#120B2A] p-2.5">
-        <summary className="cursor-pointer text-xs font-semibold text-violet-200">V7 Landmark Explorer ({LANDMARKS.length})</summary>
+        <summary className="cursor-pointer text-xs font-semibold text-violet-200">Landmark Explorer ({LANDMARKS.length})</summary>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {LANDMARKS.map((landmark) => (
             <button key={landmark.id} type="button" title={`${landmark.city} - ${landmark.fact}`} onClick={() => onFocusCoords(landmark.lat, landmark.lng, landmark.name, { view: 'city', markerMode: 'beacon' })} className="min-h-[34px] rounded-lg border border-violet-500/35 bg-[#1B123D] px-2.5 text-[11px] font-medium text-violet-100 hover:border-violet-300">{landmark.name}</button>
@@ -287,7 +287,7 @@ export function ExploreView({
         })}
       </div>
 
-      {/* Text-Accessible Starter Cities Strip when Cities layer is active */}
+      {/* Cities list */}
       {layers.cities && visibleCities.length > 0 && !selectedCity && (
         <div
           data-testid="starter-cities-list"
@@ -296,9 +296,9 @@ export function ExploreView({
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="flex items-center gap-1.5 font-semibold text-emerald-200">
               <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Starter Cities ({visibleCities.length})</span>
+              <span>Cities ({visibleCities.length})</span>
             </span>
-            <span className="text-[10px] text-slate-400">Independent of 209 places</span>
+            <span className="text-[10px] text-slate-400">Tap a city to fly there</span>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {visibleCities.map((city) => (

@@ -721,7 +721,7 @@ export default function App() {
                     }}
                     onToggleLearned={handleToggleLearned}
                     onFocusGlobe={focusOnPlace}
-                    onFocusCoords={(lat,lng,label,options)=>{setSelectedPlace(null);setSelectedCity(null);focusOnCoords(lat,lng,label,options);}}
+                    onFocusCoords={(lat,lng,label,options)=>{setSelectedCity(null);focusOnCoords(lat,lng,label,options);}} // V7.29 inset persistence: zoom/focus keeps selected country inset
                     onStartPakistanJourney={handleStartPakistanJourney}
                     onFullScreenGlobe={enterGlobeOnly}
                   />
