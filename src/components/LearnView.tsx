@@ -1,3 +1,4 @@
+import { PlaceFlag } from './PlaceFlag';
 import { safeGetItem } from '../utils/safeStorage';
 import type { Replacement } from '../hooks/useProgress';
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
@@ -544,7 +545,7 @@ export function LearnView({
                       {String(index + 1).padStart(2, '0')}
                     </span>
                     <span className="text-3xl leading-none shrink-0" aria-hidden="true">
-                      {place.flag}
+                      <PlaceFlag place={place} />
                     </span>
                     <div className="min-w-0">
                       <div className="font-display font-bold text-sm text-white leading-tight">
@@ -617,7 +618,7 @@ export function LearnView({
               <div key={place.id} className="flex min-h-[54px] items-center justify-between gap-3 px-3.5 py-2">
                 <button type="button" onClick={() => onFocusGlobe(place)} className="flex flex-1 items-center gap-3 text-left min-w-0">
                   <span className="font-mono text-[11px] text-slate-500 tabular-nums w-7 shrink-0">{index + 1}</span>
-                  <span className="text-2xl leading-none shrink-0">{place.flag}</span>
+                  <span className="text-2xl leading-none shrink-0"><PlaceFlag place={place} /></span>
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-white truncate">{place.name}</span>
                     <span className="block text-xs text-slate-400 truncate">{place.capital} · {place.continent} · {place.status}</span>
@@ -672,7 +673,7 @@ export function LearnView({
                     onClick={() => onFocusGlobe(place)}
                     className="flex items-center gap-3 text-left min-w-0"
                   >
-                    <span className="text-3xl leading-none shrink-0">{place.flag}</span>
+                    <span className="text-3xl leading-none shrink-0"><PlaceFlag place={place} /></span>
                     <div className="min-w-0">
                       <div className="font-display font-bold text-sm text-white leading-tight">
                         {place.name}
@@ -725,7 +726,7 @@ export function LearnView({
                     onClick={() => onFocusGlobe(place)}
                     className="flex flex-1 items-center gap-3 text-left min-w-0"
                   >
-                    <span className="text-2xl leading-none shrink-0">{place.flag}</span>
+                    <span className="text-2xl leading-none shrink-0"><PlaceFlag place={place} /></span>
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-white truncate">{place.name}</div>
                       <div className="text-xs text-slate-400 truncate">

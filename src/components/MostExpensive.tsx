@@ -1,3 +1,4 @@
+import { PlaceFlag } from './PlaceFlag';
 import { Place } from '../types/earthquest';
 import { PLACE_DETAIL, mostExpensive } from '../data/placeDetail';
 
@@ -15,7 +16,7 @@ export function MostExpensive({ allPlaces }: { allPlaces: Place[] }) {
     if (!place || !d) return null;
     return (
       <li key={id} className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-2.5">
-        <span className="text-sm font-semibold text-white">{rank}. {place.flag} {place.name}</span>
+        <span className="text-sm font-semibold text-white">{rank}. <PlaceFlag place={place} /> {place.name}</span>
         <span className="text-xs font-bold text-amber-200">{d.priceLevel?.toFixed(2)} <span className="font-normal text-slate-400">({d.priceYear})</span></span>
       </li>
     );

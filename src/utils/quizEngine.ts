@@ -1,3 +1,4 @@
+import { flagText } from './customFlags';
 import { isFlagQuizEligible } from '../data/flagMetadata';
 import { getFlagColors } from '../data/flagColors';
 import { getBorderDistance, getNeighbourPlaces, getPlaceAreaKm2, isBiggerQuizEligible, isNeighboursQuizEligible, isShapeQuizEligible } from '../data/geoIndex';
@@ -173,7 +174,7 @@ function createNeighboursQuestion(target: Place, allPlaces: Place[], isReview: b
     id: `${target.id}-neighbours-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
     place: correct,
     mode: 'neighbours',
-    prompt: `Which country shares a land border with ${target.flag} ${target.name}?`,
+    prompt: `Which country shares a land border with ${flagText(target)}${target.name}?`,
     options: shuffleWithRng([correct, ...distractors], rng),
     correctId: correct.id,
     isReview,
@@ -203,7 +204,7 @@ function createBorderQuestion(target: Place, allPlaces: Place[], isReview: boole
       id: `${target.id}-border-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
       place: correct,
       mode: 'border',
-      prompt: `Border Trails: travel ${target.flag} ${target.name} → ${destination.flag} ${destination.name}. Which country is a correct next step on a shortest land-border route?`,
+      prompt: `Border Trails: travel ${flagText(target)}${target.name} → ${flagText(destination)}${destination.name}. Which country is a correct next step on a shortest land-border route?`,
       options: shuffleWithRng([correct, ...distractors], rng),
       correctId: correct.id,
       isReview,

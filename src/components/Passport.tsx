@@ -1,3 +1,4 @@
+import { PlaceFlag } from './PlaceFlag';
 import { useMemo, useState } from 'react';
 import { Place, UserProgress } from '../types/earthquest';
 import { dailyMission, explorerLevel, passportBadges, stampPages } from '../utils/passport';
@@ -123,7 +124,7 @@ export function Passport({ allPlaces, progress, onFocusGlobe }: PassportProps) {
                     : 'border-dashed border-slate-700 bg-slate-950/30 opacity-55'
                 }`}
               >
-                <span className="block text-xl leading-none">{place.flag}</span>
+                <span className="block text-xl leading-none"><PlaceFlag place={place} /></span>
                 <span className="mt-1 block text-[11px] font-semibold leading-tight text-white">
                   {place.name}
                 </span>

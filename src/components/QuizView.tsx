@@ -1,3 +1,4 @@
+import { PlaceFlag, flagText } from './PlaceFlag';
 import { useEffect } from 'react';
 import { ArrowRight, Check, Flame, RotateCcw, Trophy, Volume2, X } from 'lucide-react';
 import { getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
@@ -286,7 +287,7 @@ export function QuizView({
         ) : current.mode === 'flag' ? (
           <div className="py-1">
             <div className="text-5xl leading-none select-none" role="img" aria-label="Mystery flag">
-              {current.place.flag}
+              <PlaceFlag place={current.place} />
             </div>
             <p className="mt-2 text-xs sm:text-sm font-medium text-slate-200">{current.prompt}</p>
           </div>
@@ -294,7 +295,7 @@ export function QuizView({
           <div className="py-1">
             <p className="text-xs text-slate-400 mb-0.5">
               {current.mode === 'capital'
-                ? `${current.place.flag} ${current.place.continent}`
+                ? `${flagText(current.place)}${current.place.continent}`
                 : current.mode === 'flagcolors'
                   ? 'Paint the Flag · Real flag colours'
                   : current.mode === 'neighbours'
@@ -329,7 +330,7 @@ export function QuizView({
             }
           }
 
-          const optionText = current.mode === 'capital' ? opt.capital : current.mode === 'flagcolors' ? (getFlagColors(opt.id)?.join(' + ') ?? opt.name) : current.mode === 'bigger' ? `${opt.flag} ${opt.name}` : opt.name;
+          const optionText = current.mode === 'capital' ? opt.capital : current.mode === 'flagcolors' ? (getFlagColors(opt.id)?.join(' + ') ?? opt.name) : current.mode === 'bigger' ? `${flagText(opt)}${opt.name}` : opt.name;
 
           return (
             <button
@@ -356,7 +357,7 @@ export function QuizView({
           <div className="text-xs min-w-0">
             {feedbackState === 'correct' ? (
               <span className="font-semibold text-emerald-300">
-                Correct! {current.place.flag} {current.place.name} ({current.place.capital})
+                Correct! <PlaceFlag place={current.place} /> {current.place.name} ({current.place.capital})
                 {current.mode === 'bigger' && current.comparePlace
                   ? ` · ${formatAreaKm2(current.place.id)} vs ${current.comparePlace.name} ${formatAreaKm2(current.comparePlace.id)}`
                   : ''}
@@ -364,7 +365,7 @@ export function QuizView({
               </span>
             ) : (
               <span className="font-semibold text-rose-300">
-                Answer: {current.place.flag} {current.place.name} · Repeating soon
+                Answer: <PlaceFlag place={current.place} /> {current.place.name} · Repeating soon
                 {current.mode === 'bigger' && current.comparePlace
                   ? ` · ${formatAreaKm2(current.place.id)} vs ${current.comparePlace.name} ${formatAreaKm2(current.comparePlace.id)}`
                   : ''}

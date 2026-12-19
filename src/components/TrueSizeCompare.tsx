@@ -1,3 +1,4 @@
+import { PlaceFlag } from './PlaceFlag';
 import { useMemo, useRef, useState } from 'react';
 import { Move, RotateCcw, ArrowLeftRight } from 'lucide-react';
 import { Place } from '../types/earthquest';
@@ -150,7 +151,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
           >
             {eligible.map((place) => (
               <option key={place.id} value={place.id}>
-                {place.flag} {place.name}
+                <PlaceFlag place={place} /> {place.name}
               </option>
             ))}
           </select>
@@ -173,7 +174,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
           >
             {eligible.map((place) => (
               <option key={place.id} value={place.id}>
-                {place.flag} {place.name}
+                <PlaceFlag place={place} /> {place.name}
               </option>
             ))}
           </select>
@@ -218,10 +219,10 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
           />
         </g>
         <text x="14" y={VIEW_H - 14} fill="#7DD3FC" fontSize="12" fontWeight="700">
-          {base.flag} {base.name}
+          <PlaceFlag place={base} /> {base.name}
         </text>
         <text x={VIEW_W - 14} y="24" fill="#FDE68A" fontSize="12" fontWeight="700" textAnchor="end">
-          {overlay.flag} {overlay.name}
+          <PlaceFlag place={overlay} /> {overlay.name}
         </text>
       </svg>
 
@@ -230,10 +231,10 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
           {ratio !== null && base.id !== overlay.id ? (
             <>
               <strong className="text-white">
-                {bigger.flag} {bigger.name} is about {ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}×
+                <PlaceFlag place={bigger} /> {bigger.name} is about {ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}×
                 bigger
               </strong>{' '}
-              than {smaller.flag} {smaller.name} — about{' '}
+              than <PlaceFlag place={smaller} /> {smaller.name} — about{' '}
               {ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)} {smaller.name} would fit inside{' '}
               {bigger.name}. {base.name}: {formatArea(baseOutline.areaKm2)} · {overlay.name}:{' '}
               {formatArea(overlayOutline.areaKm2)} (map-geometry area, simplified coastline).

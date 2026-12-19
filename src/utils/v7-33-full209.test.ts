@@ -82,6 +82,6 @@ test('wired once: Most Expensive, Proper Details, one badge', () => {
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
   assert.equal(learn.split('<MostExpensive').length - 1, 1);
   assert.equal(detail.split('Proper Details — Situation Right Now').length - 1, 1);
-  assert.equal(hud.split('V7.33 Full 209').length - 1, 1);
+  assert.equal(hud.split('V7.34 Quality+Smooth').length - 1, 1);
   assert.ok(!hud.includes('V7.32'));
 });

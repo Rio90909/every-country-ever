@@ -1,3 +1,4 @@
+import { PlaceFlag } from './PlaceFlag';
 import { useMemo, useState } from 'react';
 import { JOURNEYS } from '../data/journeys';
 import { Place } from '../types/earthquest';
@@ -107,7 +108,7 @@ export function GuidedJourneys({ allPlaces, onFocusGlobe }: GuidedJourneysProps)
             />
           </div>
           <p className="mt-3 text-2xl">
-            {stops[stopIndex].place.flag}{' '}
+            <PlaceFlag place={stops[stopIndex].place} />{' '}
             <span className="align-middle text-lg font-bold text-white">{stops[stopIndex].place.name}</span>
           </p>
           <p className="mt-1 text-sm text-slate-200">{stops[stopIndex].story}</p>
@@ -159,7 +160,7 @@ export function GuidedJourneys({ allPlaces, onFocusGlobe }: GuidedJourneysProps)
           {quiz.map((question, questionIndex) => (
             <div key={question.place.id} className="mt-3">
               <p className="text-xs font-semibold text-slate-200">
-                {questionIndex + 1}. What is the capital of {question.place.flag} {question.place.name}?
+                {questionIndex + 1}. What is the capital of <PlaceFlag place={question.place} /> {question.place.name}?
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {question.options.map((option) => {

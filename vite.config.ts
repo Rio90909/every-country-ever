@@ -24,7 +24,8 @@ export default defineConfig(() => {
             svg: 'image/svg+xml',
             png: 'image/png',
           };
-          // Only the Vite entry and its stylesheet, plus named public resources.
+          // V7.34 code-split: entry, stylesheet AND every lazy chunk, so
+          // offline Learn/Quiz/detail still work; plus named public resources.
           const files = [
             'index.html',
             'manifest.webmanifest',
@@ -33,7 +34,7 @@ export default defineConfig(() => {
             'icons/icon-512.png',
             'icons/icon-512-maskable.png',
             'icons/apple-touch-icon.png',
-            ...Object.keys(bundle).filter((file) => /^assets\/index-[\w-]+\.(js|css)$/.test(file)),
+            ...Object.keys(bundle).filter((file) => /^assets\/[\w-]+\.(js|css)$/.test(file)),
           ];
           if (!files.some((f) => f.endsWith('.js')) || !files.some((f) => f.endsWith('.css')))
             throw Error('Core entry missing');

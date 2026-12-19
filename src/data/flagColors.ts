@@ -30,6 +30,12 @@ export const FLAG_COLORS: Record<string, string[]> = {
   iraq: ['Red', 'White', 'Black', 'Green'],
   saudi_arabia: ['Green', 'White'],
   uae: ['Red', 'Green', 'White', 'Black'],
+  // V7.34 custom-flag hidden places, verified designs
+  somaliland: ['Green', 'White', 'Red', 'Black'],
+  northern_cyprus: ['White', 'Red'],
+  abkhazia: ['Green', 'White', 'Red'],
+  south_ossetia: ['White', 'Red', 'Yellow'],
+  transnistria: ['Red', 'Green', 'Gold'],
 };
 export function getFlagColors(placeId: string): string[] | null {
   return FLAG_COLORS[placeId] ?? null;

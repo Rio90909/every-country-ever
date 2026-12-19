@@ -1,3 +1,4 @@
+import { PlaceFlag } from './PlaceFlag';
 import { useMemo, useState } from 'react';
 import { Place } from '../types/earthquest';
 import { compareSide, compareVerdicts, CompareSide } from '../utils/compareCountries';
@@ -73,7 +74,7 @@ export function CompareCountries({ allPlaces }: { allPlaces: Place[] }) {
       >
         {sorted.map((place) => (
           <option key={place.id} value={place.id}>
-            {place.flag} {place.name}
+            <PlaceFlag place={place} /> {place.name}
           </option>
         ))}
       </select>
@@ -124,10 +125,10 @@ export function CompareCountries({ allPlaces }: { allPlaces: Place[] }) {
         <div className="grid grid-cols-[86px_1fr_1fr] gap-2 border-b border-slate-800 bg-slate-900/80 p-2.5">
           <span className="text-[11px] font-bold uppercase tracking-wide text-teal-300">Compare</span>
           <span className="text-sm font-bold text-white">
-            {sideA.place.flag} {sideA.place.name}
+            <PlaceFlag place={sideA.place} /> {sideA.place.name}
           </span>
           <span className="text-sm font-bold text-white">
-            {sideB.place.flag} {sideB.place.name}
+            <PlaceFlag place={sideB.place} /> {sideB.place.name}
           </span>
         </div>
         {rows.map((row) => (

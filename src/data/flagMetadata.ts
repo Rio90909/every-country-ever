@@ -16,11 +16,11 @@ export interface FlagMetadataRecord {
  * Guess Flag visual quizzes and the Flag globe layer so identical clues never collide.
  */
 const PROXY_FALLBACK_IDS: Record<string, string> = {
-  northern_cyprus: 'Shares Cyprus emoji in dataset; excluded from flag quiz clues.',
-  somaliland: 'Shares Somalia emoji in dataset; excluded from flag quiz clues.',
-  transnistria: 'Shares Moldova emoji in dataset; excluded from flag quiz clues.',
-  abkhazia: 'Shares Georgia emoji in dataset; excluded from flag quiz clues.',
-  south_ossetia: 'Shares Georgia emoji in dataset; excluded from flag quiz clues.',
+  northern_cyprus: 'No Unicode flag; custom SVG flag drawn in app; excluded from flag quiz clues.',
+  somaliland: 'No Unicode flag; custom SVG flag drawn in app; excluded from flag quiz clues.',
+  transnistria: 'No Unicode flag; custom SVG flag drawn in app; excluded from flag quiz clues.',
+  abkhazia: 'No Unicode flag; custom SVG flag drawn in app; excluded from flag quiz clues.',
+  south_ossetia: 'No Unicode flag; custom SVG flag drawn in app; excluded from flag quiz clues.',
 };
 
 export function getFlagMetadata(placeId: string): FlagMetadataRecord {

@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { PlaceFlag } from './PlaceFlag';
+import { useMemo, useRef, useState, Suspense, lazy } from 'react';
 import { Building2, CheckCircle2, Compass, Layers, Maximize, Play, Search, X } from 'lucide-react';
 import { STARTER_CITIES } from '../data/cities';
 import { LANDMARKS } from '../data/landmarks';
@@ -11,7 +12,9 @@ import { filterPlaces } from '../utils/quizEngine';
 import { LAKE_POLYGONS } from '../data/mapDetail'; // V7.24 lake search
 import { CityDetailCard } from './CityDetailCard';
 import { LayersPanel } from './LayersPanel';
-import { PlaceDetailCard } from './PlaceDetailCard';
+
+// V7.34: detail card pulls culture/phrasebook/placeDetail data; load on select.
+const PlaceDetailCard = lazy(() => import('./PlaceDetailCard').then((m) => ({ default: m.PlaceDetailCard })));
 
 interface ExploreViewProps {
   places: Place[];
@@ -226,7 +229,7 @@ export function ExploreView({
 
       {/* Selected Place Detail Card */}
       {selectedPlace && (
-        <PlaceDetailCard
+        <Suspense fallback={<p className="p-4 text-sm text-slate-300" role="status">Loading details…</p>}><PlaceDetailCard
           place={selectedPlace}
           isLearned={learnedSet.has(selectedPlace.id)}
           onToggleLearned={onToggleLearned}
@@ -237,7 +240,7 @@ export function ExploreView({
             onSelectCity(city);
           }}
           onStartPakistanJourney={onStartPakistanJourney}
-        />
+        /></Suspense>
       )}
 
       {searchedLakes.length > 0 && (<div className="rounded-xl border border-sky-500/30 bg-[#07182B] p-2.5"><p className="text-xs font-semibold text-sky-200">Lake Results ({searchedLakes.length})</p><div className="mt-2 flex flex-wrap gap-1.5">{searchedLakes.map(lake=><button key={lake.name} type="button" onClick={()=>onFocusCoords(lake.lat,lake.lng,lake.name,{view:'city',markerMode:'beacon'})} className="min-h-[34px] rounded-lg border border-sky-500/35 bg-[#0D1E35] px-2.5 text-[11px] font-medium text-sky-100">{lake.name}</button>)}</div></div>)}
@@ -397,7 +400,7 @@ export function ExploreView({
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="text-2xl leading-none shrink-0" aria-hidden="true">
-                    {place.flag}
+                    <PlaceFlag place={place} />
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">

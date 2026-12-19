@@ -14,7 +14,7 @@ test('population parser handles K M B and honest unknowns', () => {
   assert.equal(parsePopulationApprox('~335M'), 335_000_000);
   assert.equal(parsePopulationApprox('~1.41B'), 1_410_000_000);
   assert.equal(parsePopulationApprox('~382K'), 382_000);
-  assert.equal(parsePopulationApprox('None permanent (~1,000–4,000 researchers)'), null);
+  assert.equal(parsePopulationApprox('None permanent (~1,000 in winter, up to ~5,000 in summer)'), null);
 });
 
 test('compare sides use real place data, neighbours and estimates', () => {
@@ -53,6 +53,6 @@ test('compare UI wired once with badge and honest labels', () => {
   assert.match(ui, /seasonal estimate \(not live weather\)/);
   assert.match(ui, /Culture card not yet/);
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.33 Full 209').length - 1, 1);
+  assert.equal(hud.split('V7.34 Quality+Smooth').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.26/);
 });

@@ -1,3 +1,4 @@
+import { PlaceFlag } from './PlaceFlag';
 import { useMemo, useState } from 'react';
 import { PHRASE_PACKS, phrasePackForLanguage, Phrase, PhrasePack } from '../data/phrasebook';
 import { Place } from '../types/earthquest';
@@ -82,7 +83,7 @@ export function Phrasebook({ allPlaces }: PhrasebookProps) {
       >
         {sorted.map((item) => (
           <option key={item.id} value={item.id}>
-            {item.flag} {item.name} — {item.language}
+            <PlaceFlag place={item} /> {item.name} — {item.language}
           </option>
         ))}
       </select>
@@ -96,7 +97,7 @@ export function Phrasebook({ allPlaces }: PhrasebookProps) {
       )}
       {place && placePack && !packId && (
         <p className="mt-2 text-xs text-slate-300">
-          {place.flag} <b className="text-white">{place.name}</b> — language in EarthQuest:{' '}
+          <PlaceFlag place={place} /> <b className="text-white">{place.name}</b> — language in EarthQuest:{' '}
           {place.language}. Showing the <b className="text-white">{placePack.name}</b> pack.
         </p>
       )}

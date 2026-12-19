@@ -1,3 +1,4 @@
+import { PlaceFlag, flagText } from './PlaceFlag';
 import { MutableRefObject, useEffect, useRef, useState } from 'react';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import * as THREE from 'three';
@@ -881,10 +882,10 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
 
           const displayText =
             kind === 'combined'
-              ? `${place.flag} ${place.name}`
+              ? `${flagText(place)}${place.name}`
               : kind === 'country-name'
                 ? place.name
-                : place.flag;
+                : flagText(place).trim() || place.name;
           const boxWidth =
             kind === 'flag' ? 24 : Math.ceil(ctx.measureText(displayText).width + 14);
           const boxHeight = 20;
@@ -901,7 +902,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
             id: `place:${place.id}:${kind}`,
             kind,
             text: place.name,
-            flag: allowFlag ? place.flag : undefined,
+            flag: allowFlag ? (flagText(place).trim() || undefined) : undefined,
             x: labelX,
             y: labelY,
             anchorX: projected.x,
@@ -1650,7 +1651,7 @@ const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAre
         {labelled.map(({d,x,y,lx,ly})=>{const label=d.name.replace(' Bahamas','');const bw=Math.min(112,Math.max(62,label.length*5.4+12));return <g key={d.name}><line x1={x} y1={y} x2={lx} y2={ly-3} stroke="#fbbf24" strokeWidth="1"/>{BAHAMAS_ISLAND_OUTLINES[d.name]?<polygon points={BAHAMAS_ISLAND_OUTLINES[d.name].map(([ox,oy])=>`${x+ox*13},${y-oy*9}`).join(' ')} fill="#22c55e" fillOpacity="0.88" stroke="#bbf7d0" strokeWidth="2.4"><title>{d.name} {d.lat.toFixed(2)}, {d.lng.toFixed(2)}</title></polygon>:<ellipse cx={x} cy={y} rx={Math.max(6,Math.min(11,d.r*42))} ry={Math.max(3,Math.min(6,d.r*22))} transform={`rotate(-18 ${x} ${y})`} fill="#22c55e" fillOpacity="0.82" stroke="#bbf7d0" strokeWidth="2"><title>{d.name} {d.lat.toFixed(2)}, {d.lng.toFixed(2)}</title></ellipse>}<rect x={lx-bw/2} y={ly-11} width={bw} height="15" rx="4" fill="#020617" opacity="0.92"/><text x={lx} y={ly} textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">{label}</text></g>;})} {/* V7.31 Bahamas inset real outlines stronger ellipses smaller transparent labels spread */}
         {far.map(d=><g key={d.name}><circle cx={24} cy={132} r={5} fill="#22c55e" stroke="#052e16"/><text x={34} y={136} fontSize="10" fill="#fff">{d.name} (far southwest)</text></g>)}
         <g data-testid="inset-scale-bar"><line x1={insetW-82} y1={insetH-8} x2={insetW-82+barPx} y2={insetH-8} stroke="#fff" strokeWidth="3"/><text x={insetW-82+barPx/2} y={insetH-14} textAnchor="middle" fontSize="9" fill="#fff">{barKm} km</text></g>
-        </svg><p className="text-[11px] font-bold text-white">{place.flag} {place.id==='vatican_city'?'Vatican City — inside Rome, Italy':place.name}</p><p className="text-[10px] text-slate-300">Enlarged view · {place.lat.toFixed(4)}°, {place.lng.toFixed(4)}°</p></div>;})()}
+        </svg><p className="text-[11px] font-bold text-white"><PlaceFlag place={place} /> {place.id==='vatican_city'?'Vatican City — inside Rome, Italy':place.name}</p><p className="text-[10px] text-slate-300">Enlarged view · {place.lat.toFixed(4)}°, {place.lng.toFixed(4)}°</p></div>;})()}
     </div>
   );
 }

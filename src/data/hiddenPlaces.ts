@@ -267,7 +267,7 @@ export const SPECIAL_PLACES: Place[] = [
     continent: 'Antarctica',
     language: 'Scientific Stations (Multilingual)',
     currency: 'None (Research Stations)',
-    population: 'None permanent (~1,000–4,000 researchers)',
+    population: 'None permanent (~1,000 in winter, up to ~5,000 in summer)',
     lat: -82.0,
     lng: 0.0,
     status: 'Special Continent',

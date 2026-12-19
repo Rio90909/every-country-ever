@@ -1,3 +1,4 @@
+import { PlaceFlag } from './PlaceFlag';
 import { Building2, MapPin, X } from 'lucide-react';
 import { getSourceById } from '../data/sources';
 import { CityRecord, CityRole } from '../types/content';
@@ -57,7 +58,7 @@ export function CityDetailCard({
             <p className="text-xs text-slate-300 mt-0.5">
               {parentCountry ? (
                 <span>
-                  {parentCountry.flag} {parentCountry.name}
+                  <PlaceFlag place={parentCountry} /> {parentCountry.name}
                 </span>
               ) : (
                 city.placeId

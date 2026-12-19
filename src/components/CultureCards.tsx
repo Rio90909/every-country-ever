@@ -1,3 +1,4 @@
+import { PlaceFlag } from './PlaceFlag';
 import { useMemo, useState } from 'react';
 import { CULTURE_CARDS, cultureCardForPlace } from '../data/culture';
 import { Place } from '../types/earthquest';
@@ -48,7 +49,7 @@ export function CultureCards({ allPlaces }: CultureCardsProps) {
       >
         {sorted.map((item) => (
           <option key={item.id} value={item.id}>
-            {item.flag} {item.name}
+            <PlaceFlag place={item} /> {item.name}
             {cultureCardForPlace(item.id) ? ' 🎭' : ''}
           </option>
         ))}
@@ -56,7 +57,7 @@ export function CultureCards({ allPlaces }: CultureCardsProps) {
 
       {place && !card && (
         <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 p-2.5 text-xs text-amber-100">
-          {place.flag} {place.name} does not have a culture card yet, so nothing invented is
+          <PlaceFlag place={place} /> {place.name} does not have a culture card yet, so nothing invented is
           shown here. Places with 🎭 in the list have a verified card.
         </p>
       )}
@@ -64,7 +65,7 @@ export function CultureCards({ allPlaces }: CultureCardsProps) {
       {place && card && (
         <div className="mt-3 rounded-xl border border-slate-700 bg-slate-950/60 p-3">
           <p className="text-sm font-bold text-white">
-            {place.flag} {place.name} — culture card
+            <PlaceFlag place={place} /> {place.name} — culture card
           </p>
           <div className="mt-2 grid gap-2">
             {rows.map((row) => (

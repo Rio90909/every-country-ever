@@ -1,7 +1,10 @@
-import { useMemo, useState } from 'react';
+import { PlaceFlag, flagText } from './PlaceFlag';
+import { useMemo, useState, Suspense, lazy } from 'react';
 import { CheckCircle2, MapPin } from 'lucide-react';
 import { Place, RecognitionStatus } from '../types/earthquest';
-import { PlaceDetailCard } from './PlaceDetailCard';
+
+// V7.34: detail card pulls culture/phrasebook/placeDetail data; load on select.
+const PlaceDetailCard = lazy(() => import('./PlaceDetailCard').then((m) => ({ default: m.PlaceDetailCard })));
 
 interface HiddenWorldViewProps {
   hiddenPlaces: Place[];
@@ -59,7 +62,7 @@ export function HiddenWorldView({
       </div>
 
       <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs leading-relaxed text-amber-100">
-        <strong className="text-white">Hidden names to memorize ({hiddenPlaces.length}):</strong> {hiddenPlaces.map((place) => `${place.flag} ${place.name}`).join(' · ')}
+        <strong className="text-white">Hidden names to memorize ({hiddenPlaces.length}):</strong> {hiddenPlaces.map((place) => `${flagText(place)}${place.name}`).join(' · ')}
       </div>
 
       <div role="group" aria-label="Filter hidden places by status" className="flex flex-wrap gap-1.5">
@@ -85,13 +88,13 @@ export function HiddenWorldView({
       </div>
 
       {activeHidden && (
-        <PlaceDetailCard
+        <Suspense fallback={<p className="p-4 text-sm text-slate-300" role="status">Loading details…</p>}><PlaceDetailCard
           place={activeHidden}
           isLearned={learnedSet.has(activeHidden.id)}
           onToggleLearned={onToggleLearned}
           onClose={() => onSelectPlace(null)}
           onFocusGlobe={onFocusGlobe}
-        />
+        /></Suspense>
       )}
 
       <div className="flex flex-col gap-2.5">
@@ -115,7 +118,7 @@ export function HiddenWorldView({
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="text-2xl leading-none shrink-0" aria-hidden="true">
-                    {place.flag}
+                    <PlaceFlag place={place} />
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">

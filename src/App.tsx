@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { STARTER_CITIES } from './data/cities';
 import { COUNTRIES } from './data/countries';
@@ -43,11 +43,19 @@ import { GlobeCanvas, GlobeFocusTarget } from './components/GlobeCanvas';
 import { TopHud } from './components/TopHud';
 import { BottomNav } from './components/BottomNav';
 import { ExploreView } from './components/ExploreView';
-import { QuizView } from './components/QuizView';
-import { HiddenWorldView } from './components/HiddenWorldView';
-import { HistoryView } from './components/HistoryView';
-import { LearnView } from './components/LearnView';
-import { PakistanJourneyUI } from './components/PakistanJourneyUI';
+
+
+// V7.34 smoothness: heavy tab views (Learn culture/phrasebook/detail data,
+// Quiz, Hidden, History, Pakistan journey) load on first open, not at boot.
+// Map quality unchanged: 10m geometry + high-res texture stay in main chunk.
+const QuizView = lazy(() => import('./components/QuizView').then((m) => ({ default: m.QuizView })));
+const HiddenWorldView = lazy(() => import('./components/HiddenWorldView').then((m) => ({ default: m.HiddenWorldView })));
+const HistoryView = lazy(() => import('./components/HistoryView').then((m) => ({ default: m.HistoryView })));
+const LearnView = lazy(() => import('./components/LearnView').then((m) => ({ default: m.LearnView })));
+const PakistanJourneyUI = lazy(() => import('./components/PakistanJourneyUI').then((m) => ({ default: m.PakistanJourneyUI })));
+const TabLoading = () => (
+  <p className="p-4 text-sm font-semibold text-slate-300" role="status">Loading…</p>
+);
 
 const ALL_PLACES: Place[] = [...COUNTRIES, ...HIDDEN_PLACES, ...SPECIAL_PLACES];
 
@@ -683,6 +691,7 @@ export default function App() {
                 : 'overflow-y-auto overflow-x-hidden overscroll-contain px-4 pt-20 pb-10 eq-scroll scroll-pt-28 lg:scroll-pt-24 lg:pt-4 /* V7.22 sticky header padding */' // V7.21 no blank overscroll
             } ${mobileSheetExpanded ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}
           >
+            <Suspense fallback={<TabLoading />}>
             {isJourneyActive ? (
               <PakistanJourneyUI
                 journeyState={journeyState}
@@ -782,6 +791,7 @@ export default function App() {
                 )}
               </>
             )}
+            </Suspense>
           </div>
         </aside>
       </main>
