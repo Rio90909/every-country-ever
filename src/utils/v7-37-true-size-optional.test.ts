@@ -3,29 +3,29 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_GLOBE_LAYERS, sanitizeGlobeLayersState } from '../hooks/useGlobeLayers';
 
-test('V7.37 True Size ghost overlay optional, default off, never persisted on, close button', () => {
+test('V7.38 ghost overlay removed entirely, trueSize always false', () => {
   assert.equal(DEFAULT_GLOBE_LAYERS.trueSize, false);
   // in-session explicit toggle still works through sanitize
-  assert.equal(sanitizeGlobeLayersState({ trueSize: true }).trueSize, true);
+  assert.equal(sanitizeGlobeLayersState({ trueSize: true }).trueSize, false);
   const hook = readFileSync('src/hooks/useGlobeLayers.ts', 'utf8');
-  assert.match(hook, /trueSize: false \}; \/\/ V7\.37 True Size optional: never restore/);
+  assert.match(hook, /ghost overlay removed entirely/);
   assert.match(hook, /\{ \.\.\.layers, trueSize: false \}/); // save persists off
   const globe = readFileSync('src/components/GlobeCanvas.tsx', 'utf8');
-  assert.equal(globe.split('true-size-ghost-overlay').length - 1, 1); // no duplicate overlay
-  assert.match(globe, /layers\.trueSize && <div data-testid="true-size-ghost-overlay"/);
-  assert.match(globe, /aria-label="Close True Size ghost overlay"/);
-  assert.match(globe, /onCloseTrueSize\?\.\(\)/);
-  assert.doesNotMatch(globe, /true-size-ghost-overlay" className="pointer-events-none/);
+  assert.equal(globe.split('true-size-ghost-overlay').length - 1, 0);
+  assert.doesNotMatch(globe, /Greenland ghost/);
+  assert.doesNotMatch(globe, /onCloseTrueSize/);
+  assert.match(readFileSync('src/components/LearnView.tsx','utf8'), /TrueSizeCompare/);
+  assert.doesNotMatch(readFileSync('src/components/LayersPanel.tsx','utf8'), /trueSize/);
   const app = readFileSync('src/App.tsx', 'utf8');
-  assert.match(app, /onCloseTrueSize=\{\(\) => updateLayers\(\(prev\) => \(\{ \.\.\.prev, trueSize: false \}\)\)\}/);
+  assert.doesNotMatch(app, /onCloseTrueSize/);
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.37 True Size Optional').length - 1, 1);
+  assert.equal(hud.split('V7.40 Big Fix').length - 1, 1);
 });
 
 import { getZoomLabelBudget, resolveScreenLabels } from './labelCollision';
 test('V7.37 label stability: phone budget, hysteresis, dedupe, capped shift', () => {
-  assert.equal(getZoomLabelBudget(6.2, 390, 844).maxCountryNames, 12);
-  assert.equal(getZoomLabelBudget(3.8, 390, 844).maxCountryNames, 30);
+  assert.equal(getZoomLabelBudget(6.2, 390, 844).maxCountryNames, 10);
+  assert.equal(getZoomLabelBudget(3.8, 390, 844).maxCountryNames, 24);
   const budget = getZoomLabelBudget(3.8, 390, 844);
   const cand = (id: string, text: string, x: number, y: number, priority: number) => ({ id, kind: 'combined' as const, text, x, y, anchorX: x, anchorY: y, boxWidth: 90, boxHeight: 20, priority, allowShift: true });
   const first = resolveScreenLabels([cand('a','Alpha',100,100,300), cand('b','Beta',100,100,290), cand('a2','Alpha',250,300,400)], budget, [], 390, 844, new Set());
@@ -38,5 +38,5 @@ test('V7.37 label stability: phone budget, hysteresis, dedupe, capped shift', ()
   const globe = readFileSync('src/components/GlobeCanvas.tsx', 'utf8');
   assert.match(globe, /tiny island labels only at closer zoom/);
   assert.match(globe, /allowShift: camDist < 3\.35/);
-  assert.match(globe, /namesMoving \? 90 : 450/);
+  assert.match(globe, /reprojectCachedLabels/); assert.doesNotMatch(globe, /namesMoving \? 90 : 450/);
 });

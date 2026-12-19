@@ -25,6 +25,7 @@ import { CultureCards } from './CultureCards';
 import { CompareCountries } from './CompareCountries';
 import { Passport } from './Passport';
 import { MostExpensive } from './MostExpensive';
+import { OnboardingPrivacy } from './OnboardingPrivacy';
 import { getNeighbourPlaces } from '../data/geoIndex';
 import {
   DAMAGED_KEY,
@@ -53,6 +54,8 @@ interface LearnViewProps {
   replace: Replacement;
   undo: () => Promise<Awaited<ReturnType<Replacement>> | undefined>;
   setImporting: (active: boolean) => void;
+  visitedIds: string[];
+  onReplaceVisitedIds: (ids: string[]) => void;
 }
 
 export function LearnView({
@@ -71,6 +74,8 @@ export function LearnView({
   replace,
   undo,
   setImporting,
+  visitedIds,
+  onReplaceVisitedIds,
 }: LearnViewProps) {
   const { learnedIds, weakIds, dailyIds, dailyCompletedIds } = progress;
   const [revealedCardId, setRevealedCardId] = useState<string | null>(null);
@@ -157,7 +162,7 @@ export function LearnView({
 
   const handleExportProgress = () => {
     const now = new Date();
-    const jsonText = serializeBackupJson(progress, now);
+    const jsonText = serializeBackupJson(progress, now, visitedIds);
     const filename = buildExportFilename(now);
     const { downloaded } = triggerJsonDownload(jsonText, filename);
 
@@ -244,6 +249,7 @@ export function LearnView({
       return;
     }
 
+    onReplaceVisitedIds(pendingImport.payload.visitedIds ?? []);
     setRecoveryAvailable(result.hasRecoverySnapshot);
     setBackupNotice({
       kind: 'success',
@@ -351,10 +357,11 @@ export function LearnView({
         </div>
       </div>
 
+      <OnboardingPrivacy />
       <div id="learn-passport" className="scroll-mt-28"><Passport allPlaces={allPlaces} progress={progress} onFocusGlobe={onFocusGlobe} /></div>{/* Offline PWA Readiness & Storage Usage Card */}
       <nav aria-label="Learn tools" className="flex flex-wrap gap-1.5">
-        {[['learn-daily','Daily 10'], ['learn-true-size', 'True Size Drag'], ['learn-journeys', 'Journeys'], ['learn-phrasebook', 'Phrasebook'], ['learn-culture', 'Culture Cards'], ['learn-compare', 'Compare'], ['learn-passport', 'Passport'], ['learn-expensive', 'Most Expensive']].map(([id, label]) => (
-          <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="scroll-mt-28 min-h-[38px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-bold text-sky-200">{label}</button>
+        {[['learn-daily','Daily 10'], ['learn-true-size', 'True Size Drag'], ['learn-journeys', 'Journeys'], ['learn-phrasebook', 'Phrasebook'], ['learn-culture', 'Culture Cards'], ['learn-compare', 'Compare'], ['learn-passport', 'Passport'], ['learn-expensive', 'Price Levels']].map(([id, label]) => (
+          <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="scroll-mt-28 min-h-[44px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-bold text-sky-200">{label}</button>
         ))}
       </nav>
       <div id="learn-true-size" className="scroll-mt-28"><TrueSizeCompare allPlaces={allPlaces} /></div>
@@ -469,7 +476,7 @@ export function LearnView({
           type="button"
           onClick={() => setLearnTab('daily')}
           aria-pressed={learnTab === 'daily'}
-          className={`min-h-[40px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
+          className={`min-h-[44px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
             learnTab === 'daily' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
@@ -479,7 +486,7 @@ export function LearnView({
           type="button"
           onClick={() => setLearnTab('names')}
           aria-pressed={learnTab === 'names'}
-          className={`min-h-[40px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
+          className={`min-h-[44px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
             learnTab === 'names' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
@@ -489,7 +496,7 @@ export function LearnView({
           type="button"
           onClick={() => setLearnTab('weak')}
           aria-pressed={learnTab === 'weak'}
-          className={`min-h-[40px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
+          className={`min-h-[44px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
             learnTab === 'weak' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
@@ -499,7 +506,7 @@ export function LearnView({
           type="button"
           onClick={() => setLearnTab('memorized')}
           aria-pressed={learnTab === 'memorized'}
-          className={`min-h-[40px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
+          className={`min-h-[44px] min-w-0 rounded-lg px-1 text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
             learnTab === 'memorized' ? 'bg-sky-500 text-slate-950' : 'text-slate-300 hover:text-white'
           }`}
         >
@@ -512,7 +519,7 @@ export function LearnView({
         <div id="learn-daily" className="flex scroll-mt-24 flex-col gap-2.5 pt-2">
           <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5">
             <span className="text-xs font-semibold text-sky-100">Today's Daily 10: {dailyDoneCount}/{dailyPlaces.length} done. Finish these first, then keep going with all {allPlaces.length}.</span>
-            <button type="button" onClick={() => setShowAllDaily((v) => !v)} aria-expanded={showAllDaily} className="min-h-[40px] shrink-0 rounded-xl border border-sky-400/50 bg-slate-950/40 px-3 text-xs font-bold text-sky-200">{showAllDaily ? 'Show Daily 10 only' : `Show all ${allPlaces.length}`}</button>
+            <button type="button" onClick={() => setShowAllDaily((v) => !v)} aria-expanded={showAllDaily} className="min-h-[44px] shrink-0 rounded-xl border border-sky-400/50 bg-slate-950/40 px-3 text-xs font-bold text-sky-200">{showAllDaily ? 'Show Daily 10 only' : `Show all ${allPlaces.length}`}</button>
           </div>
           {dailyDoneCount === 10 && (
             <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-semibold text-emerald-200">
@@ -566,7 +573,7 @@ export function LearnView({
                       aria-label={
                         revealed ? `Hide ${place.name} capital` : `Reveal ${place.name} capital`
                       }
-                      className="flex min-h-[40px] min-w-[38px] items-center justify-center rounded-xl border border-slate-800 bg-[#0D152E] text-slate-300 hover:text-white"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-800 bg-[#0D152E] text-slate-300 hover:text-white"
                     >
                       <Eye className="h-4 w-4" />
                     </button>
@@ -574,7 +581,7 @@ export function LearnView({
                       type="button"
                       onClick={() => (isDailyPlace ? onCompleteDailyPlace(place.id) : onToggleLearned(place.id))}
                       aria-label={done ? `${place.name} completed` : isDailyPlace ? `Mark ${place.name} memorized` : `Mark ${place.name} learned`}
-                      className={`flex min-h-[40px] items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
+                      className={`flex min-h-[44px] items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
                         done
                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                           : 'bg-sky-500 text-slate-950 hover:bg-sky-400'
@@ -624,7 +631,7 @@ export function LearnView({
                     <span className="block text-xs text-slate-400 truncate">{place.capital} · {place.continent} · {place.status}</span>
                   </span>
                 </button>
-                <button type="button" onClick={() => { const u = new SpeechSynthesisUtterance(place.name); u.lang = 'en-US'; speechSynthesis.speak(u); }} className="min-h-[40px] shrink-0 rounded-xl border border-slate-700 bg-slate-800/80 px-3 text-xs font-semibold text-sky-200">Say</button>
+                <button type="button" onClick={() => { const u = new SpeechSynthesisUtterance(place.name); u.lang = 'en-US'; speechSynthesis.speak(u); }} className="min-h-[44px] shrink-0 rounded-xl border border-slate-700 bg-slate-800/80 px-3 text-xs font-semibold text-sky-200">Say</button>
               </div>
             ))}
           </div>
@@ -657,7 +664,7 @@ export function LearnView({
                 <button
                   type="button"
                   onClick={onStartQuizTab}
-                  className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300"
+                  className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   <span>Drill in Quiz</span>
@@ -689,11 +696,11 @@ export function LearnView({
                       </div>
                     </div>
                   </button>
-                  <button type="button" onClick={() => { const u = new SpeechSynthesisUtterance(place.name); u.lang = 'en-US'; speechSynthesis.speak(u); }} className="min-h-[40px] shrink-0 rounded-xl border border-sky-700 bg-sky-900/40 px-3 py-1.5 text-xs font-semibold text-sky-200">Say</button>
+                  <button type="button" onClick={() => { const u = new SpeechSynthesisUtterance(place.name); u.lang = 'en-US'; speechSynthesis.speak(u); }} className="min-h-[44px] shrink-0 rounded-xl border border-sky-700 bg-sky-900/40 px-3 py-1.5 text-xs font-semibold text-sky-200">Say</button>
                   <button
                     type="button"
                     onClick={() => onClearWeakPlace(place.id)}
-                    className="min-h-[40px] shrink-0 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-slate-700"
+                    className="min-h-[44px] shrink-0 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-slate-700"
                   >
                     Mastered
                   </button>
@@ -738,7 +745,7 @@ export function LearnView({
                     type="button"
                     onClick={() => onToggleLearned(place.id)}
                     aria-label={`Remove ${place.name} from memorized`}
-                    className="flex min-h-[40px] items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-emerald-300 hover:bg-slate-800"
+                    className="flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-emerald-300 hover:bg-slate-800"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     <span>{learnedSet.has(place.id) ? 'Learned' : ''}</span>

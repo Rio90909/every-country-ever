@@ -59,6 +59,6 @@ test('drag-compare is wired once, touch-draggable, one badge', () => {
   assert.ok(component.includes('onPointerDown') && component.includes('onPointerMove'), 'drag handlers missing');
   assert.ok(component.includes('touch-none'), 'touch drag must not scroll the page');
   assert.ok(component.includes('same true scale'), 'shared-scale explanation missing');
-  assert.equal(hud.split('V7.37 True Size Optional').length - 1, 1, 'exactly one current badge');
+  assert.equal(hud.split('V7.40 Big Fix').length - 1, 1, 'exactly one current badge');
   assert.ok(!hud.includes('V7.10'), 'old badge must be gone');
 });

@@ -95,8 +95,16 @@ export interface QuizQuestion {
   options: Place[];
   correctId: string;
   isReview?: boolean;
-  /** For 'bigger' questions: the smaller place shown beside the correct larger one. */
+  /** For 'bigger' questions: the smaller place shown beside the correct larger one.
+   *  For 'neighbours': the anchor place. For 'border': the destination. */
   comparePlace?: Place;
+  /** Other side of the tested relationship when `place` (the correct answer)
+   *  is not the whole fact: neighbours anchor / border start / bigger smaller. */
+  relationPlace?: Place;
+  /** Stable identity of the exact fact/relation tested, for Review Queue. */
+  reviewKey?: string;
+  /** One plain sentence reteaching the original missed fact/relation. */
+  reteachFact?: string;
 }
 
 export interface UserProgress {

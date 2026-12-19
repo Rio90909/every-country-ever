@@ -40,7 +40,7 @@ export function CompareCountries({ allPlaces }: { allPlaces: Place[] }) {
     { label: '🗣️ Language', a: sideA.place.language, b: sideB.place.language },
     { label: '💰 Money', a: sideA.place.currency, b: sideB.place.currency },
     { label: '👥 People (approx.)', a: sideA.place.population, b: sideB.place.population },
-    { label: '📐 Land area', a: formatArea(sideA), b: formatArea(sideB) },
+    { label: '📐 Land area (map shapes, land only)', a: formatArea(sideA), b: formatArea(sideB) },
     {
       label: '🧭 Land neighbours',
       a: sideA.neighbours.length

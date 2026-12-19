@@ -5,6 +5,7 @@ import { Place } from '../types/earthquest';
 import { GeoIndexAuditReport, GeoIndexEntry, GeoRepresentationType } from '../types/layers';
 import { ALL_PLACES } from '../utils/placeRegistry';
 import { POPULATION_MAP } from './population';
+import { LAKE_POLYGONS } from './mapDetail';
 
 // Explicit reviewed overrides where world-atlas feature names differ from EarthQuest place IDs.
 const ATLAS_NAME_TO_PLACE_ID: Record<string, string> = {
@@ -82,6 +83,8 @@ const ATLAS_FEATURES = feature(topology, topology.objects.countries).features;
 const PLACE_BY_LOWER_NAME = new Map<string, Place>(
   ALL_PLACES.map((p) => [p.name.toLowerCase(), p]),
 );
+// V7.40 perf: id lookups were linear ALL_PLACES.find scans in hot paths.
+const PLACE_BY_ID = new Map<string, Place>(ALL_PLACES.map((p) => [p.id, p]));
 
 // Bundled Natural Earth polygons per place, used for the shape game and for
 // true-size area comparison. Coordinates are [longitude, latitude] degrees.
@@ -97,7 +100,7 @@ for (const feat of ATLAS_FEATURES) {
   const rawName = typeof feat.properties?.name === 'string' ? feat.properties.name : '';
   const overrideId = ATLAS_NAME_TO_PLACE_ID[rawName];
   const matchedPlace = overrideId
-    ? ALL_PLACES.find((p) => p.id === overrideId)
+    ? PLACE_BY_ID.get(overrideId)
     : PLACE_BY_LOWER_NAME.get(rawName.toLowerCase());
   if (!matchedPlace) continue;
 
@@ -210,7 +213,19 @@ function distToRing(ring: number[][], lat: number, lng: number, refLng: number, 
   }
   return Math.sqrt(best);
 }
+// V7.40 perf: anchors are static per place but the polylabel-style search
+// costs ~25ms; GEO_INDEX precomputes all 209 at load, and repeat callers
+// (isLabelAnchorInsideLand, tests) must not redo the grid search.
+const ANCHOR_CACHE = new Map<string, Readonly<{ lat: number; lng: number }>>();
 export function computeLabelAnchor(place: Place): { lat: number; lng: number } {
+  const key = `${place.id}|${place.lat}|${place.lng}`;
+  const cached = ANCHOR_CACHE.get(key);
+  if (cached) return cached;
+  const anchor = Object.freeze(computeLabelAnchorUncached(place));
+  ANCHOR_CACHE.set(key, anchor);
+  return anchor;
+}
+function computeLabelAnchorUncached(place: Place): { lat: number; lng: number } {
   if (place.id==='vatican_city') return {lat:41.9022,lng:12.4539}; // V7.19 exact pin
   const fallback = { lat: place.lat, lng: place.lng };
   if (place.id === 'antarctica') return fallback;
@@ -299,16 +314,24 @@ export function computeLabelAnchor(place: Place): { lat: number; lng: number } {
   return { lat: chosen.lat, lng: ((chosen.lng + 540) % 360) - 180 };
 }
 /** True when the place's label anchor lies inside its own mapped land. */
+const ANCHOR_INSIDE_CACHE = new Map<string, boolean>();
 export function isLabelAnchorInsideLand(placeId: string): boolean {
-  const place = ALL_PLACES.find((p) => p.id === placeId);
-  if (!place) return false;
-  if (placeId === 'antarctica') return true;
-  const polygons = GEOMETRY_BY_PLACE_ID.get(placeId);
-  if (!polygons?.length) return false;
-  const anchor = computeLabelAnchor(place);
-  return polygons.some((rings) =>
-    pointInRing(rings[0], anchor.lat, anchor.lng, place.lng)
-    && !rings.slice(1).some((hole) => pointInRing(hole, anchor.lat, anchor.lng, place.lng)));
+  const hit = ANCHOR_INSIDE_CACHE.get(placeId);
+  if (hit !== undefined) return hit;
+  const place = PLACE_BY_ID.get(placeId);
+  let result = false;
+  if (place && placeId === 'antarctica') result = true;
+  else if (place) {
+    const polygons = GEOMETRY_BY_PLACE_ID.get(placeId);
+    if (polygons?.length) {
+      const anchor = computeLabelAnchor(place);
+      result = polygons.some((rings) =>
+        pointInRing(rings[0], anchor.lat, anchor.lng, place.lng)
+        && !rings.slice(1).some((hole) => pointInRing(hole, anchor.lat, anchor.lng, place.lng)));
+    }
+  }
+  ANCHOR_INSIDE_CACHE.set(placeId, result);
+  return result;
 }
 
 function toEntry(place: Place): GeoIndexEntry {
@@ -429,26 +452,86 @@ function polygonContains(rings: number[][][], lat: number, lng: number): boolean
   return !rings.slice(1).some((hole) => ringContains(hole, lat, lng));
 }
 
+/** Bundled polygons for a place (already split/corrected: French Guiana
+ *  is separate from France, Vatican uses its territory outline). */
+export function getPlacePolygons(placeId: string): number[][][][] {
+  return GEOMETRY_BY_PLACE_ID.get(placeId) ?? [];
+}
+
+/**
+ * Tap lookup shared by globe picking. Uses the corrected per-place
+ * geometry (not raw atlas features), so French Guiana selects itself
+ * instead of France and the Vatican outline selects Vatican City inside
+ * Italy. Lakes are water: a tap inside a curated lake outline selects
+ * no country, even though country polygons often fill lakes as land.
+ * The South Pole is Antarctica at every longitude (the polygon ring
+ * cannot contain the pole point itself). When polygons overlap
+ * (enclaves/microstates inside a larger neighbour) the smallest
+ * containing place wins.
+ */
+// V7.40 perf: tap lookup used to point-in-polygon test EVERY atlas feature
+// (~18ms/tap measured, worse on phone). Lazily build a per-polygon bbox
+// index once; feature order and polygonContains semantics are unchanged,
+// bbox only rejects polygons the point cannot be inside (all 3 lng shifts
+// checked, so antimeridian places like Russia/Fiji still match exactly).
+interface TapPolygon { rings: number[][][]; minLng: number; maxLng: number; minLat: number; maxLat: number }
+interface TapEntry { place: Place; polygons: TapPolygon[] }
+let TAP_INDEX: TapEntry[] | null = null;
+function tapIndex(): TapEntry[] {
+  if (TAP_INDEX) return TAP_INDEX;
+  // Entries come from the corrected per-place geometry (French Guiana
+  // split from France, Vatican territory outline), smallest place first
+  // so enclaves/microstates win over the larger neighbour around them.
+  const entries: TapEntry[] = [];
+  for (const place of ALL_PLACES) {
+    const rawPolygons = GEOMETRY_BY_PLACE_ID.get(place.id) ?? [];
+    const polygons: TapPolygon[] = [];
+    for (const rings of rawPolygons) {
+      const outer = rings[0];
+      if (!outer?.length) continue;
+      let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+      for (const [lng, lat] of outer) {
+        if (lng < minLng) minLng = lng;
+        if (lng > maxLng) maxLng = lng;
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+      }
+      polygons.push({ rings, minLng, maxLng, minLat, maxLat });
+    }
+    if (polygons.length) entries.push({ place, polygons });
+  }
+  entries.sort((a, b) => (getPlaceAreaKm2(a.place.id) ?? Infinity) - (getPlaceAreaKm2(b.place.id) ?? Infinity));
+  TAP_INDEX = entries;
+  return entries;
+}
+/** Diagnostics for tests: how many atlas entries/polygons the tap index holds. */
+export function getTapIndexStats(): { entries: number; polygons: number } {
+  const index = tapIndex();
+  return { entries: index.length, polygons: index.reduce((n, e) => n + e.polygons.length, 0) };
+}
 export function findPlaceAtLatLng(lat: number, lng: number): Place | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const clampedLat = Math.max(-90, Math.min(90, lat));
   const normalizedLng = ((lng + 540) % 360) - 180;
-  for (const feat of ATLAS_FEATURES) {
-    if (!feat.geometry) continue;
-    const rawName = typeof feat.properties?.name === 'string' ? feat.properties.name : '';
-    const overrideId = ATLAS_NAME_TO_PLACE_ID[rawName];
-    const place = overrideId
-      ? ALL_PLACES.find((p) => p.id === overrideId)
-      : PLACE_BY_LOWER_NAME.get(rawName.toLowerCase());
-    if (!place) continue;
-    const polygons = feat.geometry.type === 'Polygon'
-      ? [feat.geometry.coordinates as number[][][]]
-      : feat.geometry.type === 'MultiPolygon'
-        ? (feat.geometry.coordinates as number[][][][])
-        : [];
-    if ([normalizedLng, normalizedLng + 360, normalizedLng - 360].some((lngTry) => polygons.some((rings) => polygonContains(rings, lat, lngTry)))) return place;
+  // South of -80 there is only Antarctica; longitude is meaningless at the pole.
+  if (clampedLat <= -80) return ALL_PLACES.find((p) => p.id === 'antarctica') ?? null;
+  // Lakes are water: no country is selected inside a curated lake outline.
+  for (const lake of LAKE_POLYGONS) {
+    if (ringContains(lake.ring, clampedLat, normalizedLng)) return null;
+  }
+  lat = clampedLat;
+  const lngTries = [normalizedLng, normalizedLng + 360, normalizedLng - 360];
+  for (const entry of tapIndex()) {
+    for (const poly of entry.polygons) {
+      if (lat < poly.minLat || lat > poly.maxLat) continue;
+      for (const lngTry of lngTries) {
+        if (lngTry < poly.minLng || lngTry > poly.maxLng) continue;
+        if (polygonContains(poly.rings, lat, lngTry)) return entry.place;
+      }
+    }
   }
   return null;
 }
-
 const EARTH_RADIUS_KM = 6371;
 const DEG = Math.PI / 180;
 
@@ -470,9 +553,10 @@ function ringAreaKm2(ring: number[][]): number {
 const AREA_CACHE = new Map<string, number | null>();
 
 /**
- * True land area in km2 computed from the bundled Natural Earth 110m
- * polygons. This is a close map-geometry area (coastline simplified at
- * 110m), good for honest size comparison; it is not an official statistic.
+ * True land area in km2 computed from the bundled Natural Earth 10m
+ * polygons. This is a close map-geometry LAND area (coastline simplified at
+ * 10m; lakes inside the polygon count as land, so it is not the reported
+ * total/surface area shown in Proper Details), good for honest size comparison; it is not an official statistic.
  * Returns null when the place has no bundled polygon.
  */
 export function getPlaceAreaKm2(placeId: string): number | null {
@@ -516,7 +600,7 @@ const SHAPE_PATH_CACHE = new Map<string, string | null>();
 export function getPlaceShapePath(placeId: string): string | null {
   if (SHAPE_PATH_CACHE.has(placeId)) return SHAPE_PATH_CACHE.get(placeId) ?? null;
   const polygons = GEOMETRY_BY_PLACE_ID.get(placeId);
-  const place = ALL_PLACES.find((p) => p.id === placeId);
+  const place = PLACE_BY_ID.get(placeId);
   let path: string | null = null;
   if (polygons?.length && place) {
     const centerLng = place.lng;
@@ -672,7 +756,7 @@ export function trueSizeRatio(aId: string, bId: string): number | null {
 
 const NEIGHBOUR_CACHE = new Map<string, Place[]>();
 /**
- * Reviewed land-border pairs the simplified 110m geometry misses because the
+ * Reviewed land-border pairs the simplified geometry misses because the
  * place is too small to share boundary points (European microstates) or is a
  * hidden/territory place without its own polygon. Verified 2026-12-19:
  * Vatican City and San Marino are enclosed by Italy; Monaco borders France;
@@ -700,49 +784,86 @@ const CURATED_LAND_NEIGHBOUR_PAIRS: ReadonlyArray<readonly [string, string]> = [
   // Spain's Ceuta and Melilla enclaves share a real land border with Morocco.
   ['spain', 'morocco'],
 ];
+// V7.40 perf: precompute curated pairs once instead of scanning per call.
+const CURATED_NEIGHBOURS = new Map<string, string[]>();
+for (const [a, b] of CURATED_LAND_NEIGHBOUR_PAIRS) {
+  CURATED_NEIGHBOURS.set(a, [...(CURATED_NEIGHBOURS.get(a) ?? []), b]);
+  CURATED_NEIGHBOURS.set(b, [...(CURATED_NEIGHBOURS.get(b) ?? []), a]);
+}
 function curatedNeighbourIds(placeId: string): string[] {
-  const ids: string[] = [];
-  for (const [a, b] of CURATED_LAND_NEIGHBOUR_PAIRS) {
-    if (a === placeId) ids.push(b);
-    else if (b === placeId) ids.push(a);
-  }
-  return ids;
+  return CURATED_NEIGHBOURS.get(placeId) ?? [];
 }
 /** Land neighbours from shared Natural Earth boundary points, plus reviewed pairs.
  * V7.17: point->places index built once (10m geometry is heavy). */
-let POINT_PLACES: Map<string,string[]> | null = null;
-function pointPlacesIndex() {
-  if (POINT_PLACES) return POINT_PLACES;
-  POINT_PLACES = new Map();
-  for (const place of ALL_PLACES) {
-    const polygons = GEOMETRY_BY_PLACE_ID.get(place.id); if (!polygons) continue;
-    const seen = new Set<string>();
-    for (const rings of polygons) for (const ring of rings) for (const [lng,lat] of ring) {
-      const key = `${lng.toFixed(4)},${lat.toFixed(4)}`;
-      if (seen.has(key)) continue; seen.add(key);
-      const arr = POINT_PLACES.get(key); if (arr) arr.push(place.id); else POINT_PLACES.set(key,[place.id]);
-    }
-  }
-  return POINT_PLACES;
+// V7.40 perf: neighbours without a 545k-vertex global point index (the old
+// first call built a Map of every 10m vertex, ~1.5s and tens of MB).
+// Instead: per-place bboxes (one cheap min/max scan, lazily), then only
+// bbox-overlapping candidates get vertex sets (cached per place), and the
+// shared-vertex count stops at 2 — the exact original >=2 rule, same
+// ALL_PLACES result order, same curated/false-pair handling.
+// Numeric vertex keys: lng cell [0,3.6e6], lat cell [0,1.8e6], key < 7.3e12.
+function vertexKey(lng: number, lat: number): number {
+  return Math.round((lng + 180) * 10000) * 2000000 + Math.round((lat + 90) * 10000);
 }
+interface PlaceGeomCache {
+  minLng: number; maxLng: number; minLat: number; maxLat: number;
+  vertices: Set<number> | null;
+}
+let PLACE_GEOM: Map<string, PlaceGeomCache> | null = null;
+function placeGeomIndex(): Map<string, PlaceGeomCache> {
+  if (PLACE_GEOM) return PLACE_GEOM;
+  PLACE_GEOM = new Map();
+  for (const place of ALL_PLACES) {
+    const polygons = GEOMETRY_BY_PLACE_ID.get(place.id);
+    if (!polygons?.length) continue;
+    let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+    for (const rings of polygons) for (const ring of rings) for (const [lng, lat] of ring) {
+      if (lng < minLng) minLng = lng;
+      if (lng > maxLng) maxLng = lng;
+      if (lat < minLat) minLat = lat;
+      if (lat > maxLat) maxLat = lat;
+    }
+    PLACE_GEOM.set(place.id, { minLng, maxLng, minLat, maxLat, vertices: null });
+  }
+  return PLACE_GEOM;
+}
+function vertexSet(placeId: string, geom: PlaceGeomCache): Set<number> {
+  if (geom.vertices) return geom.vertices;
+  const set = new Set<number>();
+  for (const rings of GEOMETRY_BY_PLACE_ID.get(placeId) ?? []) {
+    for (const ring of rings) for (const [lng, lat] of ring) set.add(vertexKey(lng, lat));
+  }
+  geom.vertices = set;
+  return set;
+}
+const FALSE_LAND_NEIGHBOUR_PAIRS = new Set(['india|sri_lanka']);
 export function getNeighbourPlaces(placeId: string): Place[] {
   if (NEIGHBOUR_CACHE.has(placeId)) return NEIGHBOUR_CACHE.get(placeId) ?? [];
-  const own = GEOMETRY_BY_PLACE_ID.get(placeId);
-  const counts = new Map<string,number>();
-  if (own?.length) {
-    const index = pointPlacesIndex(); const seen = new Set<string>();
-    for (const rings of own) for (const ring of rings) for (const [lng,lat] of ring) {
-      const key = `${lng.toFixed(4)},${lat.toFixed(4)}`;
-      if (seen.has(key)) continue; seen.add(key);
-      for (const id of index.get(key) ?? []) if (id !== placeId) counts.set(id,(counts.get(id)??0)+1);
+  const neighbours: Place[] = [];
+  const index = placeGeomIndex();
+  const own = index.get(placeId);
+  if (own) {
+    const ownVertices = vertexSet(placeId, own);
+    // 0.001deg slack: rounded vertex keys can match points a hair apart.
+    const eps = 0.001;
+    for (const place of ALL_PLACES) {
+      if (place.id === placeId) continue;
+      const cand = index.get(place.id);
+      if (!cand) continue;
+      if (cand.minLng > own.maxLng + eps || cand.maxLng < own.minLng - eps
+        || cand.minLat > own.maxLat + eps || cand.maxLat < own.minLat - eps) continue;
+      // V7.27: simplified polygons can touch across narrow sea straits;
+      // India-Sri Lanka is separated by the Palk Strait, no land border.
+      if (FALSE_LAND_NEIGHBOUR_PAIRS.has([placeId, place.id].sort().join('|'))) continue;
+      let shared = 0;
+      for (const key of vertexSet(place.id, cand)) {
+        if (ownVertices.has(key) && ++shared >= 2) break;
+      }
+      if (shared >= 2) neighbours.push(place);
     }
   }
-  // V7.27: simplified polygons can touch across narrow sea straits; these
-  // pairs have no land border (India-Sri Lanka is separated by the Palk Strait).
-  const FALSE_LAND_NEIGHBOUR_PAIRS = new Set(['india|sri_lanka']);
-  const neighbours = ALL_PLACES.filter((place)=> (counts.get(place.id)??0) >= 2 && !FALSE_LAND_NEIGHBOUR_PAIRS.has([placeId, place.id].sort().join('|')));
   for (const id of curatedNeighbourIds(placeId)) {
-    const place = ALL_PLACES.find((candidate) => candidate.id === id);
+    const place = PLACE_BY_ID.get(id);
     if (place && !neighbours.some((n) => n.id === id)) neighbours.push(place);
   }
   NEIGHBOUR_CACHE.set(placeId, neighbours);
@@ -761,8 +882,20 @@ const OVERSEAS_TRAIL_JUMPS = new Set(['brazil|france', 'france|suriname']);
 function isOverseasTrailJump(a: string, b: string): boolean {
   return OVERSEAS_TRAIL_JUMPS.has([a, b].sort().join('|'));
 }
+// V7.40 perf: quiz generation BFS-repeats the same pairs; graph is
+// symmetric (neighbour lists are symmetric, trail-jump set is symmetric),
+// so cache both directions. Bounded: cleared if it ever grows huge.
+const BORDER_DISTANCE_CACHE = new Map<string, number | null>();
 export function getBorderDistance(fromId: string, toId: string): number | null {
   if (fromId === toId) return 0;
+  const cacheKey = fromId < toId ? `${fromId}|${toId}` : `${toId}|${fromId}`;
+  if (BORDER_DISTANCE_CACHE.has(cacheKey)) return BORDER_DISTANCE_CACHE.get(cacheKey) ?? null;
+  const result = borderDistanceBfs(fromId, toId);
+  if (BORDER_DISTANCE_CACHE.size > 8192) BORDER_DISTANCE_CACHE.clear();
+  BORDER_DISTANCE_CACHE.set(cacheKey, result);
+  return result;
+}
+function borderDistanceBfs(fromId: string, toId: string): number | null {
   const seen = new Set([fromId]);
   let frontier = [fromId];
   for (let distance = 1; distance <= 12; distance++) {

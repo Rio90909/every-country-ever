@@ -1,6 +1,11 @@
 // Proper detail for every place (V7.33 Full 209): population count + year,
 // area km2, price level (expensiveness, USA = 1.00, World Bank PPP/market
-// exchange ratio), current leader/government/status as of 2026-12-19.
+// exchange ratio), leader/government/status snapshot checked 2026-12-19
+// (a dated snapshot, NOT live — leaders can change after that date).
+// areaKm2 is the REPORTED TOTAL / surface area (land + inland water, as
+// published; a few sources include territorial sea), not land-only area.
+// Land-only map-geometry area is getPlaceAreaKm2() in geoIndex.ts and is
+// labelled as such where shown (Compare / True Size).
 // Sources: World Bank WDI (updated 2026-12-16; population mostly 2025,
 // price level mostly 2025) + UN/estimate sources for places World Bank
 // does not cover; leaders from Wikipedia current heads list crawled
@@ -26,7 +31,7 @@ export const PLACE_DETAIL: Record<string, PlaceDetail> = {
   barbados: {"population": 282623, "populationYear": 2025, "areaKm2": 431.0, "priceLevel": 1.0949, "priceYear": 2025, "leader": "Mia Mottley", "leaderTitle": "Prime Minister", "government": "Parliamentary republic", "statusNote": "Recognized sovereign state (UN member)"},
   belize: {"population": 422924, "populationYear": 2025, "areaKm2": 22966.0, "priceLevel": 0.531, "priceYear": 2025, "leader": "Johnny Briceño", "leaderTitle": "Prime Minister", "government": "Parliamentary constitutional monarchy", "statusNote": "Recognized sovereign state (UN member)"},
   dominica: {"population": 65871, "populationYear": 2025, "areaKm2": 751.0, "priceLevel": 0.4902, "priceYear": 2025, "leader": "Roosevelt Skerrit", "leaderTitle": "Prime Minister", "government": "Parliamentary republic", "statusNote": "Recognized sovereign state (UN member)"},
-  dominican_republic: {"population": 11520487, "populationYear": 2025, "areaKm2": 146839.46, "priceLevel": 0.3851, "priceYear": 2025, "leader": "Luis Abinader", "leaderTitle": "President", "government": "Presidential republic", "statusNote": "Recognized sovereign state (UN member)"},
+  dominican_republic: {"population": 11520487, "populationYear": 2025, "areaKm2": 48671, "priceLevel": 0.3851, "priceYear": 2025, "leader": "Luis Abinader", "leaderTitle": "President", "government": "Presidential republic", "statusNote": "Recognized sovereign state (UN member)"},
   el_salvador: {"population": 6365503, "populationYear": 2025, "areaKm2": 21040.0, "priceLevel": 0.409, "priceYear": 2025, "leader": "Nayib Bukele", "leaderTitle": "President", "government": "Presidential republic", "statusNote": "Recognized sovereign state (UN member)"},
   grenada: {"population": 117303, "populationYear": 2025, "areaKm2": 344.0, "priceLevel": 0.5713, "priceYear": 2025, "leader": "Dickon Mitchell", "leaderTitle": "Prime Minister", "government": "Parliamentary constitutional monarchy", "statusNote": "Recognized sovereign state (UN member)"},
   haiti: {"population": 11906095, "populationYear": 2025, "areaKm2": 27750.0, "priceLevel": 0.8602, "priceYear": 2025, "leader": "Alix Didier Fils-Aimé", "leaderTitle": "Acting Prime Minister (presidency vacant)", "government": "Semi-presidential republic", "statusNote": "Recognized sovereign state (UN member)"},
@@ -224,8 +229,57 @@ export const PLACE_DETAIL: Record<string, PlaceDetail> = {
   antarctica: {"population": null, "populationYear": null, "areaKm2": 14200000, "priceLevel": null, "priceYear": null, "leader": null, "leaderTitle": null, "government": "No government — governed by the Antarctic Treaty System", "statusNote": "Special continent — no country or permanent population; territorial claims held in abeyance under the Antarctic Treaty"},
 };
 export const placeDetailFor = (id: string): PlaceDetail | null => PLACE_DETAIL[id] ?? null;
-/** Most expensive first; places without verified price level excluded. */
-export const mostExpensive = (limit = 20) => Object.entries(PLACE_DETAIL)
+
+/** Leaders/government are a snapshot checked on this date, never live. */
+export const LEADER_SNAPSHOT_CHECKED = '19 Dec 2026';
+
+/**
+ * THE single population selector for detail display. Every population
+ * number, year, source label and rank in the detail card comes from
+ * here, so one place never shows two different counts/years (the
+ * separate World Bank 2023 series in population.ts is only the
+ * comparable choropleth layer, labelled 2023 on the map legend).
+ */
+export interface SelectedPopulation {
+  value: number; year: number | null; sourceLabel: string;
+}
+export function selectedPopulation(id: string): SelectedPopulation | null {
+  const d = PLACE_DETAIL[id];
+  if (!d || d.population === null) return null;
+  return {
+    value: d.population,
+    year: d.populationYear,
+    sourceLabel: d.populationYear
+      ? `${d.populationYear} count · World Bank / UN estimate (latest count in EarthQuest)`
+      : 'World Bank / UN estimate (latest count in EarthQuest)',
+  };
+}
+/** Rank by the same selected counts (latest per place, mostly 2025). */
+export function populationRankFor(id: string): { rank: number; of: number } | null {
+  const own = selectedPopulation(id);
+  if (!own) return null;
+  const values = Object.keys(PLACE_DETAIL)
+    .map((key) => selectedPopulation(key)?.value)
+    .filter((v): v is number => v !== undefined);
+  return { rank: values.filter((v) => v > own.value).length + 1, of: values.length };
+}
+
+/** Price Levels ranking, highest first; no-data places excluded. */
+export const priceLevelRanking = (limit = 20) => Object.entries(PLACE_DETAIL)
   .filter(([, d]) => d.priceLevel !== null)
   .sort((a, b) => (b[1].priceLevel ?? 0) - (a[1].priceLevel ?? 0))
   .slice(0, limit).map(([id, detail]) => ({ id, detail }));
+/** Back-compat alias (older name for the Price Levels ranking). */
+export const mostExpensive = priceLevelRanking;
+/** Honest dataset summary for the Price Levels card. */
+export function priceLevelDatasetStats(totalPlaces: number) {
+  const years = Object.values(PLACE_DETAIL)
+    .map((d) => d.priceYear)
+    .filter((y): y is number => y !== null);
+  return {
+    withData: years.length,
+    withoutData: totalPlaces - years.length,
+    minYear: years.length ? Math.min(...years) : null,
+    maxYear: years.length ? Math.max(...years) : null,
+  };
+}

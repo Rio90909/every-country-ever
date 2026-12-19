@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { feature, mesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-10m.json';
-import { GEO_INDEX } from '../data/geoIndex';
+import { GEO_INDEX, getPlacePolygons } from '../data/geoIndex';
 import { getPopulationColor, POPULATION_MAP, POPULATION_SERIES_META } from '../data/population';
 import { estimateSeasonalTempC, temperatureColor } from '../data/temperature';
 import type { MapStyleMode } from '../types/layers';
@@ -362,15 +362,27 @@ function* buildBase(W: number, H: number): Generator<void, HTMLCanvasElement> {
       ctx.translate(dx, 0);
       ctx.fillStyle = item.base;
       if (!FLAG_SHEET || !rect || item.code === 'NP') ctx.fill(item.path, 'evenodd');
-      if (CUSTOM_FLAG_IDS.has(item.id)) { // V7.35 Flag Mode custom flag fill, never parent/neutral
+      // V7.40 flags only inside own land borders: clip to the country
+      // polygon and cover-fit the flag preserving its aspect ratio, centred
+      // on the land bbox. Never stretch across ocean/screen, never distort.
+      const cover = (flagAspect: number) => {
+        const boxAspect = item.width / Math.max(1, item.height);
+        let w = item.width, h = item.height;
+        if (boxAspect > flagAspect) h = item.width / flagAspect;
+        else w = item.height * flagAspect;
+        return { x: item.x + (item.width - w) / 2, y: item.y + (item.height - h) / 2, w, h };
+      };
+      if (CUSTOM_FLAG_IDS.has(item.id)) {
         ctx.clip(item.path, 'evenodd');
-        drawCustomFlagCanvas(ctx, item.id, item.x, item.y, item.width, item.height);
+        const r = cover(1.5);
+        drawCustomFlagCanvas(ctx, item.id, r.x, r.y, r.w, r.h);
       }
       if (FLAG_SHEET && rect) {
         ctx.clip(item.path, 'evenodd');
         const [sx, sy, sw, sh] = rect;
+        const r = cover(sw / Math.max(1, sh));
         try {
-          ctx.drawImage(FLAG_SHEET, sx, sy, sw, sh, item.x, item.y, item.width, item.height);
+          ctx.drawImage(FLAG_SHEET, sx, sy, sw, sh, r.x, r.y, r.w, r.h);
         } catch {
           ctx.fillRect(item.x, item.y, item.width, item.height);
         }
@@ -536,8 +548,28 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
 }
 
 
+/** Taiwan fill follows the active map style (it used to be bright green
+ *  in every style, covering its flag and breaking choropleths):
+ *  population = its data colour (neutral gray, no 2023 World Bank row),
+ *  temperature = its seasonal estimate colour, flags = no fill (flag
+ *  shows through, outline only), other styles = that style's land colour. */
+export function taiwanFillForMapStyle(mapStyle: string, seasonMonth?: number): string | null {
+  if (mapStyle === 'flags') return null;
+  if (mapStyle === 'population') return getPopulationColor(POPULATION_MAP.get('taiwan'));
+  if (mapStyle === 'temperature') {
+    const taiwan = ALL_PLACES.find((p) => p.id === 'taiwan');
+    return temperatureColor(taiwan ? estimateSeasonalTempC(taiwan.lat, seasonMonth ?? new Date().getMonth()) : null);
+  }
+  if (mapStyle === 'night' || mapStyle === 'neon') return '#1e293b';
+  if (mapStyle === 'paper') return '#e3c878';
+  if (mapStyle === 'clean') return '#b7d3a8';
+  if (mapStyle === 'video') return '#0f766e';
+  if (mapStyle === 'animated') return '#14532d';
+  return '#22c55e'; // classic / satellite: distinct green, separate from China
+}
+
 // V7.26 Clear Names: lakes blue, island land, Vatican small outline.
-function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:number,mapStyle:string,detail=true){ if(!detail){/* V7.25 detail off: still Antarctica ice + Taiwan outline below via flag */} 
+function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:number,mapStyle:string,detail=true,seasonMonth?:number){ if(!detail){/* V7.25 detail off: still Antarctica ice + Taiwan outline below via flag */} 
  const xy=(lng:number,lat:number):[number,number]=> [((lng+180)/360)*width,((90-lat)/180)*height];
  ctx.save();
  // Lakes after land fill: country polygons often fill lakes as land.
@@ -552,19 +584,49 @@ function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:n
  ctx.closePath(); ctx.fillStyle='rgba(250,204,21,.55)'; ctx.fill(); ctx.strokeStyle='#a16207'; ctx.lineWidth=Math.max(2,width/4096); ctx.stroke(); // V7.22 Vatican small accurate inside Rome, no orange blob
  // V7.30 Antarctica one aligned atlas outline: fill exact country polygon, no synthetic offset coast/double outline
  {const topo=worldAtlas as unknown as Topology<{countries:GeometryCollection<{name?:string}>}>; for(const f of feature(topo,topo.objects.countries).features){if(f.properties?.name!=='Antarctica'&&Number(f.id)!==10)continue; const polys=f.geometry?.type==='Polygon'?[f.geometry.coordinates]:f.geometry?.type==='MultiPolygon'?f.geometry.coordinates:[]; ctx.beginPath(); for(const poly of polys)drawPolygonCoords(ctx,poly as number[][][],width,height); ctx.fillStyle=mapStyle==='night'?'#cbd5e1':'#f8fafc';ctx.fill();ctx.strokeStyle='#7dd3fc';ctx.lineJoin='round';ctx.lineWidth=Math.max(2,width/4096);ctx.stroke();}}
- // V7.25 Taiwan distinct fill/outline separate from China
- ctx.beginPath();TAIWAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle='#22c55e';ctx.fill();ctx.strokeStyle='#052e16';ctx.lineWidth=Math.max(3,width/2048);ctx.stroke();
+ // Taiwan: outline always separate from China; fill follows map style.
+ ctx.beginPath();TAIWAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();const taiwanFill=taiwanFillForMapStyle(mapStyle,seasonMonth);if(taiwanFill){ctx.fillStyle=taiwanFill;ctx.fill();}ctx.strokeStyle='#052e16';ctx.lineWidth=Math.max(3,width/2048);ctx.stroke();
  // V7.26 Lake Geneva label is overlay candidate, not oversized texture text
  ctx.restore(); // V7.20 Vatican main outline stronger
 }
+/**
+ * V7.40 perf: adaptive texture width, hard cap 4096.
+ * Desktop used to build an 8192x4096 canvas (~134MB RGBA, ~179MB with
+ * mipmaps) for a globe that is at most ~2000px on screen; 4096 keeps the
+ * same visible sharpness at a quarter of the memory/upload cost, and is
+ * what phones already used. Clearly low-end devices (few cores / little
+ * RAM, when the browser reports them) drop to 2048; unknown signals never
+ * downgrade, so Safari/desktop keep 4096.
+ */
+export function chooseEarthTextureWidth(input: {
+  isSoftwareGl: boolean;
+  viewportWidth?: number;
+  hardwareConcurrency?: number;
+  deviceMemoryGb?: number;
+}): 2048 | 4096 {
+  if (input.isSoftwareGl) return 2048;
+  const cores = input.hardwareConcurrency;
+  const mem = input.deviceMemoryGb;
+  if ((mem !== undefined && mem <= 2) || (cores !== undefined && cores <= 2)) return 2048;
+  const smallScreen = input.viewportWidth !== undefined && input.viewportWidth < 640;
+  if (smallScreen && ((mem !== undefined && mem <= 4) || (cores !== undefined && cores <= 4))) return 2048;
+  return 4096;
+}
+
 /** Retain synchronous Three.js factories and the software resolution tier. */
 export function createEarthAlbedoTexture(
   maxAnisotropy: number,
   isSoftwareGl: boolean,
   options: EarthAlbedoOptions = { mapStyle: 'classic', borders: true },
 ): THREE.CanvasTexture {
-  const desktop = typeof window!=='undefined' && window.innerWidth>=1024;
-  const width = isSoftwareGl ? 2048 : desktop ? 8192 : 4096; // V7.19 result over MB: 8192 desktop, 4096 phone
+  const width = chooseEarthTextureWidth({
+    isSoftwareGl,
+    viewportWidth: typeof window !== 'undefined' ? window.innerWidth : undefined,
+    hardwareConcurrency: typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : undefined,
+    deviceMemoryGb: typeof navigator !== 'undefined'
+      ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+      : undefined,
+  });
   const height = width/2;
   const { mapStyle, borders } = options;
   if (mapStyle === 'flags') {
@@ -613,7 +675,7 @@ export function createEarthAlbedoTexture(
       const place = placeId ? ALL_PLACES.find((p) => p.id === placeId) : undefined;
       const popRecord = placeId ? POPULATION_MAP.get(placeId) : undefined;
       const fillHex = mapStyle === 'temperature'
-        ? temperatureColor(estimateSeasonalTempC(place?.lat ?? 0, options.seasonMonth ?? new Date().getMonth()))
+        ? temperatureColor(place ? estimateSeasonalTempC(place.lat, options.seasonMonth ?? new Date().getMonth()) : null)
         : placeId
           ? getPopulationColor(popRecord)
           : POPULATION_SERIES_META.missingColor;
@@ -629,6 +691,16 @@ export function createEarthAlbedoTexture(
       ctx.fillStyle = fillHex;
       ctx.fill('evenodd');
     }
+    // French Guiana is its own place: repaint its split polygons with its
+    // own data colour instead of France's (population: neutral gray, no
+    // separate 2023 World Bank row; temperature: its own latitude).
+    const guiana = ALL_PLACES.find((p) => p.id === 'french_guiana');
+    ctx.beginPath();
+    for (const rings of getPlacePolygons('french_guiana')) drawPolygonCoords(ctx, rings, width, height);
+    ctx.fillStyle = mapStyle === 'temperature'
+      ? temperatureColor(guiana ? estimateSeasonalTempC(guiana.lat, options.seasonMonth ?? new Date().getMonth()) : null)
+      : getPopulationColor(POPULATION_MAP.get('french_guiana'));
+    ctx.fill('evenodd');
   } else {
     const landGrad = ctx.createLinearGradient(0, 0, 0, height);
     landGrad.addColorStop(0.0, '#9fc3d9'); // V7.22 Arctic no white halo
@@ -694,7 +766,7 @@ export function createEarthAlbedoTexture(
   ctx.lineWidth = Math.max(0.9, width / 1700);
   ctx.stroke();
 
-  drawMapDetailOverlay(ctx,width,height,mapStyle,options.detailLakesIslands!==false); // V7.25 detail toggle detail above borders/coast, no white wash
+  drawMapDetailOverlay(ctx,width,height,mapStyle,options.detailLakesIslands!==false,options.seasonMonth); // V7.25 detail toggle detail above borders/coast, no white wash
   const albedoMap = new THREE.CanvasTexture(albedoCanvas);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
   albedoMap.anisotropy = maxAnisotropy; albedoMap.minFilter=THREE.LinearMipmapLinearFilter; albedoMap.magFilter=THREE.LinearFilter; albedoMap.generateMipmaps=true;

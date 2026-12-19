@@ -1,15 +1,16 @@
 import { PlaceFlag } from './PlaceFlag';
 import { Place } from '../types/earthquest';
-import { PLACE_DETAIL, mostExpensive } from '../data/placeDetail';
+import { PLACE_DETAIL, priceLevelDatasetStats, priceLevelRanking } from '../data/placeDetail';
 
-// Most Expensive (V7.33): price level = how expensive everyday prices are
-// compared with the USA (USA = 1.00), World Bank PPP / market exchange
-// ratio, mostly 2025. Places without verified data are listed honestly.
+// Price Levels (renamed from "Most Expensive" in V7.40): price level =
+// how expensive everyday prices are compared with the USA (USA = 1.00),
+// World Bank PPP / market exchange ratio. It is a price-level guide, not
+// a cost-of-living or tourist-price ranking, and years are mixed.
 export function MostExpensive({ allPlaces }: { allPlaces: Place[] }) {
   const byId = new Map(allPlaces.map((p) => [p.id, p]));
-  const top = mostExpensive(20);
-  const cheapest = mostExpensive(1000).slice(-10).reverse();
-  const withData = Object.values(PLACE_DETAIL).filter((d) => d.priceLevel !== null).length;
+  const top = priceLevelRanking(20);
+  const cheapest = priceLevelRanking(1000).slice(-10).reverse();
+  const stats = priceLevelDatasetStats(allPlaces.length);
   const row = (id: string, rank: number) => {
     const place = byId.get(id);
     const d = PLACE_DETAIL[id];
@@ -23,11 +24,14 @@ export function MostExpensive({ allPlaces }: { allPlaces: Place[] }) {
   };
   return (
     <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4">
-      <h3 className="font-display text-lg font-bold text-white">💰 Most Expensive Countries</h3>
+      <h3 className="font-display text-lg font-bold text-white">💰 Price Levels — Most &amp; Least Expensive</h3>
       <p className="mt-1 text-xs text-slate-300">
         Price level compared with the USA (USA = 1.00). Higher means everyday things cost more.
-        World Bank data, mostly 2025, for {withData} of {allPlaces.length} places — the rest have
-        no verified price data, so nothing is invented for them.
+        This is a World Bank price-level guide (PPP / market exchange ratio), not a cost-of-living
+        or holiday-price ranking. Data covers {stats.withData} of {allPlaces.length} places, from
+        mixed years ({stats.minYear}–{stats.maxYear}, most {stats.maxYear}), so the order is a guide,
+        not an exact league table. The other {stats.withoutData} places have no verified price data
+        and are left out of both lists — nothing is invented for them.
       </p>
       <ol className="mt-3 space-y-1.5">{top.map((e, i) => row(e.id, i + 1))}</ol>
       <h4 className="mt-4 text-sm font-bold text-white">Cheapest 10</h4>

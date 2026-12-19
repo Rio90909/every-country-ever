@@ -53,6 +53,6 @@ test('compare UI wired once with badge and honest labels', () => {
   assert.match(ui, /seasonal estimate \(not live weather\)/);
   assert.match(ui, /Culture card not yet/);
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.37 True Size Optional').length - 1, 1);
+  assert.equal(hud.split('V7.40 Big Fix').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.26/);
 });

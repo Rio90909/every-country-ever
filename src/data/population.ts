@@ -2,6 +2,10 @@ import { PopulationBin, PopulationRecord } from '../types/content';
 import { Place } from '../types/earthquest';
 import { ALL_PLACES } from '../utils/placeRegistry';
 
+// Comparable 2023 choropleth series ONLY (map colours + legend, labelled
+// 2023). Detail-card population numbers/years/ranks use the single
+// selectedPopulation() selector in placeDetail.ts instead, so a place
+// never shows two different counts in one card.
 export const POPULATION_SERIES_META = {
   seriesId: 'SP.POP.TOTL',
   title: 'Total Population',

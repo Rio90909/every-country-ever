@@ -62,7 +62,7 @@ export function renderProjectedLabelsCanvas(
 
     const isCity = label.kind === 'city'; const isContinent = label.id.startsWith('continent:'); // V7.26 continent dark centered printed
     ctx.font = isContinent
-      ? '900 17px ui-sans-serif, system-ui, -apple-system, sans-serif'
+      ? '800 14px ui-sans-serif, system-ui, -apple-system, sans-serif' // V7.38 continent subtle printed
       : label.selected
       ? '800 13px ui-sans-serif, system-ui, -apple-system, sans-serif'
       : isCity
@@ -71,20 +71,20 @@ export function renderProjectedLabelsCanvas(
 
     const textWidth = ctx.measureText(displayText).width;
     const chipW = label.customFlagId && label.kind === 'combined' ? CUSTOM_FLAG_CHIP_W + 5 : 0; // V7.35 custom flag chip left of name
-    const boxW = Math.ceil(textWidth + chipW + (isContinent ? 22 : 14));
-    const boxH = isContinent ? 26 : isCity ? 18 : 20;
+    const boxW = Math.ceil(textWidth + chipW + (isContinent ? 16 : 14));
+    const boxH = isContinent ? 22 : isCity ? 18 : 20;
     const rx = label.x - boxW / 2;
     const ry = label.y - boxH / 2;
 
     ctx.fillStyle = isContinent
-      ? 'rgba(248, 250, 252, 0.88)'
+      ? 'rgba(248, 250, 252, 0.62)'
       : label.selected
       ? 'rgba(15, 23, 42, 0.94)'
       : isCity
         ? 'rgba(8, 22, 34, 0.86)'
         : 'rgba(2, 6, 23, 0.94)';
     ctx.strokeStyle = isContinent
-      ? 'rgba(15, 23, 42, 0.85)'
+      ? 'rgba(15, 23, 42, 0.35)'
       : label.selected
       ? 'rgba(251, 191, 36, 0.92)'
       : isCity

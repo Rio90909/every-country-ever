@@ -66,7 +66,6 @@ interface GlobeCanvasProps {
   onSelectCity?: (city: CityRecord) => void;
   onCameraInterrupt?: () => void;
   onResetView?: () => void;
-  onCloseTrueSize?: () => void;
   onFlightError?: (message: string) => void;
   onWebglStatusChange?: (available: boolean) => void;
   autoRotateEnabled?: boolean;
@@ -179,8 +178,7 @@ function computePlaceLabelPriority(
     } else if (area === null) {
       base += 120; // marker-only small/hidden places
     }
-    base += Math.round(centrality * 80); // V7.37 centrality weak, stable set while rotating
-    if (['canada','usa','israel','dominican_republic','vatican_city','switzerland','liechtenstein','slovenia','uk','netherlands','montenegro','luxembourg','kuwait','bahrain','timor_leste'].includes(place.id)) base += 150;
+    base += Math.round(centrality * 40); // V7.38 weak centrality, no forced-country hacks
   }
   return base;
 }
@@ -205,7 +203,6 @@ export function GlobeCanvas({
   autoRotateEnabled = true,
   pauseCameraFlight = false,
   controllerRef,
-  onCloseTrueSize,
 }: GlobeCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const labelCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -783,6 +780,11 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
     let labelSettleTimer: number | null = null;
     let prevAcceptedLabelIds = new Set<string>();
     const lastLabelCamPos = new THREE.Vector3(NaN, NaN, NaN);
+    // V7.38 stable labels: accepted set is reprojected from lat/lng anchors
+    // every moving frame; expensive collision selection runs ~10x/s.
+    let cachedAcceptedLabels: import('../types/layers').ProjectedLabel[] = [];
+    let lastCollisionAt = 0;
+    const COLLISION_INTERVAL_MS = 100; // 10x/s, inside the 8-12x/s band
 
     const drawLabelsOverlay = () => {
       const labelCanvas = labelCanvasRef.current;
@@ -810,6 +812,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
         prevAcceptedLabelIds.clear();
+        cachedAcceptedLabels = [];
         return;
       }
 
@@ -820,6 +823,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
         prevAcceptedLabelIds.clear();
+        cachedAcceptedLabels = [];
         return;
       }
 
@@ -862,8 +866,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
           }
 
           const projected = projectWorldPointToCssPixels(worldPt, camera, w, h);
-          const forceCountry = place.id===selectedPlaceVal || (camDist<4.45 && ['canada','usa','mexico','taiwan'].includes(place.id)); // V7.24 Canada/Taiwan force max edge clamp
-          if (!projected.inViewport && !forceCountry) continue;
+          if (!projected.inViewport) continue; // V7.38 no forced off-screen country labels
           const isSelected = place.id === selectedPlaceVal;
           const offset = geoEntry?.smallIslandOffset;
           const areaKm2 = getPlaceAreaKm2(place.id);
@@ -880,8 +883,8 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
                 : 'flag';
 
           ctx.font = isSelected
-            ? '600 12px ui-sans-serif, system-ui, -apple-system, sans-serif'
-            : '500 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif';
+            ? '800 13px ui-sans-serif, system-ui, -apple-system, sans-serif'
+            : '700 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif'; // V7.38 measure with renderer font
 
           const customFlagId = allowFlag && CUSTOM_FLAG_IDS.has(place.id) ? place.id : undefined; // V7.35 canvas chip, never blank/parent
           const displayText =
@@ -912,16 +915,18 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
             y: labelY,
             anchorX: projected.x,
             anchorY: projected.y,
+            anchorLat,
+            anchorLng,
             boxWidth,
             boxHeight,
-            priority: forceCountry ? 3000 : computePlaceLabelPriority(
+            priority: computePlaceLabelPriority(
               place,
               isSelected,
               learnedSet.has(place.id),
               weakSet.has(place.id),
               camDist,
-              Math.max(0, 1 - Math.hypot(labelX - w / 2, labelY - h / 2) / Math.max(w, h))), // V7.24 Canada force max priority
-            selected: isSelected || (forceCountry && layersRef.current.highlightSelected!==false), // V7.26 highlight off no gold label
+              Math.max(0, 1 - Math.hypot(labelX - w / 2, labelY - h / 2) / Math.max(w, h))),
+            selected: isSelected,
             isIslandLeader: Boolean(selectedOffset),
             allowShift: camDist < 3.35, // V7.37 no far shifts at full/regional zoom
           });
@@ -943,12 +948,11 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
             continue;
           }
           const projected = projectWorldPointToCssPixels(worldPt, camera, w, h);
-          const forceCity = city.id===selectedCityVal || (camDist<3.35 && ['canada','usa'].includes(city.placeId)) || ['Toronto','Ottawa','Washington, D.C.','Vancouver','Montreal','Calgary','Winnipeg','Edmonton','Quebec City','Halifax'].includes(city.name); // V7.25 Canada max city labels retained // V7.23 force Toronto Ottawa Washington selected city always all styles/max
-          if (!projected.inViewport && !forceCity) continue;
+          if (!projected.inViewport) continue; // V7.38 no forced off-screen city labels
           const isSelected = city.id === selectedCityVal;
           ctx.font = isSelected
-            ? '600 12px ui-sans-serif, system-ui, -apple-system, sans-serif'
-            : '600 11px ui-sans-serif, system-ui, -apple-system, sans-serif';
+            ? '800 13px ui-sans-serif, system-ui, -apple-system, sans-serif'
+            : '700 12px ui-sans-serif, system-ui, -apple-system, sans-serif';
           const boxWidth = Math.ceil(ctx.measureText(`• ${city.name}`).width + 14);
 
           candidates.push({
@@ -959,10 +963,12 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
             y: projected.y - 12,
             anchorX: projected.x,
             anchorY: projected.y,
+            anchorLat: city.lat,
+            anchorLng: city.lng,
             boxWidth,
             boxHeight: 18,
-            priority: (isSelected?3000:forceCity?2100:760+city.importance+(city.importance>=90?420:0)) + Math.max(0,500-Math.hypot(projected.x-w/2,projected.y-h/2)), // V7.26 Canada max cities nearest centre first, more than Ottawa Toronto
-            selected: isSelected || (forceCity && layersRef.current.highlightSelected!==false),
+            priority: (isSelected?3000:760+city.importance+(city.importance>=90?220:0)) + Math.max(0,240-Math.hypot(projected.x-w/2,projected.y-h/2)),
+            selected: isSelected,
             cityImportance: city.importance,
             allowShift: true,
           });
@@ -970,8 +976,8 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
       }
 
       {if(layersRef.current.detailLakesIslands!==false){const focusLake=(focusTargetRef.current?.label??'').toLowerCase(); for(const lake of LAKE_POLYGONS){const major=['Lake Superior','Lake Michigan','Lake Huron','Lake Erie','Lake Ontario','Lake Geneva','Lake Victoria'].includes(lake.name); if(!major && lake.name.toLowerCase()!==focusLake)continue; if(camDist>4.6 && lake.name.toLowerCase()!==focusLake)continue; const lat=lake.labelLat??lake.ring.reduce((a,r)=>a+r[1],0)/lake.ring.length,lng=lake.labelLng??lake.ring.reduce((a,r)=>a+r[0],0)/lake.ring.length; // V7.29 lake label anchors on water Superior Huron
-const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVisible({worldPoint:wp,globeCenter:_origin,cameraPosition:camera.position,effectiveRadius:GLOBE_RADIUS,horizonMargin:0.05}))continue;const pr=projectWorldPointToCssPixels(wp,camera,w,h);if(pr.inViewport)candidates.push({id:'lake:'+lake.name,kind:'city',text:'💧 '+lake.name,x:pr.x,y:pr.y-14,anchorX:pr.x,anchorY:pr.y,boxWidth:122,boxHeight:22,priority:lake.name.toLowerCase()===focusLake?3200:1900+Math.max(0,(lat-40)*45),selected:lake.name.toLowerCase()===focusLake&&layersRef.current.highlightSelected!==false,allowShift:!['Lake Superior','Lake Michigan','Lake Huron','Lake Erie','Lake Ontario'].includes(lake.name),cityImportance:100});}}} // V7.31 lake label anchors declutter order Superior north Huron south all zooms, no shift inversion; V7.28 Great Lakes Geneva Victoria labels placed on lakes; Lakes Off hides lake labels too Geneva Victoria labels placed on lakes
-      if(layersRef.current.continentLabels!==false && camDist>3.35){const continents:[string,number,number][]=[['AFRICA',6,20],['EUROPE',49,18],['ASIA',43,88],['NORTH AMERICA',47,-101],['SOUTH AMERICA',-14,-59],['OCEANIA',-24,138],['ANTARCTICA',-80,90]];for(const [name,lat,lng] of continents){const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVisible({worldPoint:wp,globeCenter:_origin,cameraPosition:camera.position,effectiveRadius:GLOBE_RADIUS,horizonMargin:0.38}))continue;const pr=projectWorldPointToCssPixels(wp,camera,w,h);const centreDist=Math.hypot(pr.x-w/2,pr.y-h/2);if(pr.inViewport&&centreDist<globeScreenRadius*0.68)candidates.push({id:'continent:'+name,kind:'country-name',text:name,x:pr.x,y:pr.y,anchorX:pr.x,anchorY:pr.y,boxWidth:170,boxHeight:26,priority:1450,allowShift:false});}} // V7.28 printed continent labels centered; continent anchors centre land, hide limb and country zoom
+const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVisible({worldPoint:wp,globeCenter:_origin,cameraPosition:camera.position,effectiveRadius:GLOBE_RADIUS,horizonMargin:0.05}))continue;const pr=projectWorldPointToCssPixels(wp,camera,w,h);if(pr.inViewport)candidates.push({id:'lake:'+lake.name,kind:'city',text:'💧 '+lake.name,x:pr.x,y:pr.y-14,anchorX:pr.x,anchorY:pr.y,anchorLat:lat,anchorLng:lng,boxWidth:Math.ceil((ctx.font='700 12px ui-sans-serif, system-ui, sans-serif',ctx.measureText('💧 '+lake.name).width)+14),boxHeight:22,priority:lake.name.toLowerCase()===focusLake?3200:1900+Math.max(0,(lat-40)*45),selected:lake.name.toLowerCase()===focusLake&&layersRef.current.highlightSelected!==false,allowShift:!['Lake Superior','Lake Michigan','Lake Huron','Lake Erie','Lake Ontario'].includes(lake.name),cityImportance:100});}}} // V7.31 lake label anchors declutter order Superior north Huron south all zooms, no shift inversion; V7.28 Great Lakes Geneva Victoria labels placed on lakes; Lakes Off hides lake labels too Geneva Victoria labels placed on lakes
+      if(layersRef.current.continentLabels!==false && camDist>3.35){const continents:[string,number,number][]=[['AFRICA',6,20],['EUROPE',49,18],['ASIA',43,88],['NORTH AMERICA',47,-101],['SOUTH AMERICA',-14,-59],['OCEANIA',-24,138],['ANTARCTICA',-80,90]];for(const [name,lat,lng] of continents){const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVisible({worldPoint:wp,globeCenter:_origin,cameraPosition:camera.position,effectiveRadius:GLOBE_RADIUS,horizonMargin:0.38}))continue;const pr=projectWorldPointToCssPixels(wp,camera,w,h);const centreDist=Math.hypot(pr.x-w/2,pr.y-h/2);if(pr.inViewport&&centreDist<globeScreenRadius*0.68)candidates.push({id:'continent:'+name,kind:'country-name',text:name,x:pr.x,y:pr.y,anchorX:pr.x,anchorY:pr.y,anchorLat:lat,anchorLng:lng,boxWidth:Math.ceil((ctx.font='800 14px ui-sans-serif, system-ui, sans-serif',ctx.measureText(name).width)+16),boxHeight:22,priority:900,allowShift:false});}} // V7.28 printed continent labels centered; continent anchors centre land, hide limb and country zoom
       const accepted = resolveScreenLabels(
         candidates,
         budget,
@@ -982,23 +988,54 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
         budget.tier === 'close' ? 2 : budget.tier === 'regional' ? 4 : 8,
       );
       prevAcceptedLabelIds = new Set(accepted.map((l) => l.id));
+      cachedAcceptedLabels = accepted;
+      lastCollisionAt = performance.now();
       renderProjectedLabelsCanvas(ctx, w, h, dpr, accepted);
+    };
+
+    const reprojectCachedLabels = () => {
+      const labelCanvas = labelCanvasRef.current;
+      if (!labelCanvas || cachedAcceptedLabels.length === 0) return false;
+      const ctx = labelCanvas.getContext('2d');
+      if (!ctx) return false;
+      const w = container.clientWidth || width;
+      const h = container.clientHeight || height;
+      if (w <= 0 || h <= 0) return false;
+      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+      camera.updateMatrixWorld();
+      const camDist = camera.position.length();
+      const movedLabels = [];
+      for (const label of cachedAcceptedLabels) {
+        if (label.anchorLat === undefined || label.anchorLng === undefined) continue;
+        const worldPt = latLngToVector3(label.anchorLat, label.anchorLng, GLOBE_RADIUS + 0.015);
+        if (!isSurfacePointHorizonVisible({ worldPoint: worldPt, globeCenter: _origin, cameraPosition: camera.position, effectiveRadius: GLOBE_RADIUS, horizonMargin: camDist < 4.45 ? 0.03 : 0.1 })) continue;
+        const projected = projectWorldPointToCssPixels(worldPt, camera, w, h);
+        if (!projected.inViewport) continue;
+        const dx = label.x - label.anchorX;
+        const dy = label.y - label.anchorY;
+        movedLabels.push({ ...label, x: projected.x + dx, y: projected.y + dy, anchorX: projected.x, anchorY: projected.y });
+      }
+      lastLabelCamPos.copy(camera.position);
+      renderProjectedLabelsCanvas(ctx, w, h, dpr, movedLabels);
+      return true;
     };
 
     const scheduleLabelDraw = (force = false) => {
       const moved =
         !Number.isFinite(lastLabelCamPos.x) ||
         camera.position.distanceToSquared(lastLabelCamPos) > 1e-6;
-      if (force || (moved && layersRef.current.namesMoving)) { drawLabelsOverlay(); } // V7.25 Names Fixed Printed stable, no jitter; Moving optional
-      if (labelSettleTimer !== null) {
-        window.clearTimeout(labelSettleTimer);
+      if (!force && !moved) return; // V7.38 idle: no label work at all
+      const now = performance.now();
+      if (force || now - lastCollisionAt >= COLLISION_INTERVAL_MS) {
+        drawLabelsOverlay(); // full collision selection, at most ~10x/s while moving
+      } else {
+        reprojectCachedLabels(); // every moving frame: labels follow their land
       }
+      if (labelSettleTimer !== null) window.clearTimeout(labelSettleTimer);
       labelSettleTimer = window.setTimeout(() => {
         labelSettleTimer = null;
-        if (!disposed && camera.position.distanceToSquared(lastLabelCamPos) > 1e-6) {
-          drawLabelsOverlay(); // V7.37 fixed printed: redraw once after settle, only if camera moved
-        }
-      }, layersRef.current.namesMoving ? 90 : 450); // V7.37 fixed names settle, no flicker
+        if (!disposed) drawLabelsOverlay(); // final settle selection
+      }, 140);
     };
 
     syncMarkers();
@@ -1061,7 +1098,8 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
 
     function requestRender() {
       if (disposed) return;
-      if (!isSoftwareGl) return;
+      // V7.40 idle: GPU loop stops when settled; any render request wakes it.
+      if (!isSoftwareGl) { startGpuLoopIfNeeded(); return; }
       if (renderBusy) {
         renderDirty = true;
         return;
@@ -1209,6 +1247,8 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
     };
 
     controls.addEventListener('start', () => {
+      controlsInteracting = true; // V7.40 idle: never stop mid-drag/wheel
+      startGpuLoopIfNeeded();
       const wasFlying = activeFlight !== null;
       cancelFlight();
       if (wasFlying || highlightedIdRef.current) {
@@ -1221,21 +1261,33 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
       else scheduleLabelDraw(false);
     });
     controls.addEventListener('end', () => {
+      controlsInteracting = false;
+      startGpuLoopIfNeeded(); // damping settle frames, then idle-stop
       syncMarkersForZoomIfNeeded();
       scheduleLabelDraw(true);
     });
 
-    // GPU Continuous Loop (pauses cleanly when document.hidden is true)
+    // GPU loop (pauses when document.hidden; V7.40 idle-stop when settled:
+    // no flight, no auto-rotate/video motion, camera unchanged by damping,
+    // nobody touching — then rAF stops instead of rendering 60fps forever.
+    // Wake paths: requestRender(), controls start/end, pointerdown,
+    // visibilitychange, resize, auto-rotate toggle effect.)
     let gpuLoopActive = false;
+    let idleFrames = 0;
+    let controlsInteracting = false;
+    let activePointerCount = 0; // shared with pointer handlers below
+    let pinchGesture = false;
     function tick() {
       if (disposed || document.hidden) {
         gpuLoopActive = false;
         return;
       }
 
+      let motion = false;
       if (activeFlight && !pauseFlightRef.current) {
         controls.autoRotate = false;
         applyFlightStep();
+        motion = true;
       } else {
         const videoMotion = layersRef.current.mapStyle === 'video' || layersRef.current.mapStyle === 'animated';
         controls.autoRotateSpeed = layersRef.current.mapStyle==='video' ? 2.4 : videoMotion ? 1.4 : 2.2; // V7.28 Rotate On visible speed, Video faster
@@ -1244,12 +1296,20 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
           !prefersReducedMotion() &&
           !activeFlight &&
           (layersRef.current.mapStyle==='video' || (!selectedIdRef.current && !selectedCityIdRef.current && !highlightedIdRef.current)); // V7.19 Video moves even selected
+        motion = controls.autoRotate;
       }
 
-      controls.update();
+      const cameraChanged = controls.update();
       syncMarkersForZoomIfNeeded();
       renderer.render(scene, camera);
       scheduleLabelDraw(false);
+      if (motion || cameraChanged || controlsInteracting || activePointerCount > 0) {
+        idleFrames = 0;
+      } else if (++idleFrames >= 3) {
+        gpuLoopActive = false; // settled: stop; next wake restarts the loop
+        idleFrames = 0;
+        return;
+      }
       frameId = requestAnimationFrame(tick);
     }
 
@@ -1311,13 +1371,31 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
     const pointerNdc = new THREE.Vector2();
     let pointerDownX = 0;
     let pointerDownY = 0;
+    const activePointers = new Set<number>();
 
     const handlePointerDown = (e: PointerEvent) => {
-      pointerDownX = e.clientX;
-      pointerDownY = e.clientY;
+      activePointers.add(e.pointerId);
+      activePointerCount = activePointers.size;
+      if (activePointers.size >= 2) pinchGesture = true; // V7.40 pinch never selects
+      if (activePointers.size === 1) {
+        pointerDownX = e.clientX;
+        pointerDownY = e.clientY;
+      }
+      startGpuLoopIfNeeded();
+    };
+
+    const handlePointerCancel = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      activePointerCount = activePointers.size;
+      if (activePointers.size === 0) pinchGesture = false;
     };
 
     const handlePointerUp = (e: PointerEvent) => {
+      const wasPinch = pinchGesture || activePointers.size > 1;
+      activePointers.delete(e.pointerId);
+      activePointerCount = activePointers.size;
+      if (activePointers.size === 0) pinchGesture = false;
+      if (wasPinch) return; // lifting fingers after pinch-zoom is not a tap
       const dist = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
       if (dist > 10) return;
 
@@ -1442,6 +1520,7 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
 
     renderer.domElement.addEventListener('pointerdown', handlePointerDown);
     renderer.domElement.addEventListener('pointerup', handlePointerUp);
+    renderer.domElement.addEventListener('pointercancel', handlePointerCancel);
 
     const handleContextLost = (e: Event) => {
       e.preventDefault();
@@ -1471,7 +1550,7 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
       previousContainerHeight = h;
       renderer.setSize(w, h);
       renderer.render(scene, camera);
-      if (isSoftwareGl) requestRender();
+      requestRender(); // V7.40 wakes idle-stopped GPU loop after refit
       scheduleLabelDraw(true);
     });
     resizeObserver.observe(container);
@@ -1494,6 +1573,7 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       renderer.domElement.removeEventListener('pointerup', handlePointerUp);
+      renderer.domElement.removeEventListener('pointercancel', handlePointerCancel);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       controls.dispose();
       earthGeo.dispose();
@@ -1602,6 +1682,11 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
     }
   }, [focusTarget]);
 
+  // V7.40 idle: turning Rotate on must wake the stopped GPU loop.
+  useEffect(() => {
+    if (autoRotateEnabled) updateMarkersRef.current?.();
+  }, [autoRotateEnabled]);
+
   if (webglError) {
     return (
       <div
@@ -1640,7 +1725,6 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
       />
 
       {layers.mapStyle==='video' && <div data-testid="video-map-motion" aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] overflow-hidden"><div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-sky-300/25 to-transparent" style={{animation:'earthquest-video-sweep 2.8s linear infinite'}} /><style>{`@keyframes earthquest-video-sweep{from{transform:translateX(-120%)}to{transform:translateX(340%)}}`}</style></div>}
-      {layers.trueSize && <div data-testid="true-size-ghost-overlay" className="absolute right-2.5 top-16 z-10 w-40 rounded-2xl border border-sky-300/60 bg-slate-950/85 p-2 text-center shadow-xl"><div className="flex items-center justify-between gap-2"><p className="text-[11px] font-bold text-sky-100">True Size ghost overlay</p><button type="button" aria-label="Close True Size ghost overlay" onClick={() => onCloseTrueSize?.()} className="min-h-[36px] shrink-0 rounded-lg border border-sky-300/60 bg-sky-500/20 px-2 text-[11px] font-bold text-sky-100">Close ✕</button></div><svg viewBox="0 0 200 120" className="mx-auto h-24 w-full" role="img" aria-label="Greenland true size compared with India ghost outline"><path d={getPlaceShapePath('india') ?? ''} fill="rgba(56,189,248,.18)" stroke="#38bdf8" strokeWidth="2"/><path d={getPlaceShapePath('greenland') ?? ''} fill="rgba(250,204,21,.35)" stroke="#facc15" strokeWidth="2" transform="translate(55,28) scale(.45)"/></svg><p className="text-[10px] text-slate-200">Yellow Greenland ghost at true scale is smaller than blue India outline. Globe keeps true proportions; use Learn True Size Drag to move outlines.</p></div>} {/* V7.37 True Size optional: explicit toggle only, close button, never persisted on */}
       {selectedPlaceId && layers.highlightSelected!==false && layers.detailLakesIslands!==false && (()=>{ // V7.26 highlight off and Lakes toggle off remove inset
 const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null;
         const all=SMALL_ISLAND_LAND.filter(d=>d.placeId===place.id); const main=place.id==='seychelles'?all.filter(d=>d.name!=='Aldabra'):all; const far=place.id==='seychelles'?all.filter(d=>d.name==='Aldabra'):[];

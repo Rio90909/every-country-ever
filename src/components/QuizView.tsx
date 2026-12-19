@@ -4,7 +4,7 @@ import { ArrowRight, Check, Flame, RotateCcw, Trophy, Volume2, X } from 'lucide-
 import { getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
 import { ContinentFilter, Difficulty, Place, QuizMode } from '../types/earthquest';
 import { getFlagColors } from '../data/flagColors';
-import { CustomQuizOptions, QuizSessionState, customQuizPool } from '../utils/quizEngine';
+import { CustomQuizOptions, QuizSessionState, customQuizPool, reteachFactForQuestion } from '../utils/quizEngine';
 
 interface QuizViewProps {
   places: Place[];
@@ -185,14 +185,14 @@ export function QuizView({
           <div className="flex flex-wrap gap-1.5">
             {CUSTOM_CONTINENTS.map((c) => (
               <button key={c} type="button" aria-pressed={customContinent === c} onClick={() => setCustomContinent(c)}
-                className={`min-h-[40px] rounded-full border px-3 py-1.5 text-xs font-semibold ${customContinent === c ? 'border-violet-300 bg-violet-500 text-white' : 'border-slate-700 bg-[#0B1228] text-slate-300'}`}>{c}</button>
+                className={`min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold ${customContinent === c ? 'border-violet-300 bg-violet-500 text-white' : 'border-slate-700 bg-[#0B1228] text-slate-300'}`}>{c}</button>
             ))}
           </div>
           <p className="text-xs font-semibold text-slate-200 mt-3 mb-1.5">Topics (tap to choose more than one)</p>
           <div className="flex flex-wrap gap-1.5">
             {MODES.filter((m) => m.id !== 'mixed').map((m) => (
               <button key={m.id} type="button" aria-pressed={customTopics.includes(m.id)} onClick={() => toggleTopic(m.id)}
-                className={`min-h-[40px] rounded-full border px-3 py-1.5 text-xs font-semibold ${customTopics.includes(m.id) ? 'border-violet-300 bg-violet-500 text-white' : 'border-slate-700 bg-[#0B1228] text-slate-300'}`}>{m.label}</button>
+                className={`min-h-[44px] rounded-full border px-3 py-1.5 text-xs font-semibold ${customTopics.includes(m.id) ? 'border-violet-300 bg-violet-500 text-white' : 'border-slate-700 bg-[#0B1228] text-slate-300'}`}>{m.label}</button>
             ))}
           </div>
           <p className="text-xs font-semibold text-slate-200 mt-3 mb-1.5">Questions</p>
@@ -313,7 +313,7 @@ export function QuizView({
             type="button"
             onClick={onQuitQuiz}
             aria-label="Quit quiz"
-            className="min-h-[34px] rounded-lg border border-slate-800 bg-[#0B1228] px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white"
+            className="min-h-[44px] min-w-[44px] rounded-lg border border-slate-800 bg-[#0B1228] px-2.5 py-1 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white"
           >
             Quit
           </button>
@@ -434,6 +434,9 @@ export function QuizView({
                 {current.mode === 'spelling' ? ` · ${current.place.name.split('').join('-')}` : ''}
               </span>
             )}
+            <span className="mt-0.5 block font-medium text-slate-300">
+              Remember: {reteachFactForQuestion(current)}
+            </span>
           </div>
           <button
             type="button"

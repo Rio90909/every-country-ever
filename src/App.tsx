@@ -42,6 +42,7 @@ import {
   submitQuizAnswer,
 } from './utils/quizEngine';
 import { GlobeCanvas, GlobeFocusTarget } from './components/GlobeCanvas';
+import { loadVisitedIds, sanitizeVisitedIds, saveVisitedIds } from './utils/visitedPlaces';
 import { TopHud } from './components/TopHud';
 import { BottomNav } from './components/BottomNav';
 import { ExploreView } from './components/ExploreView';
@@ -90,8 +91,22 @@ export default function App() {
   const [importing, setImporting] = useState(false);
   const [webglAvailable, setWebglAvailable] = useState<boolean>(true);
   const [globeNotice, setGlobeNotice] = useState<string | null>(null);
-  const [visitedIds,setVisitedIds]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('earthquest-visited-ids')||'[]');}catch{return[];}}); // V7.20 visited count
-  const markVisited=(id?:string|null)=>{if(!id)return;setVisitedIds(prev=>{if(prev.includes(id))return prev;const next=[...prev,id];try{localStorage.setItem('earthquest-visited-ids',JSON.stringify(next));}catch{}return next;});};
+  const validPlaceIds = useMemo(() => new Set(ALL_PLACES.map((place) => place.id)), []);
+  const [visitedIds, setVisitedIds] = useState<string[]>(() => loadVisitedIds(validPlaceIds)); // V7.38 damaged visited record falls back safely
+  const markVisited = useCallback((id?: string | null) => {
+    if (!id || !validPlaceIds.has(id)) return;
+    setVisitedIds((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = sanitizeVisitedIds([...prev, id], validPlaceIds);
+      saveVisitedIds(next, validPlaceIds);
+      return next;
+    });
+  }, [validPlaceIds]);
+  const replaceVisitedIds = useCallback((ids: string[]) => {
+    const next = sanitizeVisitedIds(ids, validPlaceIds);
+    setVisitedIds(next);
+    saveVisitedIds(next, validPlaceIds);
+  }, [validPlaceIds]);
 
   // Persistent Quiz state lifted to App so settings/session survive tab switching
   const [quizMode, setQuizMode] = useState<QuizMode>('flag');
@@ -116,10 +131,10 @@ export default function App() {
   const { layers, updateLayers, resetLayers } = useGlobeLayers();
   const rotateOn=!!layers.movingEarth; const setRotateOn=(fn:any)=>updateLayers(prev=>({...prev,movingEarth:typeof fn==='function'?fn(!!prev.movingEarth):fn})); // V7.25 Moving Earth persisted default still
   const enterGlobeOnly = useCallback(() => {
-    updateLayers((prev) => ({ ...prev, borders: true, countryNames: true, flags: true }));
+    // V7.38 fullscreen respects Rio's own layer toggles; never force names/flags/borders on.
     setMobileSheetExpanded(false);
     try { void document.documentElement.requestFullscreen?.(); } catch { /* Globe-only layout still applies without browser fullscreen. */ }
-  }, [updateLayers]);
+  }, []);
 
   const panelScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -540,7 +555,8 @@ export default function App() {
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#050814] text-slate-100">
       {mobileSheetExpanded && <TopHud
-        learnedCount={new Set([...progress.learnedIds,...visitedIds]).size} // V7.20 visited/learned union
+        learnedCount={progress.learnedIds.length}
+        visitedCount={visitedIds.length} // V7.38 learned and visited are separate counts
         totalCount={ALL_PLACES.length}
         currentStreak={progress.currentStreak}
         highScore={progress.highScore}
@@ -580,7 +596,6 @@ export default function App() {
             autoRotateEnabled={rotateOn && activeTab === 'explore' && !selectedPlace && !selectedCity && !isJourneyActive}
             pauseCameraFlight={journeyState.status === 'paused'}
             controllerRef={cameraControllerRef}
-            onCloseTrueSize={() => updateLayers((prev) => ({ ...prev, trueSize: false }))}
           />
 
           {/* Non-blocking Floating SW Update Notice (never pushes Quiz options down) */}
@@ -593,28 +608,18 @@ export default function App() {
               <span className="flex items-center gap-1.5 font-semibold text-sky-200">
                 <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
-                  {offline.updateQueued
-                    ? offline.busy
-                      ? 'Queued · Finish your activity first'
-                      : 'Close all EarthQuest tabs to update'
-                    : 'EarthQuest update available'}
+                  {offline.busy
+                    ? 'Update ready · Finish your activity, then close and reopen EarthQuest'
+                    : 'Update ready · Close and reopen EarthQuest to switch safely'}
                 </span>
               </span>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  disabled={offline.updateQueued}
-                  onClick={offline.applyUpdateNow}
+                  onClick={offline.dismissUpdateNotice}
                   className="min-h-[32px] rounded-lg bg-sky-400 px-2.5 text-[11px] font-bold text-slate-950 hover:bg-sky-300"
                 >
-                  {offline.updateQueued ? 'Queued' : 'Update when ready'}
-                </button>
-                <button
-                  type="button"
-                  onClick={offline.dismissUpdateNotice}
-                  className="min-h-[32px] rounded-lg border border-slate-700 bg-slate-900 px-2 text-[11px] text-slate-200 hover:bg-slate-800"
-                >
-                  Later
+                  Got it
                 </button>
               </div>
             </div>
@@ -796,6 +801,8 @@ export default function App() {
                     replace={replace}
                     undo={undo}
                     setImporting={setImporting}
+                    visitedIds={visitedIds}
+                    onReplaceVisitedIds={replaceVisitedIds}
                   />
                 )}
               </>

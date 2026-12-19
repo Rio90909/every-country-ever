@@ -26,6 +26,6 @@ test('Daily tab renders Daily 10 first, all places only behind Show all', () => 
 test('PWA update never force-reloads on a timer', () => {
   assert.ok(!offline.includes('setTimeout(()=>location.reload()'), 'forced 800ms reload is back');
   assert.ok(!/setTimeout\([^)]*location\.reload/.test(offline), 'timer reload found');
-  assert.ok(offline.includes("addEventListener('controllerchange'"), 'reload must wait for controllerchange');
-  assert.ok(offline.includes("postMessage({ type: 'SKIP_WAITING' })"));
+  assert.ok(!offline.includes("postMessage({ type: 'SKIP_WAITING' })"), 'normal UI must not skip waiting');
+  assert.ok(!offline.includes('location.reload'), 'update must never reload a session');
 });

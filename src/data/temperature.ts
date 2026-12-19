@@ -15,7 +15,12 @@ export function estimateSeasonalTempC(lat: number, month: number): number {
   const polarPenalty = Math.max(0, Math.abs(lat) - 60) * 0.85;
   return Math.round(base + seasonalSwing - polarPenalty);
 }
-export function temperatureColor(tempC: number): string {
+/** Neutral gray for land with no temperature estimate — never a hot/cold colour. */
+export const TEMPERATURE_MISSING_COLOR = '#64748b';
+export function temperatureColor(tempC: number | null | undefined): string {
+  if (tempC === null || tempC === undefined || !Number.isFinite(tempC)) {
+    return TEMPERATURE_MISSING_COLOR;
+  }
   if (tempC >= 30) return '#dc2626';
   if (tempC >= 24) return '#f97316';
   if (tempC >= 17) return '#facc15';
@@ -32,4 +37,5 @@ export const TEMPERATURE_BINS = [
   { label: '0–8°C cold', color: '#38bdf8' },
   { label: '-12 to -1°C freezing', color: '#2563eb' },
   { label: 'Below -12°C polar cold', color: '#e0f2fe' },
+  { label: 'No estimate (neutral gray)', color: TEMPERATURE_MISSING_COLOR },
 ];

@@ -4,6 +4,56 @@ import { getFlagColors } from '../data/flagColors';
 import { getBorderDistance, getNeighbourPlaces, getPlaceAreaKm2, isBiggerQuizEligible, isNeighboursQuizEligible, isShapeQuizEligible } from '../data/geoIndex';
 import { ContinentFilter, Difficulty, Place, QuizMode, QuizQuestion } from '../types/earthquest';
 
+/** Border Trails routes are short learning hops: never 1 (too trivial),
+ *  never more than 3 borders (too long to hold in mind / reteach). */
+export const BORDER_TRAIL_MIN_BORDERS = 2;
+export const BORDER_TRAIL_MAX_BORDERS = 3;
+
+/** Stable identity of the exact fact/relation a question tests. Two
+ *  questions about the same correct place but a different anchor, route
+ *  or size pair are different missed facts and must not merge. */
+export function reviewKeyForQuestion(question: QuizQuestion): string {
+  if (question.reviewKey) return question.reviewKey;
+  const other = question.relationPlace ?? question.comparePlace;
+  if (question.mode === 'neighbours' && other) return `neighbours:${other.id}>${question.correctId}`;
+  if (question.mode === 'border' && other && question.comparePlace) {
+    return `border:${other.id}>${question.comparePlace.id} via ${question.correctId}`;
+  }
+  if (question.mode === 'bigger' && question.comparePlace) {
+    return `bigger:${question.correctId}>${question.comparePlace.id}`;
+  }
+  return `${question.mode}:${question.correctId}`;
+}
+
+/** Plain sentence reteaching the original missed fact/relation. */
+export function reteachFactForQuestion(question: QuizQuestion): string {
+  if (question.reteachFact) return question.reteachFact;
+  const place = question.place;
+  const other = question.relationPlace ?? question.comparePlace;
+  switch (question.mode) {
+    case 'capital': return `The capital of ${place.name} is ${place.capital}.`;
+    case 'country': return `${place.capital} is the capital of ${place.name}.`;
+    case 'flag': return `This flag belongs to ${place.name}.`;
+    case 'shape': return `That outline is ${place.name}.`;
+    case 'spelling': return `${place.name} is spelled ${place.name.split('').join('-')}.`;
+    case 'flagcolors': return `The flag of ${place.name} has ${(getFlagColors(place.id) ?? []).join(' + ')}.`;
+    case 'neighbours': return other ? `${place.name} shares a land border with ${other.name}.` : `${place.name} is the neighbour to remember.`;
+    case 'border':
+      return other && question.comparePlace
+        ? `From ${other.name}, go to ${place.name} next on a shortest land route to ${question.comparePlace.name}.`
+        : `${place.name} is the next step to remember.`;
+    case 'bigger':
+      return question.comparePlace
+        ? `${place.name} is bigger than ${question.comparePlace.name}.`
+        : `${place.name} is the bigger place.`;
+    default: return `Remember ${place.name} (${place.capital}).`;
+  }
+}
+
+function withReviewIdentity(question: QuizQuestion): QuizQuestion {
+  return { ...question, reviewKey: reviewKeyForQuestion(question), reteachFact: reteachFactForQuestion(question) };
+}
+
 export function filterPlaces(
   places: Place[],
   searchQuery: string,
@@ -110,7 +160,7 @@ export function createQuestionForPlace(
     prompt = `Which country has the capital ${target.capital}?`;
   }
 
-  return {
+  return withReviewIdentity({
     id: `${target.id}-${mode}-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
     place: target,
     mode,
@@ -118,7 +168,7 @@ export function createQuestionForPlace(
     options,
     correctId: target.id,
     isReview,
-  };
+  });
 }
 
 
@@ -151,7 +201,7 @@ function createBiggerQuestion(
   const compareArea = getPlaceAreaKm2(compare.id) ?? 0;
   const larger = (targetArea ?? 0) >= compareArea ? target : compare;
   const smaller = larger.id === target.id ? compare : target;
-  return {
+  return withReviewIdentity({
     id: `${larger.id}-bigger-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
     place: larger,
     mode: 'bigger',
@@ -160,7 +210,8 @@ function createBiggerQuestion(
     correctId: larger.id,
     isReview,
     comparePlace: smaller,
-  };
+    relationPlace: smaller,
+  });
 }
 
 function createNeighboursQuestion(target: Place, allPlaces: Place[], isReview: boolean, rng: () => number): QuizQuestion {
@@ -170,7 +221,7 @@ function createNeighboursQuestion(target: Place, allPlaces: Place[], isReview: b
   const distractors = shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && p.id !== correct.id && !neighbourIds.has(p.id) && p.continent === target.continent), rng).slice(0, 3);
   const fallback = shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && p.id !== correct.id && !neighbourIds.has(p.id) && !distractors.includes(p)), rng);
   while (distractors.length < 3 && fallback.length) distractors.push(fallback.pop()!);
-  return {
+  return withReviewIdentity({
     id: `${target.id}-neighbours-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
     place: correct,
     mode: 'neighbours',
@@ -179,40 +230,158 @@ function createNeighboursQuestion(target: Place, allPlaces: Place[], isReview: b
     correctId: correct.id,
     isReview,
     comparePlace: target,
-  };
+    relationPlace: target,
+  });
+}
+
+/** One shortest land route start -> ... -> destination, or null.
+ *  Each step must be a real 1-border step under getBorderDistance, so an
+ *  overseas-territory geometry touch (France/Brazil) is never a trail step. */
+export function shortestBorderRoute(startId: string, destinationId: string): string[] | null {
+  const total = getBorderDistance(startId, destinationId);
+  if (total === null) return null;
+  const route = [startId];
+  let currentId = startId;
+  for (let remaining = total; remaining > 0; remaining--) {
+    const next = getNeighbourPlaces(currentId)
+      .filter((n) => getBorderDistance(currentId, n.id) === 1 && getBorderDistance(n.id, destinationId) === remaining - 1)
+      .sort((a, b) => a.name.localeCompare(b.name))[0];
+    if (!next) return null;
+    route.push(next.id);
+    currentId = next.id;
+  }
+  return route;
+}
+
+function borderQuestion(
+  start: Place,
+  destination: Place,
+  correct: Place,
+  allPlaces: Place[],
+  isReview: boolean,
+  rng: () => number,
+): QuizQuestion | null {
+  const distance = getBorderDistance(start.id, destination.id);
+  if (distance === null || distance < BORDER_TRAIL_MIN_BORDERS || distance > BORDER_TRAIL_MAX_BORDERS) return null;
+  // Every valid shortest first step (real 1-border steps only) is excluded
+  // from distractors, so the question can never have two correct answers.
+  const validNext = getNeighbourPlaces(start.id).filter(
+    (n) => getBorderDistance(start.id, n.id) === 1 && getBorderDistance(n.id, destination.id) === distance - 1,
+  );
+  if (!validNext.some((n) => n.id === correct.id)) return null;
+  const validIds = new Set(validNext.map((n) => n.id));
+  const distractors = shuffleWithRng(
+    allPlaces.filter((p) => p.id !== start.id && p.id !== destination.id && !validIds.has(p.id)),
+    rng,
+  ).slice(0, 3);
+  if (distractors.length < 3) return null;
+  const routeIds = shortestBorderRoute(start.id, destination.id);
+  const nameOf = (id: string) => allPlaces.find((p) => p.id === id)?.name ?? id;
+  // Reteach the exact route through the chosen correct step, not just any route.
+  const tail = routeIds && routeIds[1] === correct.id ? routeIds : null;
+  const reteachFact = tail
+    ? `Shortest route: ${tail.map(nameOf).join(' \u2192 ')} (${distance} borders).`
+    : `From ${start.name}, go to ${correct.name} next on a shortest ${distance}-border land route to ${destination.name}.`;
+  return withReviewIdentity({
+    id: `${start.id}-border-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
+    place: correct,
+    mode: 'border',
+    prompt: `Border Trails: travel ${flagText(start)}${start.name} \u2192 ${flagText(destination)}${destination.name} (${distance} borders). Which country is a correct next step on a shortest land-border route?`,
+    options: shuffleWithRng([correct, ...distractors], rng),
+    correctId: correct.id,
+    isReview,
+    comparePlace: destination,
+    relationPlace: start,
+    reteachFact,
+  });
 }
 
 function createBorderQuestion(target: Place, allPlaces: Place[], isReview: boolean, rng: () => number): QuizQuestion {
-  // Border Trails: only valid routes 2-4 borders away, never start=destination,
-  // and every other shortest first step is excluded from distractors.
+  // Border Trails: only valid routes 2-3 borders away, never start=destination.
   const destinations = shuffleWithRng(allPlaces.filter((p) => {
     if (p.id === target.id) return false;
     const d = getBorderDistance(target.id, p.id);
-    return d !== null && d >= 2 && d <= 4;
+    return d !== null && d >= BORDER_TRAIL_MIN_BORDERS && d <= BORDER_TRAIL_MAX_BORDERS;
   }), rng);
   for (const destination of destinations) {
-    const destinationDistance = getBorderDistance(target.id, destination.id) ?? 0;
-    const neighbours = getNeighbourPlaces(target.id);
-    const validNext = neighbours.filter((p) => getBorderDistance(p.id, destination.id) === destinationDistance - 1);
+    const distance = getBorderDistance(target.id, destination.id) ?? 0;
+    const validNext = getNeighbourPlaces(target.id).filter(
+      (n) => getBorderDistance(target.id, n.id) === 1 && getBorderDistance(n.id, destination.id) === distance - 1,
+    );
     if (!validNext.length) continue;
-    const correct = shuffleWithRng(validNext, rng)[0];
-    const validIds = new Set(validNext.map((p) => p.id));
-    const wrong = shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && p.id !== destination.id && !validIds.has(p.id)), rng);
-    const distractors = wrong.slice(0, 3);
-    if (distractors.length < 3) continue;
-    return {
-      id: `${target.id}-border-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
-      place: correct,
-      mode: 'border',
-      prompt: `Border Trails: travel ${flagText(target)}${target.name} → ${flagText(destination)}${destination.name}. Which country is a correct next step on a shortest land-border route?`,
-      options: shuffleWithRng([correct, ...distractors], rng),
-      correctId: correct.id,
-      isReview,
-      comparePlace: destination,
-    };
+    const question = borderQuestion(target, destination, shuffleWithRng(validNext, rng)[0], allPlaces, isReview, rng);
+    if (question) return question;
   }
-  // No valid route for this start (e.g. island pair): fall back to Neighbours question.
+  // No route within the limit for this start in this pool: fall back to a
+  // Neighbours question (its own identity) rather than invent a long route.
   return createNeighboursQuestion(target, allPlaces, isReview, rng);
+}
+
+/**
+ * Review Queue identity: rebuild the SAME missed fact/relation, not a new
+ * question about the correct place. Neighbours keeps its anchor, Border
+ * Trails keeps start + destination + correct next step, Bigger keeps the
+ * exact pair; single-place modes keep that place and mode. Distractors are
+ * fresh so the answer still has to be recalled, not position-memorised.
+ */
+export function createReviewQuestion(
+  original: QuizQuestion,
+  allPlaces: Place[],
+  rng: () => number = Math.random,
+): QuizQuestion {
+  const reviewKey = reviewKeyForQuestion(original);
+  const reteachFact = reteachFactForQuestion(original);
+  const finish = (q: QuizQuestion): QuizQuestion => ({ ...q, isReview: true, reviewKey, reteachFact });
+
+  if (original.mode === 'neighbours') {
+    const anchor = original.relationPlace ?? original.comparePlace;
+    if (anchor) {
+      const neighbourIds = new Set(getNeighbourPlaces(anchor.id).map((n) => n.id));
+      if (neighbourIds.has(original.correctId)) {
+        const distractors = shuffleWithRng(
+          allPlaces.filter((p) => p.id !== anchor.id && p.id !== original.correctId && !neighbourIds.has(p.id)),
+          rng,
+        ).slice(0, 3);
+        if (distractors.length === 3) {
+          return finish({
+            id: `${anchor.id}-neighbours-rev-${Math.floor(rng() * 1e6)}`,
+            place: original.place,
+            mode: 'neighbours',
+            prompt: `Which country shares a land border with ${flagText(anchor)}${anchor.name}?`,
+            options: shuffleWithRng([original.place, ...distractors], rng),
+            correctId: original.correctId,
+            isReview: true,
+            comparePlace: anchor,
+            relationPlace: anchor,
+          });
+        }
+      }
+    }
+  }
+  if (original.mode === 'border') {
+    const start = original.relationPlace;
+    const destination = original.comparePlace;
+    if (start && destination) {
+      const question = borderQuestion(start, destination, original.place, allPlaces, true, rng);
+      if (question) return finish(question);
+    }
+  }
+  if (original.mode === 'bigger' && original.comparePlace) {
+    return finish({
+      id: `${original.place.id}-bigger-rev-${Math.floor(rng() * 1e6)}`,
+      place: original.place,
+      mode: 'bigger',
+      prompt: 'Which one is really bigger in true size?',
+      options: shuffleWithRng([original.place, original.comparePlace], rng),
+      correctId: original.correctId,
+      isReview: true,
+      comparePlace: original.comparePlace,
+      relationPlace: original.comparePlace,
+    });
+  }
+  // Single-place modes (and legacy questions without relation data):
+  // same place, same mode.
+  return finish(createQuestionForPlace(original.place, allPlaces, original.mode, true, rng));
 }
 
 function createFlagColorsQuestion(target: Place, allPlaces: Place[], isReview: boolean, rng: () => number): QuizQuestion {
@@ -227,7 +396,7 @@ function createFlagColorsQuestion(target: Place, allPlaces: Place[], isReview: b
     distractors.push(candidate);
     if (distractors.length >= 3) break;
   }
-  return {
+  return withReviewIdentity({
     id: `${target.id}-flagcolors-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
     place: target,
     mode: 'flagcolors',
@@ -235,14 +404,35 @@ function createFlagColorsQuestion(target: Place, allPlaces: Place[], isReview: b
     options: shuffleWithRng([target, ...distractors], rng),
     correctId: target.id,
     isReview,
-  };
+  });
+}
+
+const BORDER_TRAIL_ELIGIBLE = new Map<string, boolean>();
+/** A Border Trails start needs a real destination within the limit.
+ *  Leaf pairs (Dominican Republic <-> Haiti) have a neighbour but no
+ *  2-border destination, so they must never be chosen as a trail start. */
+export function hasBorderTrail(placeId: string): boolean {
+  const cached = BORDER_TRAIL_ELIGIBLE.get(placeId);
+  if (cached !== undefined) return cached;
+  const eligible = getNeighbourPlaces(placeId).some(
+    (next) =>
+      getBorderDistance(placeId, next.id) === 1 &&
+      getNeighbourPlaces(next.id).some(
+        (destination) =>
+          destination.id !== placeId &&
+          getBorderDistance(placeId, destination.id) === BORDER_TRAIL_MIN_BORDERS,
+      ),
+  );
+  BORDER_TRAIL_ELIGIBLE.set(placeId, eligible);
+  return eligible;
 }
 
 export function isQuizModeEligible(place: Place, mode: QuizMode): boolean {
   if (mode === 'flag') return isFlagQuizEligible(place.id);
   if (mode === 'shape') return isShapeQuizEligible(place.id);
   if (mode === 'bigger') return isBiggerQuizEligible(place.id);
-  if (mode === 'neighbours' || mode === 'border') return isNeighboursQuizEligible(place.id);
+  if (mode === 'neighbours') return isNeighboursQuizEligible(place.id);
+  if (mode === 'border') return hasBorderTrail(place.id);
   if (mode === 'flagcolors') return Boolean(getFlagColors(place.id));
   return place.capital !== 'None';
 }
@@ -355,19 +545,15 @@ export function submitQuizAnswer(
     if (!nextWrongIds.includes(current.place.id)) {
       nextWrongIds.push(current.place.id);
     }
-    const existingReviewsForPlace = nextDeck
+    // Dedupe by the exact missed relation, not just the correct place:
+    // missing two different relations about one place queues both reviews.
+    const missedKey = reviewKeyForQuestion(current);
+    const existingReviewsForRelation = nextDeck
       .slice(session.currentIndex + 1)
-      .filter((q) => q.place.id === current.place.id && q.isReview).length;
-    if (existingReviewsForPlace === 0 && nextDeck.length < 18) {
+      .filter((q) => q.isReview && reviewKeyForQuestion(q) === missedKey).length;
+    if (existingReviewsForRelation === 0 && nextDeck.length < 18) {
       const insertAt = Math.min(session.currentIndex + 3, nextDeck.length);
-      const reviewCard = createQuestionForPlace(
-        current.place,
-        allPlaces,
-        current.mode,
-        true,
-        rng,
-      );
-      nextDeck.splice(insertAt, 0, reviewCard);
+      nextDeck.splice(insertAt, 0, createReviewQuestion(current, allPlaces, rng));
     }
   }
 

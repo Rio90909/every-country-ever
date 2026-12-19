@@ -1,12 +1,11 @@
 import { PlaceFlag } from './PlaceFlag';
 import { Check, Compass, MapPin, X } from 'lucide-react';
-import { POPULATION_MAP } from '../data/population';
 import { CityRecord } from '../types/content';
 import { Place, RecognitionStatus } from '../types/earthquest';
 import { CameraViewMode } from '../utils/globeCameraController';
 import { PakistanReference } from './PakistanReference';
 import { cultureCardForPlace } from '../data/culture';
-import { placeDetailFor } from '../data/placeDetail';
+import { LEADER_SNAPSHOT_CHECKED, placeDetailFor, populationRankFor, selectedPopulation } from '../data/placeDetail';
 import { getNeighbourPlaces } from '../data/geoIndex';
 import { phrasePackForLanguage } from '../data/phrasebook';
 
@@ -46,26 +45,23 @@ export function PlaceDetailCard({
   onStartPakistanJourney,
 }: PlaceDetailCardProps) {
   const detail = placeDetailFor(place.id);
-  const popRecord = POPULATION_MAP.get(place.id);
-  const popDisplay =
-    detail && detail.population !== null
-      ? detail.population.toLocaleString()
-      : popRecord && popRecord.value !== null
-        ? popRecord.value.toLocaleString()
-      : place.id === 'antarctica'
-        ? place.population
-        : 'No verified data';
+  // Single population selector: number, year, source and rank all agree.
+  const selectedPop = selectedPopulation(place.id);
+  const popDisplay = selectedPop
+    ? selectedPop.value.toLocaleString()
+    : place.id === 'antarctica'
+      ? place.population
+      : 'No verified data';
 
   const culture = cultureCardForPlace(place.id);
   const neighbours = getNeighbourPlaces(place.id);
   const phrasePack = phrasePackForLanguage(place.language);
-  const populationRank = popRecord && popRecord.value !== null ? [...POPULATION_MAP.values()].filter((r) => r.value !== null && r.value > popRecord.value!).length + 1 : null;
-  const popSublabel =
-    detail && detail.population !== null
-      ? `${detail.populationYear} count · World Bank / UN estimate`
-      : place.id === 'antarctica'
-        ? 'No permanent population — research stations only (about 1,000 in winter, up to 5,000 in summer)'
-        : popRecord?.coverageNote ?? 'No verified count';
+  const populationRank = populationRankFor(place.id);
+  const popSublabel = selectedPop
+    ? selectedPop.sourceLabel
+    : place.id === 'antarctica'
+      ? 'No permanent population — research stations only (about 1,000 in winter, up to 5,000 in summer)'
+      : 'No verified count';
 
   return (
     <div
@@ -127,21 +123,21 @@ export function PlaceDetailCard({
 
       {detail && (
         <section aria-label="Proper details" className="mt-3.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-50">
-          <p className="font-semibold text-emerald-300 mb-1">Proper Details — Situation Right Now (checked 19 Dec 2026)</p>
+          <p className="font-semibold text-emerald-300 mb-1">Proper Details — snapshot checked {LEADER_SNAPSHOT_CHECKED} (not live)</p>
           <ul className="list-disc space-y-1 pl-4">
-            <li>👥 Population: <strong className="text-white">{detail.population !== null ? `${detail.population.toLocaleString()} people (${detail.populationYear})` : 'No permanent population — scientists at research stations only'}</strong></li>
-            <li>📐 Area: <strong className="text-white">{detail.areaKm2 !== null ? `${detail.areaKm2.toLocaleString()} km²` : 'No verified area'}</strong></li>
+            <li>👥 Population: <strong className="text-white">{selectedPop ? `${selectedPop.value.toLocaleString()} people (${selectedPop.year})` : 'No permanent population — scientists at research stations only'}</strong></li>
+            <li>📐 Total area: <strong className="text-white">{detail.areaKm2 !== null ? `${detail.areaKm2.toLocaleString()} km²` : 'No verified area'}</strong> (reported surface area, land + water — not land-only; Compare/True Size show land area from map shapes)</li>
             <li>💰 Expensive or cheap: <strong className="text-white">{detail.priceLevel !== null ? `price level ${detail.priceLevel.toFixed(2)} (USA = 1.00, ${detail.priceYear}) — ${detail.priceLevel > 1 ? 'more expensive than the USA' : detail.priceLevel < 0.5 ? 'much cheaper than the USA' : 'cheaper than the USA'}` : 'no verified price-level data for this place'}</strong></li>
-            <li>🏛️ Leader now: <strong className="text-white">{detail.leader ? `${detail.leader} (${detail.leaderTitle})` : 'No leader — no government'}</strong></li>
+            <li>🏛️ Leader (snapshot checked {LEADER_SNAPSHOT_CHECKED}, not live — leaders can change): <strong className="text-white">{detail.leader ? `${detail.leader} (${detail.leaderTitle})` : 'No leader — no government'}</strong></li>
             <li>⚖️ Government: <strong className="text-white">{detail.government}</strong></li>
             <li>🌍 Status: <strong className="text-white">{detail.statusNote}</strong></li>
             <li>🧭 Land neighbours: <strong className="text-white">{neighbours.length ? neighbours.map((n) => n.name).join(', ') : 'None — island or no land border'}</strong></li>
-            {phrasePack && <li>🗣️ Learn the language: <strong className="text-white">{phrasePack.name}</strong> — hello “{phrasePack.hello.text}” (say {phrasePack.hello.say}) in the Phrasebook</li>}
+            {phrasePack ? <li>🗣️ Learn the language: <strong className="text-white">{phrasePack.name}</strong> — hello “{phrasePack.hello.text}” (say {phrasePack.hello.say}) in the Phrasebook{place.language.includes(',') ? ` (one of the languages listed for ${place.name}: ${place.language})` : ''}</li> : <li>🗣️ Learn the language: <strong className="text-white">no Phrasebook pack yet for {place.language}</strong> — nothing wrong is shown instead</li>}
           </ul>
         </section>
       )}
 
-      <details className="mt-3.5 rounded-xl border border-slate-700 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200"><summary className="cursor-pointer font-bold text-white">Learn Everything About {place.name}</summary><div className="mt-3 space-y-3"><section><h4 className="font-bold text-sky-300">Leaders and Politicians</h4><p>{detail?.leader ? `${detail.leader} is the ${detail.leaderTitle} right now (checked 19 Dec 2026). Government: ${detail.government}.` : 'No leader and no government — research stations under the Antarctic Treaty.'}</p></section><section><h4 className="font-bold text-sky-300">Country History</h4><p>{place.funFact} Famous place: {culture?.landmark}. Full 1000-year history timeline is still being added place by place — nothing invented is shown.</p></section><section><h4 className="font-bold text-sky-300">People, Language and Culture</h4><p>Language: {place.language}. Capital: {place.capital}. Currency: {place.currency}.</p>{culture ? (<ul className="mt-1.5 list-disc space-y-1 pl-4"><li>🍽️ Famous food: <strong className="text-white">{culture.food}</strong> — {culture.foodNote}</li><li>🎉 Famous festival: <strong className="text-white">{culture.festival}</strong> — {culture.festivalNote}</li><li>🐾 Animal symbol: <strong className="text-white">{culture.animal}</strong></li><li>🏛️ Famous landmark: <strong className="text-white">{culture.landmark}</strong></li><li>👋 Greeting: <strong className="text-white">{culture.greeting}</strong> (say: {culture.greetingSay})</li></ul>) : (<p className="mt-1.5">Culture card loading…</p>)}</section><section><h4 className="font-bold text-sky-300">Small Facts and World Records</h4><p>{populationRank ? `Population rank: #${populationRank} in the verified 2023 World Bank list inside EarthQuest. ` : 'Population rank: no verified 2023 rank for this place yet. '}Hemisphere: {place.lat >= 0 ? 'Northern' : 'Southern'} and {place.lng >= 0 ? 'Eastern' : 'Western'}. </p><p>See Proper Details above for population, area, expensiveness, leader, government, status and neighbours. More records (rivers, mountains, sports, inventions) come in later verified packs.</p></section><section><h4 className="font-bold text-sky-300">Memory Hooks</h4><p>Flag <PlaceFlag place={place} /> · Name {place.name} · Capital {place.capital} · Continent {place.continent} · Language {place.language} · Currency {place.currency}. Position: {Math.abs(place.lat).toFixed(1)}° {place.lat >= 0 ? 'North' : 'South'}, {Math.abs(place.lng).toFixed(1)}° {place.lng >= 0 ? 'East' : 'West'}. Say the name, see the flag in the country center, tap Locate, then mark learned for your passport stamp.</p></section><section><h4 className="font-bold text-sky-300">Famous Places</h4><p>Capital: {place.capital}. Famous landmark: {culture?.landmark}. Famous food: {culture?.food}.</p></section></div></details>{place.whyHidden && (
+      <details className="mt-3.5 rounded-xl border border-slate-700 bg-slate-900/60 p-3 text-xs leading-relaxed text-slate-200"><summary className="cursor-pointer font-bold text-white">Learn Everything About {place.name}</summary><div className="mt-3 space-y-3"><section><h4 className="font-bold text-sky-300">Leaders and Politicians</h4><p>{detail?.leader ? `${detail.leader} was the ${detail.leaderTitle} in the snapshot checked ${LEADER_SNAPSHOT_CHECKED} (not live — leaders can change). Government: ${detail.government}.` : 'No leader and no government — research stations under the Antarctic Treaty.'}</p></section><section><h4 className="font-bold text-sky-300">Country History</h4><p>{place.funFact} Famous place: {culture?.landmark}. Full 1000-year history timeline is still being added place by place — nothing invented is shown.</p></section><section><h4 className="font-bold text-sky-300">People, Language and Culture</h4><p>Language: {place.language}. Capital: {place.capital}. Currency: {place.currency}.</p>{culture ? (<ul className="mt-1.5 list-disc space-y-1 pl-4"><li>🍽️ Famous food: <strong className="text-white">{culture.food}</strong> — {culture.foodNote}</li><li>🎉 Famous festival: <strong className="text-white">{culture.festival}</strong> — {culture.festivalNote}</li><li>🐾 Animal symbol: <strong className="text-white">{culture.animal}</strong></li><li>🏛️ Famous landmark: <strong className="text-white">{culture.landmark}</strong></li><li>👋 Greeting: <strong className="text-white">{culture.greeting}</strong> (say: {culture.greetingSay})</li></ul>) : (<p className="mt-1.5">Culture card loading…</p>)}</section><section><h4 className="font-bold text-sky-300">Small Facts and World Records</h4><p>{populationRank ? `Population rank: #${populationRank.rank} of ${populationRank.of} places with a count in EarthQuest (latest count per place, mostly 2025 — same count as above). ` : 'Population rank: no verified population count for this place yet. '}Hemisphere: {place.lat >= 0 ? 'Northern' : 'Southern'} and {place.lng >= 0 ? 'Eastern' : 'Western'}. </p><p>See Proper Details above for population, total area, price level, leader snapshot, government, status and neighbours. More records (rivers, mountains, sports, inventions) come in later verified packs.</p></section><section><h4 className="font-bold text-sky-300">Memory Hooks</h4><p>Flag <PlaceFlag place={place} /> · Name {place.name} · Capital {place.capital} · Continent {place.continent} · Language {place.language} · Currency {place.currency}. Position: {Math.abs(place.lat).toFixed(1)}° {place.lat >= 0 ? 'North' : 'South'}, {Math.abs(place.lng).toFixed(1)}° {place.lng >= 0 ? 'East' : 'West'}. Say the name, see the flag in the country center, tap Locate, then mark learned for your passport stamp.</p></section><section><h4 className="font-bold text-sky-300">Famous Places</h4><p>Capital: {place.capital}. Famous landmark: {culture?.landmark}. Famous food: {culture?.food}.</p></section></div></details>{place.whyHidden && (
         <div className="mt-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
           <p className="font-semibold text-amber-300 mb-1">Why it is {place.status.toLowerCase()}</p>
           <p>{place.whyHidden}</p>

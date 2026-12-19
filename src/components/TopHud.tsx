@@ -2,12 +2,13 @@ import { Flame, CheckCircle2 } from 'lucide-react';
 
 interface TopHudProps {
   learnedCount: number;
+  visitedCount: number;
   totalCount: number;
   currentStreak: number;
   highScore: number;
 }
 
-export function TopHud({ learnedCount, totalCount, currentStreak, highScore }: TopHudProps) {
+export function TopHud({ learnedCount, visitedCount, totalCount, currentStreak, highScore }: TopHudProps) {
   return (
     <header className="pointer-events-none fixed top-0 left-0 right-0 z-30 px-3 pt-2.5 sm:px-5 sm:pt-3.5">
       <div className="pointer-events-auto mx-auto flex max-w-7xl items-center justify-between gap-4 rounded-2xl border border-slate-700/45 bg-[#090E21]/92 px-3.5 py-2 shadow-lg shadow-black/40">
@@ -36,15 +37,19 @@ export function TopHud({ learnedCount, totalCount, currentStreak, highScore }: T
             />
           </svg>
           <span className="font-display text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">
-            EarthQuest <span className="ml-1 rounded-md bg-sky-400 px-1.5 py-0.5 align-middle text-[10px] font-bold text-slate-950">V7.37 True Size Optional</span>
+            EarthQuest <span className="ml-1 rounded-md bg-sky-400 px-1.5 py-0.5 align-middle text-[10px] font-bold text-slate-950">V7.40 Big Fix</span>
           </span>
         </div>
 
         <div className="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm text-slate-300 tabular-nums">
           <div className="flex items-center gap-1.5 whitespace-nowrap">
             <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <span className="text-slate-400">Learned</span>
             <span className="font-mono font-semibold text-white">{learnedCount}</span>
             <span className="text-slate-400">/ {totalCount}</span>
+            <span className="text-slate-700" aria-hidden="true">·</span>
+            <span className="text-slate-400">Visited</span>
+            <span data-testid="hud-visited" className="font-mono font-semibold text-sky-300">{visitedCount}</span>
           </div>
           <span className="text-slate-700" aria-hidden="true">·</span>
           <div className="flex items-center gap-1.5 whitespace-nowrap">

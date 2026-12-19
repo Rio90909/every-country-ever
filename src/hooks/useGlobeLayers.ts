@@ -21,7 +21,7 @@ export const DEFAULT_GLOBE_LAYERS: GlobeLayersState = {
   mapStyle: 'classic',
   borders: true,
   countryNames: true,
-  flags: true,
+  flags: false, // V7.40 flag badges default OFF; country names are a separate toggle
   cities: false,
   trueSize: false,
   highlightSelected: true,
@@ -62,9 +62,9 @@ export function sanitizeGlobeLayersState(raw: unknown): GlobeLayersState {
     mapStyle,
     borders: typeof obj.borders === 'boolean' ? obj.borders : true,
     countryNames: typeof obj.countryNames === 'boolean' ? obj.countryNames : true,
-    flags: typeof obj.flags === 'boolean' ? obj.flags : true,
+    flags: typeof obj.flags === 'boolean' ? obj.flags : false,
     cities: typeof obj.cities === 'boolean' ? obj.cities : false,
-    trueSize: typeof obj.trueSize === 'boolean' ? obj.trueSize : false,
+    trueSize: false, // V7.38 India-Greenland ghost overlay removed entirely; Learn True Size Compare remains
     highlightSelected: typeof obj.highlightSelected === 'boolean' ? obj.highlightSelected : true, // V7.25 persisted highlight choice
     detailLakesIslands: typeof obj.detailLakesIslands === 'boolean' ? obj.detailLakesIslands : true,
     movingEarth: typeof obj.movingEarth === 'boolean' ? obj.movingEarth : false, // V7.25 persisted Moving Earth choice
@@ -80,7 +80,7 @@ export function loadGlobeLayersFromStorage(): GlobeLayersState {
   const res = safeGetItem(LAYERS_STORAGE_KEY);
   if (!res.ok || !res.value) return { ...DEFAULT_GLOBE_LAYERS };
   try {
-    return { ...sanitizeGlobeLayersState(JSON.parse(res.value)), trueSize: false }; // V7.37 True Size optional: never restore ghost overlay on load
+    return sanitizeGlobeLayersState(JSON.parse(res.value));
   } catch {
     return { ...DEFAULT_GLOBE_LAYERS };
   }
@@ -88,7 +88,7 @@ export function loadGlobeLayersFromStorage(): GlobeLayersState {
 
 export function saveGlobeLayersToStorage(layers: GlobeLayersState): boolean {
   try {
-    return safeSetItem(LAYERS_STORAGE_KEY, JSON.stringify({ ...layers, trueSize: false })).ok; // V7.37 persists off; explicit toggle only per session
+    return safeSetItem(LAYERS_STORAGE_KEY, JSON.stringify({ ...layers, trueSize: false })).ok;
   } catch {
     return false;
   }

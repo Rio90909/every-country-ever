@@ -32,7 +32,6 @@ export interface OfflineStatusState {
   storageEstimate: StorageEstimateSnapshot;
   storageTemporary: boolean;
   updateAvailable: boolean;
-  updateQueued: boolean;
   busy: boolean;
   repair: () => Promise<void>;
   updateDismissed: boolean;
@@ -40,7 +39,6 @@ export interface OfflineStatusState {
   isStandalone: boolean;
   isIosBrowser: boolean;
   triggerInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
-  applyUpdateNow: () => void;
   dismissUpdateNotice: () => void;
   requestPersistence: () => Promise<'granted' | 'denied' | 'unsupported'>;
   refreshStatus: () => Promise<void>;
@@ -86,7 +84,6 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
   const [isStandalone, setIsStandalone] = useState<boolean>(() => detectStandaloneMode());
 
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
-  const [updateQueued, queue] = useState(false);
   const [repairFailed, failed] = useState(false);
   const epoch = useRef(0);
   const [checking, setChecking] = useState(true);
@@ -165,7 +162,6 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
         setSwState(nextState);
         if (nextState === 'ready' && !reg?.waiting) {
           setUpdateAvailable(false);
-          queue(false);
         }
         if (nextState === 'update-available') {
           setUpdateAvailable(true);
@@ -208,20 +204,9 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
     }
   }, []);
 
-  const applyUpdateNow = useCallback(() => {
-    // Consent never overrides another window. The browser owns the queue.
-    // Never force a reload on a timer: that can interrupt a quiz or journey.
-    // Reload only when the new service worker actually takes control; if
-    // another EarthQuest tab blocks activation, the queued message tells
-    // the user to close all EarthQuest tabs and reopen.
-    queue(true);
-    setUpdateDismissed(false);
-    const waiting = registrationRef.current?.waiting;
-    if (!waiting) return;
-    const reloadOnControl = () => location.reload();
-    navigator.serviceWorker?.addEventListener('controllerchange', reloadOnControl, { once: true });
-    waiting.postMessage({ type: 'SKIP_WAITING' });
-  }, []);
+  // V7.38: no SKIP_WAITING from the normal UI. The waiting worker activates
+  // only after all EarthQuest windows close, so quiz/journey sessions are
+  // never destroyed by an update reload.
 
   const dismissUpdateNotice = useCallback(() => {
     setUpdateDismissed(true);
@@ -248,7 +233,6 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
   return {
     isOnline,
     busy,
-    updateQueued,
     repair: () => check(true),
     readinessLabel,
     swState,
@@ -261,7 +245,6 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
     isStandalone,
     isIosBrowser: detectIosBrowser(),
     triggerInstall,
-    applyUpdateNow,
     dismissUpdateNotice,
     requestPersistence,
     refreshStatus,

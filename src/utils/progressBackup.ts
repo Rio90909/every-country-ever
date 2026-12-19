@@ -7,6 +7,7 @@ import {
   isValidIsoDateString,
 } from './progressValidation';
 import { COUNTRIES } from '../data/countries';
+import { sanitizeVisitedIds } from './visitedPlaces';
 import { HIDDEN_PLACES, SPECIAL_PLACES } from '../data/hiddenPlaces';
 const catalogue = [...COUNTRIES, ...HIDDEN_PLACES, ...SPECIAL_PLACES];
 import {
@@ -27,6 +28,7 @@ export interface EarthQuestBackupPayload {
   appVersion: string;
   exportedAt: string;
   progress: UserProgress;
+  visitedIds: string[]; // V7.38 visited places travel with the backup
 }
 
 export interface BackupValidationSuccess {
@@ -34,6 +36,7 @@ export interface BackupValidationSuccess {
   payload: EarthQuestBackupPayload;
   summary: {
     learnedCount: number;
+    visitedCount: number;
     weakCount: number;
     totalPlaces: number;
     exportedAt: string;
@@ -69,6 +72,7 @@ export function formatBackupDate(isoString: string): string {
 export function buildExportBackupObject(
   progress: UserProgress,
   now: Date = new Date(),
+  visitedIds: string[] = [],
 ): EarthQuestBackupPayload {
   const totalAnswered = Math.max(0, Math.trunc(progress.totalAnswered));
   const totalCorrect = Math.min(Math.max(0, Math.trunc(progress.totalCorrect)), totalAnswered);
@@ -97,6 +101,7 @@ export function buildExportBackupObject(
       dailyIds,
       dailyCompletedIds,
     },
+    visitedIds: sanitizeVisitedIds(visitedIds, catalogue.map((place) => place.id)),
   };
 }
 
@@ -104,8 +109,12 @@ export function buildExportFilename(now: Date = new Date()): string {
   return `earthquest-progress-${getTodayKey(now)}.json`;
 }
 
-export function serializeBackupJson(progress: UserProgress, now: Date = new Date()): string {
-  return JSON.stringify(buildExportBackupObject(progress, now), null, 2);
+export function serializeBackupJson(
+  progress: UserProgress,
+  now: Date = new Date(),
+  visitedIds: string[] = [],
+): string {
+  return JSON.stringify(buildExportBackupObject(progress, now, visitedIds), null, 2);
 }
 
 /**
@@ -218,6 +227,8 @@ export function parseAndValidateBackup(
   const checked = validateProgress(prog, allPlaces);
   if (!checked.ok) return checked;
   const cleanProgress = checked.progress;
+  // Older backups have no visitedIds; damaged ones sanitize to known IDs only.
+  const visitedIds = sanitizeVisitedIds(parsed.visitedIds, allPlaces.map((place) => place.id));
   return {
     ok: true,
     payload: {
@@ -226,9 +237,11 @@ export function parseAndValidateBackup(
       appVersion: parsed.appVersion,
       exportedAt: parsed.exportedAt,
       progress: cleanProgress,
+      visitedIds,
     },
     summary: {
       learnedCount: cleanProgress.learnedIds.length,
+      visitedCount: visitedIds.length,
       weakCount: cleanProgress.weakIds.length,
       totalPlaces: allPlaces.length,
       exportedAt: parsed.exportedAt,

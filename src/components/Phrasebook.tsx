@@ -69,8 +69,10 @@ export function Phrasebook({ allPlaces }: PhrasebookProps) {
       <h3 className="font-display text-lg font-bold text-white">🗣️ Phrasebook</h3>
       <p className="mt-1 text-xs text-slate-300">
         Say hello, thank you and goodbye, and count 1 to 10, in the language of a place.
-        Tap 🔊 to hear each word. {PHRASE_PACKS.length} language packs, covering {covered} of{' '}
-        {allPlaces.length} places — every place has a language to learn.
+        Tap 🔊 to hear each word. {PHRASE_PACKS.length} language packs, covering at least one
+        listed language for {covered} of {allPlaces.length} places. A pack teaches one language
+        only — places where people speak more languages are labelled with the pack language shown,
+        and a language with no pack yet is said plainly, never replaced by a wrong one.
       </p>
 
       <label className="mt-3 block text-[11px] font-bold uppercase tracking-wide text-emerald-300">
@@ -98,7 +100,14 @@ export function Phrasebook({ allPlaces }: PhrasebookProps) {
       {place && placePack && !packId && (
         <p className="mt-2 text-xs text-slate-300">
           <PlaceFlag place={place} /> <b className="text-white">{place.name}</b> — language in EarthQuest:{' '}
-          {place.language}. Showing the <b className="text-white">{placePack.name}</b> pack.
+          {place.language}. Showing the <b className="text-white">{placePack.name}</b> pack
+          {place.language.includes(',') ? ' (one of its listed languages — the other listed languages may not have a pack yet)' : ''}.
+        </p>
+      )}
+      {place && packId && pack && pack.id !== placePack?.id && (
+        <p className="mt-2 rounded-xl border border-amber-400/40 bg-amber-400/10 p-2.5 text-xs text-amber-100">
+          You picked the <b>{pack.name}</b> pack by hand. That is not the listed language of{' '}
+          {place.name} ({place.language}){placePack ? <> — its own pack is <b>{placePack.name}</b></> : ' — that language has no pack yet'}.
         </p>
       )}
 

@@ -218,7 +218,7 @@ export const COUNTRIES: Place[] = [
     continent: 'North America',
     language: 'Spanish',
     currency: 'Dominican Peso (DOP)',
-    population: '~11.3M',
+    population: '~11.5M',
     lat: 18.5,
     lng: -69.9,
     status: 'Recognized',

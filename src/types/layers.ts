@@ -70,6 +70,10 @@ export interface ProjectedLabel {
   priority: number;
   selected?: boolean;
   isIslandLeader?: boolean;
+  anchorLat?: number; // V7.38 reproject accepted labels every moving frame
+  anchorLng?: number;
+  boxWidth?: number;
+  boxHeight?: number;
 }
 
 export interface Rect2D {

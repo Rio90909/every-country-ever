@@ -27,6 +27,8 @@ export interface ScreenLabelCandidate {
   priority: number;
   selected?: boolean;
   isIslandLeader?: boolean;
+  anchorLat?: number;
+  anchorLng?: number;
   allowShift?: boolean;
   cityImportance?: number;
 }
@@ -54,29 +56,29 @@ export function getZoomLabelBudget(
     if (tier === 'full') {
       return {
         tier,
-        maxCountryNames: 12, // V7.37 phone full-globe calm, big countries first
-        maxFlags: 12,
+        maxCountryNames: 10, // V7.38 phone full-globe calmer
+        maxFlags: 10,
         maxCities: 0, // Selected city handled explicitly with priority
-        maxTotalCombined: 14,
+        maxTotalCombined: 12,
         minCityImportance: 95,
       };
     }
     if (tier === 'regional') {
       return {
         tier,
-        maxCountryNames: 30, // V7.37 phone regional stable, less clutter
-        maxFlags: 30,
+        maxCountryNames: 24, // V7.38 phone regional calmer
+        maxFlags: 24,
         maxCities: 5,
-        maxTotalCombined: 34,
+        maxTotalCombined: 28,
         minCityImportance: 88,
       };
     }
     return {
       tier,
-      maxCountryNames: 58,
-      maxFlags: 58,
-      maxCities: 32, // V7.25 Canada max city labels
-      maxTotalCombined: 96,
+      maxCountryNames: 44,
+      maxFlags: 44,
+      maxCities: 20,
+      maxTotalCombined: 64,
       minCityImportance: 60, // V7.22 max city labels
     };
   }
@@ -172,14 +174,18 @@ export function resolveScreenLabels(
       : [[0,0]];
     let placed: {x:number;y:number;rect:Rect2D}|null=null;
     for (const [dx,dy] of shifts) {
-      const x=Math.min(Math.max(item.x+dx,item.boxWidth/2+36),Math.max(item.boxWidth/2+36,viewportWidth-item.boxWidth/2-36));
-      const y=Math.min(Math.max(item.y+dy,item.boxHeight/2+36),Math.max(item.boxHeight/2+36,viewportHeight-item.boxHeight/2-36));
+      // V7.38 bounded edge clamp: nudge at most 24px into view, never drag
+      // an off-screen country label far across the ocean to the edge.
+      const rawX=item.x+dx, rawY=item.y+dy;
+      const x=Math.min(Math.max(rawX,item.boxWidth/2+6),Math.max(item.boxWidth/2+6,viewportWidth-item.boxWidth/2-6));
+      const y=Math.min(Math.max(rawY,item.boxHeight/2+6),Math.max(item.boxHeight/2+6,viewportHeight-item.boxHeight/2-6));
+      if (!item.selected && (Math.abs(x-rawX)>24 || Math.abs(y-rawY)>24)) continue;
       const rect:Rect2D={x:x-item.boxWidth/2,y:y-item.boxHeight/2,width:item.boxWidth,height:item.boxHeight};
       if (reservedRects.some((r) => rectsIntersect(rect, r, 2))) continue;
       if (occupied.some((r) => rectsIntersect(rect, r, collisionPadding))) continue;
       placed={x,y,rect}; break;
     }
-    if (!placed && item.selected){const x=Math.min(Math.max(item.x,item.boxWidth/2+36),Math.max(item.boxWidth/2+36,viewportWidth-item.boxWidth/2-36));const y=Math.min(Math.max(item.y,item.boxHeight/2+36),Math.max(item.boxHeight/2+36,viewportHeight-item.boxHeight/2-36));placed={x,y,rect:{x:x-item.boxWidth/2,y:y-item.boxHeight/2,width:item.boxWidth,height:item.boxHeight}};} // V7.22 selected city/country always, edge reserved
+    if (!placed && item.selected){const x=Math.min(Math.max(item.x,item.boxWidth/2+6),Math.max(item.boxWidth/2+6,viewportWidth-item.boxWidth/2-6));const y=Math.min(Math.max(item.y,item.boxHeight/2+6),Math.max(item.boxHeight/2+6,viewportHeight-item.boxHeight/2-6));placed={x,y,rect:{x:x-item.boxWidth/2,y:y-item.boxHeight/2,width:item.boxWidth,height:item.boxHeight}};} // V7.38 selected always, bounded edge clamp
     if (!placed) continue;
     const rect=placed.rect;
 
@@ -205,6 +211,10 @@ export function resolveScreenLabels(
       priority: item.effectivePriority,
       selected: item.selected,
       isIslandLeader: item.isIslandLeader || Math.hypot(placed.x-item.anchorX,placed.y-item.anchorY)>26,
+      anchorLat: item.anchorLat,
+      anchorLng: item.anchorLng,
+      boxWidth: item.boxWidth,
+      boxHeight: item.boxHeight,
     });
   }
 

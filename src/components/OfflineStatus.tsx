@@ -147,20 +147,19 @@ export function OfflineStatus({ offline }: OfflineStatusProps) {
           <div className="flex items-center gap-1.5 font-semibold text-sky-200">
             <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
-              {offline.updateQueued ? 'Update queued' : 'EarthQuest update available'}.{' '}
-              {offline.busy ? 'Finish your activity first. ' : ''}Close all EarthQuest windows and reopen
-              to switch safely.
+              EarthQuest update ready.{' '}
+              {offline.busy ? 'Finish your activity first. ' : ''}Then close all EarthQuest windows and reopen
+              to switch safely. Nothing will reload during a quiz or journey.
             </span>
           </div>
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={offline.updateQueued}
-              onClick={offline.applyUpdateNow}
-              data-testid="sw-update-apply"
+              onClick={offline.dismissUpdateNotice}
+              data-testid="sw-update-acknowledge"
               className="flex-1 min-h-[38px] rounded-lg bg-sky-400 px-3 text-xs font-bold text-slate-950 hover:bg-sky-300"
             >
-              {offline.updateQueued ? 'Queued' : 'Update when ready'}
+              Got it — update on reopen
             </button>
             {!offline.updateDismissed && (
               <button
