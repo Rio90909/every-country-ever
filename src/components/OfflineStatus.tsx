@@ -148,18 +148,19 @@ export function OfflineStatus({ offline }: OfflineStatusProps) {
             <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>
               EarthQuest update ready.{' '}
-              {offline.busy ? 'Finish your activity first. ' : ''}Then close all EarthQuest windows and reopen
-              to switch safely. Nothing will reload during a quiz or journey.
+              {offline.busy
+                ? 'Tap Got it and it will switch after your activity. Nothing will reload during a quiz or journey.'
+                : 'Tap Update now to switch to the new version.'}
             </span>
           </div>
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={offline.dismissUpdateNotice}
+              onClick={() => void offline.applyUpdate()}
               data-testid="sw-update-acknowledge"
               className="flex-1 min-h-[38px] rounded-lg bg-sky-400 px-3 text-xs font-bold text-slate-950 hover:bg-sky-300"
             >
-              Got it — update on reopen
+              {offline.busy ? 'Got it — update after activity' : 'Update now'}
             </button>
             {!offline.updateDismissed && (
               <button

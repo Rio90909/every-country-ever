@@ -5,7 +5,7 @@ test('Bahamas inset real outlines labels spread badge',()=>{
  assert.match(g,/Bahamas inset real outlines stronger ellipses smaller transparent labels spread/);
  assert.match(g,/BAHAMAS_ISLAND_OUTLINES\[d\.name\]/);assert.match(g,/insetH=place\.id==='bahamas'\?252/);assert.match(g,/place\.id==='bahamas'\?27:19/);
  for(const d of SMALL_ISLAND_LAND.filter(x=>x.placeId==='bahamas'))assert.ok(BAHAMAS_ISLAND_OUTLINES[d.name]?.length>=8,d.name);
- assert.equal(read('src/components/TopHud.tsx').split('V7.41 Mode Fixes').length-1,1);
+ assert.equal(read('src/components/TopHud.tsx').split('V7.42 Update+Rotate').length-1,1);
 });
 test('Great Lakes labels Superior north Huron south no inversion',()=>{
  const lakes=Object.fromEntries(LAKE_POLYGONS.map(l=>[l.name,l]));

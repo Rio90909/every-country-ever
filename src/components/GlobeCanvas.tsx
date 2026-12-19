@@ -16,6 +16,7 @@ import { Place } from '../types/earthquest';
 import { GlobeLayersState } from '../types/layers';
 import { createEarthAlbedoTexture, createEarthRoughnessTexture } from '../utils/earthTextures';
 import { latLngToVector3 } from '../utils/geoMath';
+import { shouldAutoRotate, softwareFrameShouldContinue } from '../utils/rotateLoop';
 import {
   CameraFlightSnapshot,
   CameraFlyRequest,
@@ -357,7 +358,7 @@ export function GlobeCanvas({
     controls.zoomSpeed = 0.85;
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.07;
-    controls.autoRotate = !isSoftwareGl && !prefersReducedMotion() && autoRotateRef.current;
+    controls.autoRotate = shouldAutoRotate({ rotateEnabled: autoRotateRef.current, videoMotion: false, reducedMotion: prefersReducedMotion(), activeFlight: false }); // V7.42 rotate works software GL too
     controls.autoRotateSpeed = 2.2; // V7.28 Rotate On visible in 6 seconds
 
     // 3-Point Space Lighting
@@ -786,7 +787,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
     let lastCollisionAt = 0;
     const COLLISION_INTERVAL_MS = 100; // 10x/s, inside the 8-12x/s band
 
-    const drawLabelsOverlay = () => {
+    const drawLabelsOverlay = (rotating = false) => { // V7.42 rotating: stable badge set
       const labelCanvas = labelCanvasRef.current;
       if (!labelCanvas) return;
       const ctx = labelCanvas.getContext('2d');
@@ -986,6 +987,7 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
         h,
         prevAcceptedLabelIds,
         budget.tier === 'close' ? 2 : budget.tier === 'regional' ? 4 : 8,
+        rotating ? 600 : 60, // V7.42 tiny flag badges do not randomly disappear while rotating
       );
       prevAcceptedLabelIds = new Set(accepted.map((l) => l.id));
       cachedAcceptedLabels = accepted;
@@ -1026,8 +1028,10 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
         camera.position.distanceToSquared(lastLabelCamPos) > 1e-6;
       if (!force && !moved) return; // V7.38 idle: no label work at all
       const now = performance.now();
-      if (force || now - lastCollisionAt >= COLLISION_INTERVAL_MS) {
-        drawLabelsOverlay(); // full collision selection, at most ~10x/s while moving
+      const rotating = controls.autoRotate; // V7.42 badge stability during Rotate Earth
+      const interval = rotating ? 500 : COLLISION_INTERVAL_MS; // reselect rarely while rotating; reproject every frame
+      if (force || now - lastCollisionAt >= interval) {
+        drawLabelsOverlay(rotating); // full collision selection, stable set while rotating
       } else {
         reprojectCachedLabels(); // every moving frame: labels follow their land
       }
@@ -1109,14 +1113,17 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
         if (disposed) return;
         renderDirty = false;
         applyFlightStep();
+        const videoMotion = layersRef.current.mapStyle === 'video' || layersRef.current.mapStyle === 'animated';
+        controls.autoRotateSpeed = layersRef.current.mapStyle === 'video' ? 2.4 : videoMotion ? 1.4 : 2.2;
+        controls.autoRotate = shouldAutoRotate({ rotateEnabled: autoRotateRef.current, videoMotion, reducedMotion: prefersReducedMotion(), activeFlight: Boolean(activeFlight) }); // V7.42 software-GL rotate frame
         controls.update();
         syncMarkersForZoomIfNeeded();
         renderer.render(scene, camera);
-        scheduleLabelDraw();
+        scheduleLabelDraw(false); // V7.42 flags/labels reproject follow land while rotating
         const done = () => {
           renderBusy = false;
-          if (!disposed && (renderDirty || (activeFlight && !pauseFlightRef.current))) {
-            requestRender();
+          if (!disposed && softwareFrameShouldContinue({ rotating: controls.autoRotate, activeFlight: Boolean(activeFlight), flightPaused: pauseFlightRef.current, dirty: renderDirty })) {
+            requestRender(); // V7.42 keep rotating frames coming, idle still stops
           }
         };
         afterDraw(done);
@@ -1291,11 +1298,7 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
       } else {
         const videoMotion = layersRef.current.mapStyle === 'video' || layersRef.current.mapStyle === 'animated';
         controls.autoRotateSpeed = layersRef.current.mapStyle==='video' ? 2.4 : videoMotion ? 1.4 : 2.2; // V7.28 Rotate On visible speed, Video faster
-        controls.autoRotate =
-          (autoRotateRef.current || videoMotion) &&
-          !prefersReducedMotion() &&
-          !activeFlight &&
-          (layersRef.current.mapStyle==='video' || (!selectedIdRef.current && !selectedCityIdRef.current && !highlightedIdRef.current)); // V7.19 Video moves even selected
+        controls.autoRotate = shouldAutoRotate({ rotateEnabled: autoRotateRef.current, videoMotion, reducedMotion: prefersReducedMotion(), activeFlight: Boolean(activeFlight) }); // V7.42 selection never cancels Rotate Earth
         motion = controls.autoRotate;
       }
 
@@ -1682,7 +1685,7 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
     }
   }, [focusTarget]);
 
-  // V7.40 idle: turning Rotate on must wake the stopped GPU loop.
+  // V7.42 idle: turning Rotate on wakes GPU and software-GL loops.
   useEffect(() => {
     if (autoRotateEnabled) updateMarkersRef.current?.();
   }, [autoRotateEnabled]);

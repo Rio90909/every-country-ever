@@ -127,6 +127,7 @@ export function resolveScreenLabels(
   viewportHeight: number,
   previousAcceptedIds: Set<string>,
   collisionPadding = 6,
+  hysteresisBonus = 60, // V7.42 rotating passes a large bonus: accepted badges stay, no random disappear
 ): ProjectedLabel[] {
   // V7.16: same-name city + country (Singapore) must not stack two pills.
   const countryNames = new Set(candidates.filter(c=>c.kind!=='city').map(c=>c.text.trim().toLowerCase()));
@@ -135,7 +136,7 @@ export function resolveScreenLabels(
   const scored = unique
     .map((c) => ({
       ...c,
-      effectivePriority: c.priority + (previousAcceptedIds.has(c.id) ? 60 : 0), // V7.37 strong hysteresis, no flicker/reordering
+      effectivePriority: c.priority + (previousAcceptedIds.has(c.id) ? hysteresisBonus : 0), // V7.42 stable accepted set while rotating
     }))
     .sort((a, b) => b.effectivePriority - a.effectivePriority);
 

@@ -10,8 +10,8 @@ test('clear map heavy: 10m everywhere, blue water, 4096 texture, ring only, vide
  const tex=readFileSync('src/utils/earthTextures.ts','utf8');
  assert.match(tex,/V7\.17 water is blue/); assert.match(tex,/4096/); assert.doesNotMatch(tex,/#04101f|#09152b/);
  const globe=readFileSync('src/components/GlobeCanvas.tsx','utf8');
- assert.match(globe,/isSelected \? 0 :/); assert.match(globe,/Video moves even selected/);
- const hud=readFileSync('src/components/TopHud.tsx','utf8'); assert.match(hud,/V7.41 Mode Fixes/);
+ assert.match(globe,/isSelected \? 0 :/); assert.match(globe,/selection never cancels Rotate Earth/);
+ const hud=readFileSync('src/components/TopHud.tsx','utf8'); assert.match(hud,/V7\.42 Update\+Rotate/);
 });
 test('Vatican territory and Antarctica solid ice geometry',()=>{
  const v=GEO_INDEX.find(x=>x.placeId==='vatican_city')!; assert.equal(v.representation,'polygon');

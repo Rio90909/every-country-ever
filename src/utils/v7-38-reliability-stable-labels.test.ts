@@ -32,18 +32,17 @@ test('V7.38 C1 damaged visited record never blanks app', () => {
   assert.doesNotMatch(app, /JSON\.parse\(localStorage\.getItem\('earthquest-visited-ids'\)/);
 });
 
-test('V7.38 C2 PWA update cannot destroy quiz/journey session', () => {
+test('V7.42 C2 PWA update defers busy, activates when free', () => {
   const offline = read('src/hooks/useOfflineStatus.ts');
-  assert.doesNotMatch(offline, /postMessage\(\{ type: 'SKIP_WAITING' \}\)/);
-  assert.doesNotMatch(offline, /location\.reload/);
-  assert.doesNotMatch(offline, /applyUpdateNow/);
+  assert.match(offline, /decideUpdateAction\(busyRef\.current/);
+  assert.match(offline, /activateWaitingWorker/);
+  assert.match(offline, /updatePendingRef/);
   const app = read('src/App.tsx');
-  assert.match(app, /close and reopen EarthQuest/i);
-  assert.match(app, /dismissUpdateNotice/);
-  assert.doesNotMatch(app, /Update when ready/);
+  assert.match(app, /applyUpdate/);
+  assert.match(app, /Update now/);
   const card = read('src/components/OfflineStatus.tsx');
   assert.match(card, /Nothing will reload during a quiz or journey/);
-  assert.match(card, /dismissUpdateNotice/);
+  assert.match(card, /applyUpdate/);
 });
 
 test('V7.38 stable labels reproject every frame, collision ~10x/s, idle none', () => {
@@ -105,7 +104,7 @@ test('V7.38 learned vs visited separate, visited in backup', () => {
   assert.ok(parsedOld.ok);
   if (parsedOld.ok) assert.deepEqual(parsedOld.payload.visitedIds, []);
   const hud = read('src/components/TopHud.tsx');
-  assert.equal(hud.split('V7.41 Mode Fixes').length - 1, 1);
+  assert.equal(hud.split('V7.42 Update+Rotate').length - 1, 1);
 });
 
 test('V7.40 flags inside land only, badges default off, names separate', () => {

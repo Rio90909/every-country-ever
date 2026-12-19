@@ -6,6 +6,7 @@ import {
   verifyOfflineCoreCache,
   getStorageEstimateSnapshot,
 } from '../pwa/offlineManager';
+import { activateWaitingWorker, decideUpdateAction } from '../pwa/updateActivation';
 import {
   registerEarthQuestServiceWorker,
   ServiceWorkerSupportState,
@@ -40,6 +41,8 @@ export interface OfflineStatusState {
   isIosBrowser: boolean;
   triggerInstall: () => Promise<'accepted' | 'dismissed' | 'unavailable'>;
   dismissUpdateNotice: () => void;
+  applyUpdate: () => Promise<'activated' | 'deferred' | 'reloaded'>;
+  updatePending: boolean;
   requestPersistence: () => Promise<'granted' | 'denied' | 'unsupported'>;
   refreshStatus: () => Promise<void>;
 }
@@ -84,6 +87,11 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
   const [isStandalone, setIsStandalone] = useState<boolean>(() => detectStandaloneMode());
 
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
+  const waitingRef = useRef<ServiceWorker | null>(null);
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+  const [updatePending, setUpdatePending] = useState(false);
+  const updatePendingRef = useRef(false);
   const [repairFailed, failed] = useState(false);
   const epoch = useRef(0);
   const [checking, setChecking] = useState(true);
@@ -170,6 +178,7 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
       },
       onUpdateReady: (waiting, reg) => {
         registrationRef.current = reg;
+        waitingRef.current = waiting;
 
         setUpdateAvailable(true);
         setUpdateDismissed(false);
@@ -204,9 +213,40 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
     }
   }, []);
 
-  // V7.38: no SKIP_WAITING from the normal UI. The waiting worker activates
-  // only after all EarthQuest windows close, so quiz/journey sessions are
-  // never destroyed by an update reload.
+  // V7.42: tapping Update/Got it actually switches version. Busy (quiz,
+  // journey, import) defers activation until the activity ends; otherwise
+  // the waiting worker activates and the page reloads exactly once.
+  const applyUpdate = useCallback(async (): Promise<'activated' | 'deferred' | 'reloaded'> => {
+    const reg = registrationRef.current;
+    if (!waitingRef.current && reg) {
+      try { await reg.update(); } catch { /* fall through to reload */ }
+      waitingRef.current = reg.waiting;
+    }
+    const action = decideUpdateAction(busyRef.current, Boolean(waitingRef.current));
+    if (action === 'defer') {
+      updatePendingRef.current = true;
+      setUpdatePending(true);
+      setUpdateDismissed(true);
+      return 'deferred';
+    }
+    updatePendingRef.current = false;
+    setUpdatePending(false);
+    if (action === 'activate' && waitingRef.current) {
+      activateWaitingWorker(waitingRef.current, {
+        onControllerChange: (handler) =>
+          navigator.serviceWorker?.addEventListener('controllerchange', handler, { once: true }),
+        reload: () => window.location.reload(),
+      });
+      return 'activated';
+    }
+    window.location.reload();
+    return 'reloaded';
+  }, []);
+
+  // Deferred update fires as soon as the quiz/journey/import finishes.
+  useEffect(() => {
+    if (!busy && updatePendingRef.current) void applyUpdate();
+  }, [busy, applyUpdate]);
 
   const dismissUpdateNotice = useCallback(() => {
     setUpdateDismissed(true);
@@ -246,6 +286,8 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
     isIosBrowser: detectIosBrowser(),
     triggerInstall,
     dismissUpdateNotice,
+    applyUpdate,
+    updatePending,
     requestPersistence,
     refreshStatus,
   };

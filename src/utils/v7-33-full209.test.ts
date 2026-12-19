@@ -82,6 +82,6 @@ test('wired once: Most Expensive, Proper Details, one badge', () => {
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
   assert.equal(learn.split('<MostExpensive').length - 1, 1);
   assert.equal(detail.split('Proper Details — snapshot checked').length - 1, 1); // V7.40 leaders snapshot, not live
-  assert.equal(hud.split('V7.41 Mode Fixes').length - 1, 1);
+  assert.equal(hud.split('V7.42 Update+Rotate').length - 1, 1);
   assert.ok(!hud.includes('V7.32'));
 });

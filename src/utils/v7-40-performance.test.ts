@@ -128,7 +128,7 @@ test('V7.40 idle render stop + wake paths (GlobeCanvas tick section)', () => {
   // wake: render requests, controls, pointer, rotate toggle
   assert.match(globe, /if \(!isSoftwareGl\) \{ startGpuLoopIfNeeded\(\); return; \}/);
   assert.match(globe, /controlsInteracting = true/);
-  assert.match(globe, /turning Rotate on must wake/);
+  assert.match(globe, /turning Rotate on wakes/);
   // motion sources keep the loop alive: flight + autoRotate/video
   assert.match(globe, /motion = controls\.autoRotate/);
 });

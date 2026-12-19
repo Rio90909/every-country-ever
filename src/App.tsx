@@ -593,7 +593,7 @@ export default function App() {
             }}
             onFlightError={(msg) => setGlobeNotice(msg)}
             onWebglStatusChange={(ok) => setWebglAvailable(ok)}
-            autoRotateEnabled={rotateOn && activeTab === 'explore' && !selectedPlace && !selectedCity && !isJourneyActive}
+            autoRotateEnabled={rotateOn && activeTab === 'explore' && !isJourneyActive} // V7.42 selection must not cancel Rotate Earth
             pauseCameraFlight={journeyState.status === 'paused'}
             controllerRef={cameraControllerRef}
           />
@@ -609,17 +609,25 @@ export default function App() {
                 <RefreshCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
                   {offline.busy
-                    ? 'Update ready · Finish your activity, then close and reopen EarthQuest'
-                    : 'Update ready · Close and reopen EarthQuest to switch safely'}
+                    ? 'Update ready · It will switch after your activity'
+                    : 'Update ready · Tap Update now to switch'}
                 </span>
               </span>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
-                  onClick={offline.dismissUpdateNotice}
+                  onClick={() => void offline.applyUpdate()}
+                  data-testid="floating-update-apply"
                   className="min-h-[32px] rounded-lg bg-sky-400 px-2.5 text-[11px] font-bold text-slate-950 hover:bg-sky-300"
                 >
-                  Got it
+                  {offline.busy ? 'Got it' : 'Update now'}
+                </button>
+                <button
+                  type="button"
+                  onClick={offline.dismissUpdateNotice}
+                  className="min-h-[32px] rounded-lg border border-slate-600 px-2 text-[11px] font-semibold text-slate-200"
+                >
+                  Later
                 </button>
               </div>
             </div>

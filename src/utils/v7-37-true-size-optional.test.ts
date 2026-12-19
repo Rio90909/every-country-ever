@@ -19,7 +19,7 @@ test('V7.38 ghost overlay removed entirely, trueSize always false', () => {
   const app = readFileSync('src/App.tsx', 'utf8');
   assert.doesNotMatch(app, /onCloseTrueSize/);
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.41 Mode Fixes').length - 1, 1);
+  assert.equal(hud.split('V7.42 Update+Rotate').length - 1, 1);
 });
 
 import { getZoomLabelBudget, resolveScreenLabels } from './labelCollision';

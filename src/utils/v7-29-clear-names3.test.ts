@@ -13,5 +13,5 @@ test('inset opaque outline labels lakes Antarctica dev text persistence badge',(
  assert.doesNotMatch(ui,/Cities layer active|Starter Cities|V7 Landmark|Independent of 209/);
  assert.match(ui,/Landmark Explorer/);assert.match(ui,/cities shown on the map/);
  assert.match(read('src/App.tsx'),/inset persistence: zoom\/focus keeps selected/);
- assert.equal(read('src/components/TopHud.tsx').split('V7.41 Mode Fixes').length-1,1);
+ assert.equal(read('src/components/TopHud.tsx').split('V7.42 Update+Rotate').length-1,1);
 });
