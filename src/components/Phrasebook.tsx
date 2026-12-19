@@ -68,8 +68,8 @@ export function Phrasebook({ allPlaces }: PhrasebookProps) {
       <h3 className="font-display text-lg font-bold text-white">🗣️ Phrasebook</h3>
       <p className="mt-1 text-xs text-slate-300">
         Say hello, thank you and goodbye, and count 1 to 10, in the language of a place.
-        Tap 🔊 to hear each word. {PHRASE_PACKS.length} languages so far, covering {covered} of{' '}
-        {allPlaces.length} places — more languages come in later packs.
+        Tap 🔊 to hear each word. {PHRASE_PACKS.length} language packs, covering {covered} of{' '}
+        {allPlaces.length} places — every place has a language to learn.
       </p>
 
       <label className="mt-3 block text-[11px] font-bold uppercase tracking-wide text-emerald-300">

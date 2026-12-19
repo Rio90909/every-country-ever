@@ -12,7 +12,7 @@ import { HIDDEN_PLACES } from '../data/hiddenPlaces';
 import { TIMELINE_MILESTONES, OLD_COUNTRIES } from '../data/history';
 import type { QuizMode } from '../types/earthquest';
 
-// V7.32 Passport: labels on own land, small names zoomed, no duplicate
+// V7.33 Full 209: labels on own land, small names zoomed, no duplicate
 // selected caption/disc, Antarctica pole filled, honest Earth Colors.
 
 test('every mapped label anchor lies inside its own land', () => {
@@ -84,9 +84,9 @@ test('expanded app verification: quiz, daily, journeys, phrase, culture, hidden,
   assert.equal(new Set(daily).size, 10);
   assert.equal(JOURNEYS.length, 7);
   assert.ok(JOURNEYS.every((j) => j.stops.length === 5));
-  assert.equal(PHRASE_PACKS.length, 16);
+  assert.equal(PHRASE_PACKS.length, 62);
   assert.match(readFileSync('src/components/Phrasebook.tsx', 'utf8'), /speechSynthesis/);
-  assert.equal(CULTURE_CARDS.length, 90);
+  assert.equal(CULTURE_CARDS.length, 209);
   assert.ok(HIDDEN_PLACES.length >= 14);
   assert.ok(TIMELINE_MILESTONES.length > 0 && OLD_COUNTRIES.length > 0);
   assert.equal(filterPlaces(ALL_PLACES, 'Pakistan', 'All')[0]?.id, 'pakistan');
@@ -101,6 +101,6 @@ test('expanded app verification: quiz, daily, journeys, phrase, culture, hidden,
 
 test('exactly one V7.15 badge, no old badge', () => {
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.32 Passport').length - 1, 1);
+  assert.equal(hud.split('V7.33 Full 209').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.14/);
 });

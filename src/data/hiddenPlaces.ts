@@ -17,7 +17,7 @@ export const HIDDEN_PLACES: Place[] = [
     funFact: 'Produces the majority of the world’s most advanced computer microchips.',
     whyHidden:
       'Taiwan has its own elected government, passport, army, and currency, and acts like an independent country. However, Beijing claims it as part of China, so most countries and the UN do not officially recognize it.',
-    sovereigntyNote: 'Recognized officially by 12 UN member states',
+    sovereigntyNote: 'Recognized officially by 11 UN member states and the Holy See',
   },
   {
     id: 'kosovo',
@@ -35,7 +35,7 @@ export const HIDDEN_PLACES: Place[] = [
     funFact: 'Uses the Euro as its daily currency even though it is not an EU member.',
     whyHidden:
       'Kosovo declared independence from Serbia in 2008. Around half of UN countries recognize it, including the US and most of Europe, while Serbia, Russia, China, and others do not.',
-    sovereigntyNote: 'Recognized by ~104 UN member states',
+    sovereigntyNote: 'Recognized by ~110 UN member states (count contested)',
   },
   {
     id: 'palestine',
@@ -53,8 +53,8 @@ export const HIDDEN_PLACES: Place[] = [
     isUnRecognized195: true,
     funFact: 'One of two UN Permanent Observer States alongside Vatican City, making up the 195 countries.',
     whyHidden:
-      'Palestine is recognized by over 145 UN members and holds UN non-member observer status, making it one of the 195 countries—yet ongoing conflict and lack of Security Council approval keep it from full UN membership.',
-    sovereigntyNote: 'UN Observer State · Recognized by 145+ countries',
+      'Palestine is recognized by 157 UN members (as of Sep 2025) and holds UN non-member observer status, making it one of the 195 countries—yet ongoing conflict and lack of Security Council approval keep it from full UN membership.',
+    sovereigntyNote: 'UN Observer State · Recognized by 157 countries (Sep 2025)',
   },
   {
     id: 'somaliland',
@@ -71,8 +71,8 @@ export const HIDDEN_PLACES: Place[] = [
     difficulty: 'hard',
     funFact: 'Contains Laas Geel, ancient caves holding 5,000-year-old painted rock art.',
     whyHidden:
-      'Somaliland broke away from Somalia in 1991 and has its own peaceful elections, police, and currency. Still, the world treats it as part of Somalia, with almost no formal diplomatic recognition.',
-    sovereigntyNote: 'Self-governing since 1991 · Limited formal ties',
+      'Somaliland broke away from Somalia in 1991 and has its own peaceful elections, police, and currency. Still, the world treats it as part of Somalia, Israel became its first formal recognizer in Dec 2025, but most of the world still treats it as part of Somalia.',
+    sovereigntyNote: 'Self-governing since 1991 · First formal recognition: Israel, Dec 2025',
   },
   {
     id: 'northern_cyprus',

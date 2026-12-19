@@ -34,9 +34,8 @@ export function CultureCards({ allPlaces }: CultureCardsProps) {
     <div className="rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4">
       <h3 className="font-display text-lg font-bold text-white">🎭 Culture Cards</h3>
       <p className="mt-1 text-xs text-slate-300">
-        Food, festival, animal, landmark and greeting for a place. First verified batch:{' '}
-        {CULTURE_CARDS.length} of {allPlaces.length} places — more batches come in later
-        updates, and places without a card yet say so honestly.
+        Food, festival, animal, landmark and greeting for every place:{' '}
+        {CULTURE_CARDS.length} of {allPlaces.length} places.
       </p>
 
       <label className="mt-3 block text-[11px] font-bold uppercase tracking-wide text-rose-300">

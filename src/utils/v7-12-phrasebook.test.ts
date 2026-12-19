@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { PHRASE_PACKS, phrasePackForLanguage } from '../data/phrasebook';
 import { ALL_PLACES } from './placeRegistry';
 
-// V7.32 Passport: every pack complete, places matched only by the
+// V7.33 Full 209: every pack complete, places matched only by the
 // language in their own record, uncovered places honestly return null.
 
 test('every phrase pack is complete with numbers 1-10', () => {
@@ -29,10 +29,10 @@ test('places match by their own language, uncovered stay null', () => {
   assert.equal(phrasePackForLanguage(byId.get('spain')!.language)?.id, 'spanish');
   assert.equal(phrasePackForLanguage(byId.get('japan')!.language)?.id, 'japanese');
   assert.equal(phrasePackForLanguage(byId.get('china')!.language)?.id, 'mandarin');
-  assert.equal(phrasePackForLanguage(byId.get('antarctica')!.language), null);
+  assert.equal(phrasePackForLanguage(byId.get('antarctica')!.language)?.id, 'antarctica-stations');
   const covered = ALL_PLACES.filter((place) => phrasePackForLanguage(place.language)).length;
   assert.ok(covered >= 100, `phrasebook should cover 100+ places, got ${covered}`);
-  assert.ok(covered < ALL_PLACES.length, 'coverage claim must stay honest, not all 209');
+  assert.equal(covered, ALL_PLACES.length);
 });
 
 test('phrasebook wired once in Learn with listen buttons and one badge', () => {
@@ -42,6 +42,6 @@ test('phrasebook wired once in Learn with listen buttons and one badge', () => {
   assert.equal(learn.split('<Phrasebook').length - 1, 1, 'Phrasebook must appear once in Learn');
   assert.ok(component.includes('speechSynthesis'), 'listen buttons missing');
   assert.ok(component.includes('not in the phrasebook yet'), 'honest uncovered message missing');
-  assert.equal(hud.split('V7.32 Passport').length - 1, 1, 'exactly one V7.12 badge');
+  assert.equal(hud.split('V7.33 Full 209').length - 1, 1, 'exactly one V7.12 badge');
   assert.ok(!hud.includes('V7.11'), 'old badge must be gone');
 });

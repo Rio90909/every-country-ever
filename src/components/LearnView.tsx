@@ -23,6 +23,7 @@ import { Phrasebook } from './Phrasebook';
 import { CultureCards } from './CultureCards';
 import { CompareCountries } from './CompareCountries';
 import { Passport } from './Passport';
+import { MostExpensive } from './MostExpensive';
 import { getNeighbourPlaces } from '../data/geoIndex';
 import {
   DAMAGED_KEY,
@@ -351,7 +352,7 @@ export function LearnView({
 
       <div id="learn-passport" className="scroll-mt-28"><Passport allPlaces={allPlaces} progress={progress} onFocusGlobe={onFocusGlobe} /></div>{/* Offline PWA Readiness & Storage Usage Card */}
       <nav aria-label="Learn tools" className="flex flex-wrap gap-1.5">
-        {[['learn-daily','Daily 10'], ['learn-true-size', 'True Size Drag'], ['learn-journeys', 'Journeys'], ['learn-phrasebook', 'Phrasebook'], ['learn-culture', 'Culture Cards'], ['learn-compare', 'Compare'], ['learn-passport', 'Passport']].map(([id, label]) => (
+        {[['learn-daily','Daily 10'], ['learn-true-size', 'True Size Drag'], ['learn-journeys', 'Journeys'], ['learn-phrasebook', 'Phrasebook'], ['learn-culture', 'Culture Cards'], ['learn-compare', 'Compare'], ['learn-passport', 'Passport'], ['learn-expensive', 'Most Expensive']].map(([id, label]) => (
           <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="scroll-mt-28 min-h-[38px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-bold text-sky-200">{label}</button>
         ))}
       </nav>
@@ -360,6 +361,7 @@ export function LearnView({
       <div id="learn-phrasebook" className="scroll-mt-28"><Phrasebook allPlaces={allPlaces} /></div>
       <div id="learn-culture" className="scroll-mt-28"><CultureCards allPlaces={allPlaces} /></div>
       <div id="learn-compare" className="scroll-mt-28"><CompareCountries allPlaces={allPlaces} /></div>
+      <div id="learn-expensive" className="scroll-mt-28"><MostExpensive allPlaces={allPlaces} /></div>
       <OfflineStatus offline={offline} />
 
       {/* Compact Progress Backup Card (Feature A) */}

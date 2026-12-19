@@ -11,5 +11,5 @@ test('Bahamas larger inset outlines full labels Great Lakes Antarctica aligned b
  assert.ok(Math.max(...lakes['Lake Erie'].ring.map(r=>r[0]))<Math.min(...lakes['Lake Ontario'].ring.map(r=>r[0]))+3.2);
  for(const n of ['Lake Superior','Lake Michigan','Lake Huron','Lake Erie','Lake Ontario'])assert.ok(lakes[n].ring.length>=14,n);
  const t=read('src/utils/earthTextures.ts');assert.match(t,/Antarctica one aligned atlas outline/);assert.doesNotMatch(t,/Antarctica coast smooth bays/);assert.doesNotMatch(t,/Math\.sin\(lng\*Math\.PI\/43\)/);
- assert.equal(read('src/components/TopHud.tsx').split('V7.32 Passport').length-1,1);
+ assert.equal(read('src/components/TopHud.tsx').split('V7.33 Full 209').length-1,1);
 });
