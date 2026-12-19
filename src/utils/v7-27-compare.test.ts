@@ -23,6 +23,7 @@ test('compare sides use real place data, neighbours and estimates', () => {
   assert.ok(pakistan.areaKm2 && pakistan.areaKm2 > 500_000);
   assert.ok(india.areaKm2 && india.areaKm2 > pakistan.areaKm2);
   assert.ok(pakistan.neighbours.some((n) => n.id === 'india'));
+  assert.ok(!india.neighbours.some((n) => n.id === 'sri_lanka'), 'Palk Strait is sea, not a land border');
   assert.ok(pakistan.hello && pakistan.hello.length > 0);
   assert.ok(pakistan.famousFood && pakistan.famousLandmark);
   const verdicts = compareVerdicts(pakistan, india).join(' ');
@@ -52,6 +53,6 @@ test('compare UI wired once with badge and honest labels', () => {
   assert.match(ui, /seasonal estimate \(not live weather\)/);
   assert.match(ui, /Culture card not yet/);
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.27 Compare').length - 1, 1);
+  assert.equal(hud.split('V7.28 Clear Names 2').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.26/);
 });

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { CULTURE_CARDS, cultureCardForPlace } from '../data/culture';
 import { ALL_PLACES } from './placeRegistry';
 
-// V7.27 Compare Cards: first verified batch only, every card complete and
+// V7.28 Clear Names 2 Cards: first verified batch only, every card complete and
 // tied to a real place, uncovered places honestly return null.
 
 test('every culture card is complete, unique and a real place', () => {
@@ -44,5 +44,5 @@ test('culture wired once in Learn and detail card, one badge', () => {
   assert.equal(learn.split('<CultureCards').length - 1, 1, 'CultureCards once in Learn');
   assert.equal(detail.split('cultureCardForPlace(place.id)').length - 1, 1, 'detail card lookup once');
   assert.ok(!detail.includes('daily life packs come next'), 'old culture placeholder removed');
-  assert.equal(hud.split('V7.27 Compare').length - 1, 1, 'exactly one V7.13 badge');
+  assert.equal(hud.split('V7.28 Clear Names 2').length - 1, 1, 'exactly one V7.13 badge');
 });

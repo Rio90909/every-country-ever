@@ -295,7 +295,7 @@ test('7.8 & 8 Starter cities, central source registry & Pakistan reference conte
 
   const pkCities = STARTER_CITIES.filter((c) => c.placeId === 'pakistan');
   assert.equal(pkCities.length, 34);
-  assert.equal(STARTER_CITIES.length, 80); // V7.24 Geneva+Bern
+  assert.equal(STARTER_CITIES.length, 88); // V7.24 Geneva+Bern
 
   const pkAudit = validateCountryReferenceContent(
     PAKISTAN_REFERENCE_CONTENT,

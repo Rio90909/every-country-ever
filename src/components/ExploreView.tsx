@@ -91,7 +91,7 @@ export function ExploreView({
     }).slice(0, 12);
   }, [places, searchQuery]);
 
-  const searchedLakes = useMemo(() => { const q=searchQuery.trim().toLowerCase(); if(!q) return []; return LAKE_POLYGONS.filter(l=>l.name.toLowerCase().includes(q)).map(l=>({name:l.name,lat:l.ring.reduce((a,r)=>a+r[1],0)/l.ring.length,lng:l.ring.reduce((a,r)=>a+r[0],0)/l.ring.length})).slice(0,8); },[searchQuery]); // V7.24 Geneva lake search
+  const searchedLakes = useMemo(() => { if(layers.detailLakesIslands===false) return []; const q=searchQuery.trim().toLowerCase(); if(!q) return []; return LAKE_POLYGONS.filter(l=>l.name.toLowerCase().includes(q)).map(l=>({name:l.name,lat:l.ring.reduce((a,r)=>a+r[1],0)/l.ring.length,lng:l.ring.reduce((a,r)=>a+r[0],0)/l.ring.length})).slice(0,8); },[searchQuery]); // V7.24 Geneva lake search
   const visibleCities = useMemo(() => {
     if (!layers.cities) return [];
     const allowedIds = new Set(layerFilteredPlaces.map((p) => p.id));

@@ -737,7 +737,10 @@ export function getNeighbourPlaces(placeId: string): Place[] {
       for (const id of index.get(key) ?? []) if (id !== placeId) counts.set(id,(counts.get(id)??0)+1);
     }
   }
-  const neighbours = ALL_PLACES.filter((place)=> (counts.get(place.id)??0) >= 2);
+  // V7.27: simplified polygons can touch across narrow sea straits; these
+  // pairs have no land border (India-Sri Lanka is separated by the Palk Strait).
+  const FALSE_LAND_NEIGHBOUR_PAIRS = new Set(['india|sri_lanka']);
+  const neighbours = ALL_PLACES.filter((place)=> (counts.get(place.id)??0) >= 2 && !FALSE_LAND_NEIGHBOUR_PAIRS.has([placeId, place.id].sort().join('|')));
   for (const id of curatedNeighbourIds(placeId)) {
     const place = ALL_PLACES.find((candidate) => candidate.id === id);
     if (place && !neighbours.some((n) => n.id === id)) neighbours.push(place);

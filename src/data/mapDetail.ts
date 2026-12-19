@@ -56,8 +56,12 @@ export const SMALL_ISLAND_LAND: IslandLandDot[] = [
   {placeId:'maldives',name:'Haa Alifu',lat:6.9,lng:73.15,r:.07},{placeId:'maldives',name:'Male Atoll',lat:4.2,lng:73.5,r:.075},{placeId:'maldives',name:'Ari Atoll',lat:3.9,lng:72.85,r:.07},{placeId:'maldives',name:'Laamu',lat:1.9,lng:73.45,r:.065},{placeId:'maldives',name:'Addu',lat:-0.65,lng:73.15,r:.07},
   // Other speck states
   {placeId:'mauritius',name:'Mauritius',lat:-20.25,lng:57.55,r:.18},{placeId:'comoros',name:'Grande Comore',lat:-11.65,lng:43.87,r:.17},{placeId:'comoros',name:'Anjouan',lat:-12.2,lng:44.42,r:.15},{placeId:'sao_tome_and_principe',name:'Sao Tome',lat:0.25,lng:6.6,r:.16},{placeId:'sao_tome_and_principe',name:'Principe',lat:1.62,lng:7.42,r:.12},{placeId:'cabo_verde',name:'Santiago Cabo Verde',lat:15.1,lng:-23.62,r:.16},{placeId:'cabo_verde',name:'Sao Vicente',lat:16.85,lng:-24.98,r:.14},{placeId:'malta',name:'Malta',lat:35.9,lng:14.42,r:.15},{placeId:'malta',name:'Gozo',lat:36.05,lng:14.25,r:.11},{placeId:'singapore',name:'Singapore',lat:1.35,lng:103.82,r:.15},{placeId:'bahrain',name:'Bahrain',lat:26.07,lng:50.55,r:.15},{placeId:'qatar',name:'Qatar peninsula',lat:25.3,lng:51.2,r:.16},
+  {placeId:'taiwan',name:'Taipei',lat:25.03,lng:121.57,r:.12},{placeId:'taiwan',name:'Taichung',lat:24.14,lng:120.68,r:.11},{placeId:'taiwan',name:'Kaohsiung',lat:22.62,lng:120.31,r:.11}, // V7.28 inset labels Taiwan
+  {placeId:'vatican_city',name:"St Peter's",lat:41.9022,lng:12.4539,r:.05},{placeId:'vatican_city',name:'Sistine Chapel',lat:41.9029,lng:12.4545,r:.04},
+  {placeId:'cuba',name:'Havana',lat:23.11,lng:-82.37,r:.14},{placeId:'cuba',name:'Santiago de Cuba',lat:20.02,lng:-75.83,r:.13},
+  {placeId:'switzerland',name:'Zurich',lat:47.38,lng:8.54,r:.11},{placeId:'switzerland',name:'Geneva',lat:46.20,lng:6.14,r:.11},{placeId:'switzerland',name:'Bern',lat:46.95,lng:7.45,r:.10},
 ];
 export const MAP_DETAIL_COUNTS = { lakes: LAKE_POLYGONS.length, islandDots: SMALL_ISLAND_LAND.length } as const;
 
 export const TAIWAN_OUTLINE: number[][] = [[120.05,23.55],[120.15,24.25],[120.75,24.95],[121.55,25.30],[122.0,25.05],[121.95,24.35],[121.65,23.55],[121.25,22.65],[120.85,21.95],[120.25,22.35],[120.05,23.55]]; // V7.25 Taiwan separate outline, not merged China
-export const INSET_SCALE_KM: Record<string,number> = {seychelles:10,maldives:50,bahamas:100,vatican_city:0.5,taiwan:100,saint_lucia:10,malta:10,singapore:10,bahrain:10,qatar:50}; // V7.26 inset scale correct, Taiwan 100km not 10
+export const INSET_SCALE_KM: Record<string,number> = {seychelles:10,maldives:50,bahamas:100,vatican_city:0.2,taiwan:100,cuba:200,switzerland:50,saint_lucia:10,malta:10,singapore:10,bahrain:10,qatar:50}; // V7.28 inset scale by extent
