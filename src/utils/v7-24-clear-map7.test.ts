@@ -13,5 +13,5 @@ test('dot scale inset labels Canada lakes Geneva Vatican TrueSize edge badge',()
  const layers=read('src/components/LayersPanel.tsx');assert.match(layers,/Video preserves/);assert.match(layers,/True Size ghost overlay, keep current style/);assert.doesNotMatch(layers,/trueSize: !prev.trueSize, mapStyle/);
  const ex=read('src/components/ExploreView.tsx');assert.match(ex,/Lake Results/);assert.match(ex,/searchedLakes/);
  const tex=read('src/utils/earthTextures.ts');assert.match(tex,/dot scale by place/);
- const hud=read('src/components/TopHud.tsx');assert.equal(hud.split('V7.30 Clear Names 4').length-1,1);
+ const hud=read('src/components/TopHud.tsx');assert.equal(hud.split('V7.31 Clear Names 5').length-1,1);
 });
