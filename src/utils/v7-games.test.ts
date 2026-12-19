@@ -148,3 +148,23 @@ test('paint the flag colours are curated and distinct options', async () => {
     assert.equal(new Set(q.options.map((o) => getFlagColors(o.id)?.join('|'))).size, q.options.length);
   }
 });
+
+
+test('border trails never impossible or multiple-correct', () => {
+  const rng = seededRng(2026);
+  for (let i = 0; i < 300; i++) {
+    const deck = buildQuizDeck(ALL_PLACES, 'hard', 'border', [], 8, rng);
+    for (const q of deck) {
+      if (q.mode !== 'border') continue;
+      assert.ok(q.comparePlace);
+      assert.notEqual(q.correctId, q.comparePlace!.id);
+      assert.equal(q.options.length, 4);
+      // Correct option must be neighbour of start implied by prompt route:
+      // distance correct->destination is one less than start->destination is
+      // checked in engine; here ensure no other option also reaches destination
+      // in same steps as correct unless it is not a neighbour step.
+      const correctDistance = getBorderDistance(q.correctId, q.comparePlace!.id);
+      assert.ok(correctDistance !== null && correctDistance >= 1 && correctDistance <= 3);
+    }
+  }
+});

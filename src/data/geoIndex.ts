@@ -367,12 +367,169 @@ export function getPlaceShapePath(placeId: string): string | null {
 }
 
 
+export interface TrueSizeOutline {
+  /** Rings in true-degree units (1 unit = 1 degree of latitude, ~111 km),
+   *  centred on 0,0. Longitude is scaled by cos(centre latitude) so two
+   *  outlines drawn with the same scale keep their real relative size. */
+  rings: { x: number; y: number }[][];
+  width: number;
+  height: number;
+  /** Full geometry area (all pieces, including far overseas pieces). */
+  areaKm2: number;
+  /** Far overseas pieces left out of the drawing so scale stays readable. */
+  droppedPieces: number;
+}
+
+const TRUE_SIZE_CACHE = new Map<string, TrueSizeOutline | null>();
+
+function polygonCentroid(rings: number[][][]): { lng: number; lat: number } {
+  const ring = rings[0] ?? [];
+  if (!ring.length) return { lng: 0, lat: 0 };
+  const refLng = ring[0][0];
+  let sumLng = 0;
+  let sumLat = 0;
+  for (const [lng, lat] of ring) {
+    sumLng += refLng + wrapDeltaLng(lng - refLng);
+    sumLat += lat;
+  }
+  return { lng: sumLng / ring.length, lat: sumLat / ring.length };
+}
+
+/**
+ * Outline for the True Size drag-compare. Far overseas pieces (French
+ * Guiana for France, Alaska/Hawaii for the USA) are left out of the
+ * drawing — otherwise one distant piece shrinks the main land to a dot —
+ * but the reported area still counts the full geometry, and the UI says
+ * so. Antarctica is excluded: its polygon wraps the pole.
+ */
+export function getTrueSizeOutline(placeId: string): TrueSizeOutline | null {
+  if (TRUE_SIZE_CACHE.has(placeId)) return TRUE_SIZE_CACHE.get(placeId) ?? null;
+  let outline: TrueSizeOutline | null = null;
+  const polygons = GEOMETRY_BY_PLACE_ID.get(placeId);
+  const areaKm2 = getPlaceAreaKm2(placeId);
+  if (placeId !== 'antarctica' && polygons?.length && areaKm2 !== null && areaKm2 >= 1000) {
+    const withMeta = polygons.map((rings) => ({
+      rings,
+      centroid: polygonCentroid(rings),
+      area: rings.reduce(
+        (sum, ring, index) => sum + (index === 0 ? ringAreaKm2(ring) : -ringAreaKm2(ring)),
+        0,
+      ),
+    }));
+    const largest = withMeta.reduce((best, item) => (item.area > best.area ? item : best));
+    const kept = withMeta.filter(
+      (item) =>
+        item === largest ||
+        (Math.abs(wrapDeltaLng(item.centroid.lng - largest.centroid.lng)) <= 40 &&
+          Math.abs(item.centroid.lat - largest.centroid.lat) <= 32),
+    );
+    const droppedPieces = withMeta.length - kept.length;
+    // Centre latitude of the kept land decides the longitude shrink, so
+    // the drawing keeps real proportions at that latitude.
+    let minLat = Infinity;
+    let maxLat = -Infinity;
+    for (const item of kept) {
+      for (const ring of item.rings) {
+        for (const [, lat] of ring) {
+          if (lat < minLat) minLat = lat;
+          if (lat > maxLat) maxLat = lat;
+        }
+      }
+    }
+    const centreLat = (minLat + maxLat) / 2;
+    const xScale = Math.max(0.15, Math.cos(centreLat * DEG));
+    const refLng = largest.centroid.lng;
+    const projected: { x: number; y: number }[][] = [];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const item of kept) {
+      for (const ring of item.rings) {
+        const points = ring.map(([lng, lat]) => {
+          const x = wrapDeltaLng(lng - refLng) * xScale;
+          const y = -(lat - centreLat);
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          return { x, y };
+        });
+        if (points.length >= 3) projected.push(points);
+      }
+    }
+    if (projected.length && maxX > minX && maxY > minY) {
+      const centreX = (minX + maxX) / 2;
+      const centreY = (minY + maxY) / 2;
+      outline = {
+        rings: projected.map((points) =>
+          points.map((pt) => ({ x: pt.x - centreX, y: pt.y - centreY })),
+        ),
+        width: maxX - minX,
+        height: maxY - minY,
+        areaKm2,
+        droppedPieces,
+      };
+    }
+  }
+  TRUE_SIZE_CACHE.set(placeId, outline);
+  return outline;
+}
+
+/** How many times bigger the larger of two places is, or null if unknown. */
+export function trueSizeRatio(aId: string, bId: string): number | null {
+  const a = getPlaceAreaKm2(aId);
+  const b = getPlaceAreaKm2(bId);
+  if (a === null || b === null || a <= 0 || b <= 0) return null;
+  return Math.max(a, b) / Math.min(a, b);
+}
+
 const NEIGHBOUR_CACHE = new Map<string, Place[]>();
-/** Land neighbours from shared Natural Earth boundary points in bundled geometry. */
+/**
+ * Reviewed land-border pairs the simplified 110m geometry misses because the
+ * place is too small to share boundary points (European microstates) or is a
+ * hidden/territory place without its own polygon. Verified 2026-12-19:
+ * Vatican City and San Marino are enclosed by Italy; Monaco borders France;
+ * Andorra sits between France and Spain; Liechtenstein between Switzerland
+ * and Austria. Pairs are applied both ways so lists stay symmetric.
+ */
+const CURATED_LAND_NEIGHBOUR_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ['vatican_city', 'italy'],
+  ['san_marino', 'italy'],
+  ['monaco', 'france'],
+  ['andorra', 'france'],
+  ['andorra', 'spain'],
+  ['liechtenstein', 'switzerland'],
+  ['liechtenstein', 'austria'],
+  ['gibraltar', 'spain'],
+  ['hong_kong', 'china'],
+  ['french_guiana', 'brazil'],
+  ['french_guiana', 'suriname'],
+  ['abkhazia', 'georgia'],
+  ['abkhazia', 'russia'],
+  ['south_ossetia', 'georgia'],
+  ['south_ossetia', 'russia'],
+  ['transnistria', 'moldova'],
+  ['transnistria', 'ukraine'],
+  // Spain's Ceuta and Melilla enclaves share a real land border with Morocco.
+  ['spain', 'morocco'],
+];
+function curatedNeighbourIds(placeId: string): string[] {
+  const ids: string[] = [];
+  for (const [a, b] of CURATED_LAND_NEIGHBOUR_PAIRS) {
+    if (a === placeId) ids.push(b);
+    else if (b === placeId) ids.push(a);
+  }
+  return ids;
+}
+/** Land neighbours from shared Natural Earth boundary points, plus the reviewed pairs above. */
 export function getNeighbourPlaces(placeId: string): Place[] {
   if (NEIGHBOUR_CACHE.has(placeId)) return NEIGHBOUR_CACHE.get(placeId) ?? [];
   const own = GEOMETRY_BY_PLACE_ID.get(placeId);
-  if (!own?.length) { NEIGHBOUR_CACHE.set(placeId, []); return []; }
+  if (!own?.length) {
+    const curated = curatedNeighbourIds(placeId)
+      .map((id) => ALL_PLACES.find((place) => place.id === id))
+      .filter((place): place is Place => Boolean(place));
+    NEIGHBOUR_CACHE.set(placeId, curated);
+    return curated;
+  }
   const ownPoints = new Set<string>();
   for (const rings of own) for (const ring of rings) for (const [lng, lat] of ring) ownPoints.add(`${lng.toFixed(4)},${lat.toFixed(4)}`);
   const neighbours: Place[] = [];
@@ -387,6 +544,10 @@ export function getNeighbourPlaces(placeId: string): Place[] {
       if (ownPoints.has(key) && !seen.has(key)) { seen.add(key); shared++; if (shared >= 2) break; }
     }
     if (shared >= 2) neighbours.push(place);
+  }
+  for (const id of curatedNeighbourIds(placeId)) {
+    const place = ALL_PLACES.find((candidate) => candidate.id === id);
+    if (place && !neighbours.some((n) => n.id === id)) neighbours.push(place);
   }
   NEIGHBOUR_CACHE.set(placeId, neighbours);
   return neighbours;

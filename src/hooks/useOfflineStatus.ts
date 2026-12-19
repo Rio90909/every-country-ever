@@ -210,7 +210,17 @@ export function useOfflineStatus(busy: boolean): OfflineStatusState {
 
   const applyUpdateNow = useCallback(() => {
     // Consent never overrides another window. The browser owns the queue.
-    queue(true); setUpdateDismissed(false); registrationRef.current?.waiting?.postMessage({type:'SKIP_WAITING'}); setTimeout(()=>location.reload(),800);
+    // Never force a reload on a timer: that can interrupt a quiz or journey.
+    // Reload only when the new service worker actually takes control; if
+    // another EarthQuest tab blocks activation, the queued message tells
+    // the user to close all EarthQuest tabs and reopen.
+    queue(true);
+    setUpdateDismissed(false);
+    const waiting = registrationRef.current?.waiting;
+    if (!waiting) return;
+    const reloadOnControl = () => location.reload();
+    navigator.serviceWorker?.addEventListener('controllerchange', reloadOnControl, { once: true });
+    waiting.postMessage({ type: 'SKIP_WAITING' });
   }, []);
 
   const dismissUpdateNotice = useCallback(() => {

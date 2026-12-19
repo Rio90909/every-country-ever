@@ -30,5 +30,6 @@ export const TEMPERATURE_BINS = [
   { label: '17–23°C warm', color: '#facc15' },
   { label: '9–16°C cool', color: '#84cc16' },
   { label: '0–8°C cold', color: '#38bdf8' },
-  { label: 'Below 0°C freezing', color: '#2563eb' },
+  { label: '-12 to -1°C freezing', color: '#2563eb' },
+  { label: 'Below -12°C polar cold', color: '#e0f2fe' },
 ];

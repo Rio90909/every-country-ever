@@ -182,36 +182,45 @@ function createNeighboursQuestion(target: Place, allPlaces: Place[], isReview: b
 }
 
 function createBorderQuestion(target: Place, allPlaces: Place[], isReview: boolean, rng: () => number): QuizQuestion {
-  // Border Trails: travel from target to a reachable country 2-4 borders away.
+  // Border Trails: only valid routes 2-4 borders away, never start=destination,
+  // and every other shortest first step is excluded from distractors.
   const destinations = shuffleWithRng(allPlaces.filter((p) => {
+    if (p.id === target.id) return false;
     const d = getBorderDistance(target.id, p.id);
     return d !== null && d >= 2 && d <= 4;
   }), rng);
-  const destination = destinations[0] ?? target;
-  const destinationDistance = getBorderDistance(target.id, destination.id) ?? 0;
-  const neighbours = getNeighbourPlaces(target.id);
-  const correct = neighbours.find((p) => getBorderDistance(p.id, destination.id) === destinationDistance - 1) ?? neighbours[0] ?? target;
-  const wrongNeighbours = neighbours.filter((p) => p.id !== correct.id);
-  const others = shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && p.id !== correct.id && p.id !== destination.id && !neighbours.includes(p) && p.continent === target.continent), rng);
-  const distractors = shuffleWithRng([...wrongNeighbours, ...others], rng).slice(0, 3);
-  return {
-    id: `${target.id}-border-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
-    place: correct,
-    mode: 'border',
-    prompt: `Border Trails: travel ${target.flag} ${target.name} → ${destination.flag} ${destination.name}. Which border country is the correct next step?`,
-    options: shuffleWithRng([correct, ...distractors], rng),
-    correctId: correct.id,
-    isReview,
-    comparePlace: destination,
-  };
+  for (const destination of destinations) {
+    const destinationDistance = getBorderDistance(target.id, destination.id) ?? 0;
+    const neighbours = getNeighbourPlaces(target.id);
+    const validNext = neighbours.filter((p) => getBorderDistance(p.id, destination.id) === destinationDistance - 1);
+    if (!validNext.length) continue;
+    const correct = shuffleWithRng(validNext, rng)[0];
+    const validIds = new Set(validNext.map((p) => p.id));
+    const wrong = shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && p.id !== destination.id && !validIds.has(p.id)), rng);
+    const distractors = wrong.slice(0, 3);
+    if (distractors.length < 3) continue;
+    return {
+      id: `${target.id}-border-${isReview ? 'rev' : 'std'}-${Math.floor(rng() * 1e6)}`,
+      place: correct,
+      mode: 'border',
+      prompt: `Border Trails: travel ${target.flag} ${target.name} → ${destination.flag} ${destination.name}. Which country is a correct next step on a shortest land-border route?`,
+      options: shuffleWithRng([correct, ...distractors], rng),
+      correctId: correct.id,
+      isReview,
+      comparePlace: destination,
+    };
+  }
+  // No valid route for this start (e.g. island pair): fall back to Neighbours question.
+  return createNeighboursQuestion(target, allPlaces, isReview, rng);
 }
 
 function createFlagColorsQuestion(target: Place, allPlaces: Place[], isReview: boolean, rng: () => number): QuizQuestion {
-  const targetColors = (getFlagColors(target.id) ?? []).join('|');
+  const colorKey = (id: string) => [...(getFlagColors(id) ?? [])].sort().join('|');
+  const targetColors = colorKey(target.id);
   const seenColorSets = new Set([targetColors]);
   const distractors: Place[] = [];
   for (const candidate of shuffleWithRng(allPlaces.filter((p) => p.id !== target.id && getFlagColors(p.id)), rng)) {
-    const key = getFlagColors(candidate.id)!.join('|');
+    const key = colorKey(candidate.id);
     if (seenColorSets.has(key)) continue;
     seenColorSets.add(key);
     distractors.push(candidate);

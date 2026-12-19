@@ -17,6 +17,10 @@ import {
 import { OfflineStatusState } from '../hooks/useOfflineStatus';
 import { Place, UserProgress } from '../types/earthquest';
 import { OfflineStatus } from './OfflineStatus';
+import { TrueSizeCompare } from './TrueSizeCompare';
+import { GuidedJourneys } from './GuidedJourneys';
+import { Phrasebook } from './Phrasebook';
+import { CultureCards } from './CultureCards';
 import { getNeighbourPlaces } from '../data/geoIndex';
 import {
   DAMAGED_KEY,
@@ -67,6 +71,7 @@ export function LearnView({
   const { learnedIds, weakIds, dailyIds, dailyCompletedIds } = progress;
   const [revealedCardId, setRevealedCardId] = useState<string | null>(null);
   const [learnTab, setLearnTab] = useState<'daily' | 'names' | 'weak' | 'memorized'>('daily');
+  const [showAllDaily, setShowAllDaily] = useState(false);
 
   // Feature A: Progress Export & Import states
   const [backupNotice, setBackupNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(
@@ -343,6 +348,10 @@ export function LearnView({
       </div>
 
       <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4"><h3 className="font-display text-lg font-bold text-white">Virtual Passport</h3><p className="text-xs text-slate-300 mt-1">Stamps collected: {learnedIds.length} countries learned. Learn a country, get its stamp, fill every continent, including hidden countries.</p><p className="mt-3 text-xs font-bold text-amber-200">Continent Passport Progress</p><div className="mt-2 flex flex-wrap gap-1.5">{['Asia','Europe','Africa','North America','South America','Oceania','Antarctica'].map((continent) => { const total = allPlaces.filter((place) => place.continent.split('/').map((part) => part.trim()).includes(continent)).length; const done = allPlaces.filter((place) => learnedSet.has(place.id) && place.continent.split('/').map((part) => part.trim()).includes(continent)).length; return <span key={continent} className="rounded-full border border-amber-300/30 bg-slate-950/50 px-2.5 py-1 text-[11px] font-semibold text-amber-100">{continent}: {done}/{total}</span>; })}</div></div>{/* Offline PWA Readiness & Storage Usage Card */}
+      <TrueSizeCompare allPlaces={allPlaces} />
+      <GuidedJourneys allPlaces={allPlaces} onFocusGlobe={onFocusGlobe} />
+      <Phrasebook allPlaces={allPlaces} />
+      <CultureCards allPlaces={allPlaces} />
       <OfflineStatus offline={offline} />
 
       {/* Compact Progress Backup Card (Feature A) */}
@@ -490,6 +499,10 @@ export function LearnView({
       {/* DAILY 10 CHALLENGE */}
       {learnTab === 'daily' && (
         <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-sky-100">Today's Daily 10: {dailyDoneCount}/{dailyPlaces.length} done. Finish these first, then keep going with all {allPlaces.length}.</span>
+            <button type="button" onClick={() => setShowAllDaily((v) => !v)} aria-expanded={showAllDaily} className="min-h-[40px] shrink-0 rounded-xl border border-sky-400/50 bg-slate-950/40 px-3 text-xs font-bold text-sky-200">{showAllDaily ? 'Show Daily 10 only' : `Show all ${allPlaces.length}`}</button>
+          </div>
           {dailyDoneCount === 10 && (
             <div className="flex items-center gap-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-semibold text-emerald-200">
               <Sparkles className="h-4 w-4 text-emerald-300 shrink-0" />
@@ -497,8 +510,9 @@ export function LearnView({
             </div>
           )}
 
-          {allPlaces.map((place, index) => {
-            const done = dailyCompletedSet.has(place.id);
+          {(showAllDaily ? [...dailyPlaces, ...allPlaces.filter((place) => !dailyIds.includes(place.id))] : dailyPlaces).map((place, index) => {
+            const isDailyPlace = dailyIds.includes(place.id);
+            const done = isDailyPlace ? dailyCompletedSet.has(place.id) : learnedSet.has(place.id);
             const revealed = revealedCardId === place.id;
             return (
               <div
@@ -547,8 +561,8 @@ export function LearnView({
                     </button>
                     <button
                       type="button"
-                      onClick={() => onCompleteDailyPlace(place.id)}
-                      aria-label={done ? `${place.name} completed` : `Mark ${place.name} memorized`}
+                      onClick={() => (isDailyPlace ? onCompleteDailyPlace(place.id) : onToggleLearned(place.id))}
+                      aria-label={done ? `${place.name} completed` : isDailyPlace ? `Mark ${place.name} memorized` : `Mark ${place.name} learned`}
                       className={`flex min-h-[40px] items-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold transition-colors ${
                         done
                           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
@@ -556,7 +570,7 @@ export function LearnView({
                       }`}
                     >
                       <Check className="h-4 w-4" />
-                      <span>{done ? 'Done' : 'Got it'}</span>
+                      <span>{done ? 'Done' : isDailyPlace ? 'Got it' : 'Learn'}</span>
                     </button>
                   </div>
                 </div>
@@ -657,7 +671,10 @@ export function LearnView({
                         Step {index + 1} · Capital: {place.capital} · {place.continent} · {place.language}
                       </div>
                       <div className="text-[11px] text-amber-200/90">
-                        Neighbours: {getNeighbourPlaces(place.id).map((n) => n.name).join(', ') || 'No land neighbours'}
+                        Neighbours: {getNeighbourPlaces(place.id).map((n) => n.name).join(', ') || 'No land neighbours (island or ocean place)'}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Remember: {place.funFact}
                       </div>
                     </div>
                   </button>
