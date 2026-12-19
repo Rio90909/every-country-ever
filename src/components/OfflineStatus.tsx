@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, Download, HardDrive, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
 import { OfflineStatusState } from '../hooks/useOfflineStatus';
 import { formatBytesCompact } from '../pwa/offlineManager';
+import { resetAppCache, resetProgressOnly } from '../pwa/resetApp';
 
 interface OfflineStatusProps {
   offline: OfflineStatusState;
@@ -10,6 +11,7 @@ interface OfflineStatusProps {
 export function OfflineStatus({ offline }: OfflineStatusProps) {
   const [persistFeedback, setPersistFeedback] = useState<string | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
+  const [resetStep, setResetStep] = useState<0|1|2>(0);
 
   const handlePersistClick = async () => {
     const result = await offline.requestPersistence();
@@ -219,6 +221,42 @@ export function OfflineStatus({ offline }: OfflineStatusProps) {
 
       {persistFeedback && <p className="mt-2 text-[11px] text-sky-200">{persistFeedback}</p>}
 
+      <div className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-2.5">
+        <p className="text-xs font-bold text-amber-200">Reset App (clean cache)</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+          If old version or old chunks keep showing, this cleans saved cache files and reloads the
+          fresh latest EarthQuest. Your progress, learned and visited places are kept safe.
+        </p>
+        {resetStep === 0 && (
+          <button type="button" data-testid="reset-app-btn" onClick={() => setResetStep(1)}
+            className="mt-2 min-h-11 w-full rounded-lg bg-amber-400 px-3 text-xs font-bold text-slate-950">
+            Reset App (clean cache)
+          </button>
+        )}
+        {resetStep === 1 && (
+          <div className="mt-2 flex flex-col gap-2">
+            <button type="button" onClick={() => void resetAppCache()}
+              className="min-h-11 rounded-lg bg-amber-400 px-3 text-xs font-bold text-slate-950">
+              Yes, clean cache and reload — keep my progress
+            </button>
+            <button type="button" onClick={() => setResetStep(2)}
+              className="min-h-11 rounded-lg border border-red-500/50 px-3 text-xs font-semibold text-red-200">
+              Also reset my progress…
+            </button>
+            <button type="button" onClick={() => setResetStep(0)} className="min-h-11 text-xs text-slate-300">Cancel</button>
+          </div>
+        )}
+        {resetStep === 2 && (
+          <div className="mt-2 flex flex-col gap-2">
+            <p className="text-[11px] text-red-200">This deletes learned/visited progress on this device. Export first if unsure.</p>
+            <button type="button" onClick={() => void resetProgressOnly()}
+              className="min-h-11 rounded-lg bg-red-500 px-3 text-xs font-bold text-white">
+              Yes, delete progress and reset
+            </button>
+            <button type="button" onClick={() => setResetStep(0)} className="min-h-11 text-xs text-slate-300">Cancel — keep progress</button>
+          </div>
+        )}
+      </div>
       <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
         Deleting browser site data can erase local progress—use Export Progress above to keep a file
         copy.
