@@ -530,14 +530,14 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
 }
 
 
-// V7.23 Clear Map 6: lakes blue, island land, Vatican small outline.
+// V7.24 Clear Map 7: lakes blue, island land, Vatican small outline.
 function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:number,mapStyle:string){
  const xy=(lng:number,lat:number):[number,number]=> [((lng+180)/360)*width,((90-lat)/180)*height];
  ctx.save();
  // Lakes after land fill: country polygons often fill lakes as land.
  for(const lake of LAKE_POLYGONS){ctx.beginPath(); lake.ring.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); ctx.fillStyle='#0369a1'; ctx.fill(); ctx.fill(); ctx.strokeStyle='#075985'; ctx.lineWidth=Math.max(2,width/4096); ctx.stroke();} // V7.22 lakes cutout individually after land/flag, Geneva/Victoria blue
  // Exaggerated island land dots (honest visibility aid, real locations).
- for(const d of SMALL_ISLAND_LAND){const [x,y]=xy(d.lng,d.lat); const rx=Math.min(width/520,Math.max(5,d.r/260*width)); const ry=Math.min(height/520,Math.max(4,d.r/130*height)); // V7.23 Seychelles/island dots visible screen cap, Bahamas/Maldives not 60-70px circles
+ for(const d of SMALL_ISLAND_LAND){const [x,y]=xy(d.lng,d.lat); const placeScale=d.placeId==='maldives'?0.42:d.placeId==='seychelles'?0.5:d.placeId==='bahamas'?0.65:0.8; const rx=Math.min(width/900,Math.max(3,d.r*placeScale/260*width)); const ry=Math.min(height/900,Math.max(2.5,d.r*placeScale/130*height)); // V7.24 dot scale by place, Maldives/Seychelles small // V7.23 Seychelles/island dots visible screen cap, Bahamas/Maldives not 60-70px circles
   for(const ox of [-width,0,width]){ctx.beginPath();ctx.ellipse(x+ox,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle='#16a34a';ctx.fill();ctx.strokeStyle='#052e16';ctx.lineWidth=Math.max(2,width/2048);ctx.stroke();}} // V7.21 saturated island + dark outline all styles
  // Vatican territory exaggerated x18 around exact centre so outline is
  // visible inside Rome; true territory is sub-pixel at globe scale.

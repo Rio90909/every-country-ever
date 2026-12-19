@@ -8,6 +8,7 @@ import { ContinentFilter, Place } from '../types/earthquest';
 import { GlobeLayersState } from '../types/layers';
 import { CameraViewMode } from '../utils/globeCameraController';
 import { filterPlaces } from '../utils/quizEngine';
+import { LAKE_POLYGONS } from '../data/mapDetail'; // V7.24 lake search
 import { CityDetailCard } from './CityDetailCard';
 import { LayersPanel } from './LayersPanel';
 import { PlaceDetailCard } from './PlaceDetailCard';
@@ -90,6 +91,7 @@ export function ExploreView({
     }).slice(0, 12);
   }, [places, searchQuery]);
 
+  const searchedLakes = useMemo(() => { const q=searchQuery.trim().toLowerCase(); if(!q) return []; return LAKE_POLYGONS.filter(l=>l.name.toLowerCase().includes(q)).map(l=>({name:l.name,lat:l.ring.reduce((a,r)=>a+r[1],0)/l.ring.length,lng:l.ring.reduce((a,r)=>a+r[0],0)/l.ring.length})).slice(0,8); },[searchQuery]); // V7.24 Geneva lake search
   const visibleCities = useMemo(() => {
     if (!layers.cities) return [];
     const allowedIds = new Set(layerFilteredPlaces.map((p) => p.id));
@@ -238,6 +240,7 @@ export function ExploreView({
         />
       )}
 
+      {searchedLakes.length > 0 && (<div className="rounded-xl border border-sky-500/30 bg-[#07182B] p-2.5"><p className="text-xs font-semibold text-sky-200">Lake Results ({searchedLakes.length})</p><div className="mt-2 flex flex-wrap gap-1.5">{searchedLakes.map(lake=><button key={lake.name} type="button" onClick={()=>onFocusCoords(lake.lat,lake.lng,lake.name,{view:'city',markerMode:'beacon'})} className="min-h-[34px] rounded-lg border border-sky-500/35 bg-[#0D1E35] px-2.5 text-[11px] font-medium text-sky-100">{lake.name}</button>)}</div></div>)}
       {searchedCities.length > 0 && !selectedCity && (
         <div className="rounded-xl border border-emerald-500/30 bg-[#091527] p-2.5">
           <p className="text-xs font-semibold text-emerald-200">City Results ({searchedCities.length})</p>

@@ -243,6 +243,8 @@ export const STARTER_CITIES: CityRecord[] = [
   {id:'city-world-cape-town',placeId:'south_africa',name:'Cape Town',lat:-33.9249,lng:18.4241,roles:['national-capital'],importance:90,population:null,populationYear:null,fact:'Coastal city below Table Mountain in South Africa.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
   {id:'city-world-sydney',placeId:'australia',name:'Sydney',lat:-33.8688,lng:151.2093,roles:['national-capital'],importance:94,population:null,populationYear:null,fact:'Largest city in Australia around Sydney Harbour.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
   {id:'city-world-wellington',placeId:'new_zealand',name:'Wellington',lat:-41.2865,lng:174.7762,roles:['national-capital'],importance:86,population:null,populationYear:null,fact:'Capital of New Zealand at the south of North Island.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
+  {id:'city-world-geneva',placeId:'switzerland',name:'Geneva',lat:46.2044,lng:6.1432,roles:['cultural-center'],importance:91,population:null,populationYear:null,fact:'City at the western end of Lake Geneva in Switzerland.',sourceIds:['natural-earth-world-atlas'],verification:'verified'}, // V7.24 Geneva city/lake search
+  {id:'city-world-bern',placeId:'switzerland',name:'Bern',lat:46.948,lng:7.4474,roles:['national-capital'],importance:88,population:null,populationYear:null,fact:'Capital city of Switzerland on the Aare River.',sourceIds:['natural-earth-world-atlas'],verification:'verified'},
 ];
 
 export const CITIES_MAP = new Map<string, CityRecord>(STARTER_CITIES.map((c) => [c.id, c]));

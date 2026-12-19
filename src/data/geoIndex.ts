@@ -155,7 +155,7 @@ for (const feat of ATLAS_FEATURES) {
 
 // V7.17 Vatican: 10m atlas polygon is a degenerate quantized line, so use
 // a simplified real territory outline inside Rome for anchor/shape/outline.
-GEOMETRY_BY_PLACE_ID.set('vatican_city', [[[[12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],[12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060]]]]);
+GEOMETRY_BY_PLACE_ID.set('vatican_city', [[[[12.4415,41.9055],[12.4460,41.9075],[12.4515,41.9085],[12.4565,41.9065],[12.4590,41.9035],[12.4575,41.9005],[12.4540,41.8985],[12.4490,41.8975],[12.4445,41.8990],[12.4410,41.9020],[12.4415,41.9055]]]]); // V7.24 Vatican irregular outline inset
 // V7.15 Map Truth: label anchors must sit inside the country's own land,
 // not on its capital (place.lat/lng are capital-ish for many places, which
 // put e.g. the Egypt label near Cairo and Canada's near Ottawa).

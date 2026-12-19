@@ -857,7 +857,7 @@ export function GlobeCanvas({
           }
 
           const projected = projectWorldPointToCssPixels(worldPt, camera, w, h);
-          const forceCountry = place.id===selectedPlaceVal || (camDist<3.35 && ['canada','usa','mexico'].includes(place.id)); // V7.23 country labels true max
+          const forceCountry = place.id===selectedPlaceVal || (camDist<4.45 && ['canada','usa','mexico','taiwan'].includes(place.id)); // V7.24 Canada/Taiwan force max edge clamp
           if (!projected.inViewport && !forceCountry) continue;
           const isSelected = place.id === selectedPlaceVal;
           const offset = geoEntry?.smallIslandOffset;
@@ -906,14 +906,13 @@ export function GlobeCanvas({
             anchorY: projected.y,
             boxWidth,
             boxHeight,
-            priority: computePlaceLabelPriority(
+            priority: forceCountry ? 3000 : computePlaceLabelPriority(
               place,
               isSelected,
               learnedSet.has(place.id),
               weakSet.has(place.id),
               camDist,
-              Math.max(0, 1 - Math.hypot(labelX - w / 2, labelY - h / 2) / Math.max(w, h)),
-            ),
+              Math.max(0, 1 - Math.hypot(labelX - w / 2, labelY - h / 2) / Math.max(w, h))), // V7.24 Canada force max priority
             selected: isSelected || forceCountry,
             isIslandLeader: Boolean(selectedOffset),
             allowShift: camDist < 3.35 || smallPlace,
@@ -1626,7 +1625,8 @@ export function GlobeCanvas({
       />
 
       {layers.mapStyle==='video' && <div data-testid="video-map-motion" aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] overflow-hidden"><div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-sky-300/25 to-transparent" style={{animation:'earthquest-video-sweep 2.8s linear infinite'}} /><style>{`@keyframes earthquest-video-sweep{from{transform:translateX(-120%)}to{transform:translateX(340%)}}`}</style></div>}
-      {selectedPlaceId && (()=>{const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null; return <div data-testid="small-place-inset" className="pointer-events-none absolute left-2.5 top-16 z-10 w-28 rounded-2xl border border-amber-300/60 bg-slate-950/90 p-2 text-center shadow-xl lg:left-4"><svg viewBox="0 0 200 140" className="mx-auto h-20 w-full" role="img" aria-label={`${place.name} enlarged outline`}><path d={path} fill="rgba(34,197,94,.9)" stroke="#052e16" strokeWidth="3"/>{(()=>{const all=SMALL_ISLAND_LAND.filter(d=>d.placeId===place.id);const main=place.id==='seychelles'?all.filter(d=>d.name!=='Aldabra'):all;const far=place.id==='seychelles'?all.filter(d=>d.name==='Aldabra'):[];const lngs=main.map(x=>x.lng),lats=main.map(x=>x.lat);const spanLng=Math.max(.25,Math.max(...lngs)-Math.min(...lngs)),spanLat=Math.max(.25,Math.max(...lats)-Math.min(...lats));return <>{main.map(d=>{const x=28+((d.lng-Math.min(...lngs))/spanLng)*144;const y=24+((Math.max(...lats)-d.lat)/spanLat)*92;return <g key={d.name}><circle cx={x} cy={y} r={15} fill="#22c55e" stroke="#052e16" strokeWidth="2"><title>{d.name}</title></circle><text x={x} y={y+28} textAnchor="middle" fontSize="10" fill="#fff">{d.name}</text></g>;})}{far.map(d=><g key={d.name}><circle cx={28} cy={122} r={8} fill="#22c55e" stroke="#052e16"/><text x={42} y={126} fontSize="10" fill="#fff">{d.name} far SW</text></g>)}</>;})()}</svg>{/* V7.23 Seychelles land dots inset main islands crop Aldabra separate */}<p className="text-[11px] font-bold text-white">{place.flag} {place.name}</p><p className="text-[10px] text-slate-300">Enlarged outline · {place.lat.toFixed(4)}°, {place.lng.toFixed(4)}°</p></div>;})()}
+      {layers.trueSize && <div data-testid="true-size-ghost-overlay" className="pointer-events-none absolute right-2.5 top-16 z-10 w-40 rounded-2xl border border-sky-300/60 bg-slate-950/85 p-2 text-center shadow-xl"><p className="text-[11px] font-bold text-sky-100">True Size ghost overlay</p><svg viewBox="0 0 200 120" className="mx-auto h-24 w-full" role="img" aria-label="Greenland true size compared with India ghost outline"><path d={getPlaceShapePath('india') ?? ''} fill="rgba(56,189,248,.18)" stroke="#38bdf8" strokeWidth="2"/><path d={getPlaceShapePath('greenland') ?? ''} fill="rgba(250,204,21,.35)" stroke="#facc15" strokeWidth="2" transform="translate(55,28) scale(.45)"/></svg><p className="text-[10px] text-slate-200">Yellow Greenland ghost at true scale is smaller than blue India outline. Globe keeps true proportions; use Learn True Size Drag to move outlines.</p></div>} {/* V7.24 True Size overlay layer persistence */}
+      {selectedPlaceId && (()=>{const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null; return <div data-testid="small-place-inset" className="pointer-events-none absolute left-2.5 top-16 z-10 w-28 rounded-2xl border border-amber-300/60 bg-slate-950/90 p-2 text-center shadow-xl lg:left-4"><svg viewBox="0 0 200 140" className="mx-auto h-20 w-full" role="img" aria-label={`${place.name} enlarged outline`}><path d={path} fill="rgba(34,197,94,.9)" stroke="#052e16" strokeWidth="3"/>{(()=>{const all=SMALL_ISLAND_LAND.filter(d=>d.placeId===place.id);const main=place.id==='seychelles'?all.filter(d=>d.name!=='Aldabra'):all;const far=place.id==='seychelles'?all.filter(d=>d.name==='Aldabra'):[];const lngs=main.map(x=>x.lng),lats=main.map(x=>x.lat);const spanLng=Math.max(.25,Math.max(...lngs)-Math.min(...lngs)),spanLat=Math.max(.25,Math.max(...lats)-Math.min(...lats));return <>{main.map((d,i)=>{const x=34+((d.lng-Math.min(...lngs))/spanLng)*132;const y=26+((Math.max(...lats)-d.lat)/spanLat)*82;const r=Math.max(4,Math.min(10,d.r*52));const lx=Math.min(168,Math.max(32,x+(i%2?18:-18)));const ly=Math.min(128,Math.max(14,y+(i%2?-14:20)));return <g key={d.name}><line x1={x} y1={y} x2={lx} y2={ly-3} stroke="#fbbf24" strokeWidth="1"/><circle cx={x} cy={y} r={r} fill="#22c55e" stroke="#052e16" strokeWidth="2"><title>{d.name}</title></circle><text x={lx} y={ly} textAnchor="middle" fontSize="9" fill="#fff">{d.name}</text></g>;})} /* V7.24 inset dot scale by place labels leader no collide */{far.map(d=><g key={d.name}><circle cx={28} cy={122} r={5} fill="#22c55e" stroke="#052e16"/><text x={42} y={126} fontSize="10" fill="#fff">{d.name} far SW</text></g>)}</>;})()}</svg>{/* V7.23 Seychelles land dots inset main islands crop Aldabra separate */}<p className="text-[11px] font-bold text-white">{place.flag} {place.name}</p><p className="text-[10px] text-slate-300">Enlarged outline · {place.lat.toFixed(4)}°, {place.lng.toFixed(4)}°</p></div>;})()}
 
       {/* Reset View Control (bottom-left of globe viewport) */}
       <div

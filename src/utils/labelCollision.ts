@@ -170,14 +170,14 @@ export function resolveScreenLabels(
       : [[0,0]];
     let placed: {x:number;y:number;rect:Rect2D}|null=null;
     for (const [dx,dy] of shifts) {
-      const x=Math.min(Math.max(item.x+dx,item.boxWidth/2+28),Math.max(item.boxWidth/2+28,viewportWidth-item.boxWidth/2-28));
-      const y=Math.min(Math.max(item.y+dy,item.boxHeight/2+28),Math.max(item.boxHeight/2+28,viewportHeight-item.boxHeight/2-28));
+      const x=Math.min(Math.max(item.x+dx,item.boxWidth/2+36),Math.max(item.boxWidth/2+36,viewportWidth-item.boxWidth/2-36));
+      const y=Math.min(Math.max(item.y+dy,item.boxHeight/2+36),Math.max(item.boxHeight/2+36,viewportHeight-item.boxHeight/2-36));
       const rect:Rect2D={x:x-item.boxWidth/2,y:y-item.boxHeight/2,width:item.boxWidth,height:item.boxHeight};
       if (reservedRects.some((r) => rectsIntersect(rect, r, 2))) continue;
       if (occupied.some((r) => rectsIntersect(rect, r, collisionPadding))) continue;
       placed={x,y,rect}; break;
     }
-    if (!placed && item.selected){const x=Math.min(Math.max(item.x,item.boxWidth/2+28),Math.max(item.boxWidth/2+28,viewportWidth-item.boxWidth/2-28));const y=Math.min(Math.max(item.y,item.boxHeight/2+28),Math.max(item.boxHeight/2+28,viewportHeight-item.boxHeight/2-28));placed={x,y,rect:{x:x-item.boxWidth/2,y:y-item.boxHeight/2,width:item.boxWidth,height:item.boxHeight}};} // V7.22 selected city/country always, edge reserved
+    if (!placed && item.selected){const x=Math.min(Math.max(item.x,item.boxWidth/2+36),Math.max(item.boxWidth/2+36,viewportWidth-item.boxWidth/2-36));const y=Math.min(Math.max(item.y,item.boxHeight/2+36),Math.max(item.boxHeight/2+36,viewportHeight-item.boxHeight/2-36));placed={x,y,rect:{x:x-item.boxWidth/2,y:y-item.boxHeight/2,width:item.boxWidth,height:item.boxHeight}};} // V7.22 selected city/country always, edge reserved
     if (!placed) continue;
     const rect=placed.rect;
 

@@ -1,11 +1,10 @@
-// V7.23 Clear Map 6 detail overlay.
+// V7.24 Clear Map 7 detail overlay.
 // Curated simplified real-world lake outlines and small-island land points.
 // These are visibility aids at globe scale: island dots are honestly
 // exaggerated, lake polygons are simplified, coordinates are real places.
 export const VATICAN_CENTER = { lat: 41.9022, lng: 12.4539 } as const;
-export const VATICAN_OUTLINE: number[][] = [
-  [12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],
-  [12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060],
+export const VATICAN_OUTLINE: number[][] = [ // V7.24 irregular territory outline, not generic hexagon
+  [12.4415,41.9055],[12.4460,41.9075],[12.4515,41.9085],[12.4565,41.9065],[12.4590,41.9035],[12.4575,41.9005],[12.4540,41.8985],[12.4490,41.8975],[12.4445,41.8990],[12.4410,41.9020],[12.4415,41.9055],
 ];
 
 export interface LakePolygon { name: string; ring: number[][] }
@@ -14,11 +13,11 @@ export interface LakePolygon { name: string; ring: number[][] }
 export const LAKE_POLYGONS: LakePolygon[] = [
   {name:'Lake Victoria',ring:[[31.8,-0.2],[32.8,-0.1],[33.9,-0.4],[34.0,-1.2],[33.5,-2.2],[32.6,-2.9],[31.7,-2.7],[31.6,-1.4],[31.8,-0.2]]},
   {name:'Lake Geneva',ring:[[5.82,46.08],[6.15,46.28],[6.55,46.52],[7.02,46.72],[7.42,46.62],[7.28,46.38],[6.75,46.22],[6.12,45.98],[5.82,46.08]]}, // V7.22 Geneva enlarged crescent, correct SW-NE order
-  {name:'Lake Superior',ring:[[-92.1,46.75],[-90.5,46.95],[-88.5,47.05],[-86.8,46.95],[-85.2,46.85],[-84.55,46.55],[-84.9,46.45],[-86.2,46.55],[-87.8,46.75],[-89.8,46.85],[-91.5,46.65],[-92.1,46.75]]}, // V7.23 Great Lakes polygon detail
-  {name:'Lake Michigan',ring:[[-87.0,45.85],[-86.7,45.7],[-86.1,44.8],[-86.25,43.6],[-86.55,42.4],[-87.05,41.65],[-87.55,42.2],[-87.85,43.4],[-87.95,44.6],[-87.6,45.5],[-87.0,45.85]]},
-  {name:'Lake Huron',ring:[[-84.6,46.35],[-83.4,46.15],[-82.2,45.95],[-81.65,45.25],[-81.75,44.55],[-82.05,43.75],[-82.45,43.0],[-82.9,43.35],[-83.6,43.95],[-84.25,44.85],[-84.55,45.7],[-84.6,46.35]]},
-  {name:'Lake Erie',ring:[[-83.45,42.25],[-82.6,42.35],[-81.7,42.45],[-80.6,42.55],[-79.75,42.75],[-78.92,42.88],[-78.95,42.55],[-79.65,42.25],[-80.55,42.05],[-81.65,41.72],[-82.65,41.62],[-83.25,41.85],[-83.45,42.25]]}, // V7.23 Erie separate detailed, Niagara gap
-  {name:'Lake Ontario',ring:[[-79.85,43.62],[-79.15,43.72],[-78.2,43.82],[-77.25,43.92],[-76.45,43.88],[-76.12,43.68],[-76.55,43.42],[-77.45,43.28],[-78.55,43.22],[-79.45,43.32],[-79.85,43.62]]}, // V7.23 Ontario separate detailed
+  {name:'Lake Superior',ring:[[-92.2,46.8],[-91.8,47.0],[-90.8,46.9],[-89.8,46.9],[-88.9,46.8],[-88.0,46.9],[-87.0,46.9],[-86.0,46.8],[-85.0,46.9],[-84.6,46.6],[-84.8,46.4],[-85.6,46.5],[-86.5,46.6],[-87.5,46.8],[-88.5,46.7],[-89.6,46.8],[-90.7,46.8],[-91.7,46.7],[-92.2,46.8]]}, // V7.23 Great Lakes polygon detail
+  {name:'Lake Michigan',ring:[[-87.0,45.9],[-86.6,45.8],[-86.2,45.2],[-86.1,44.5],[-86.3,43.7],[-86.6,42.8],[-87.0,41.7],[-87.6,41.8],[-87.9,42.6],[-88.0,43.5],[-87.9,44.4],[-87.6,45.3],[-87.2,45.8],[-87.0,45.9]]},
+  {name:'Lake Huron',ring:[[-84.6,46.4],[-83.8,46.3],[-82.8,46.1],[-82.0,45.8],[-81.6,45.2],[-81.8,44.6],[-82.1,43.9],[-82.4,43.0],[-82.9,43.2],[-83.5,43.8],[-84.0,44.5],[-84.4,45.3],[-84.6,46.0],[-84.6,46.4]]},
+  {name:'Lake Erie',ring:[[-83.5,42.3],[-82.8,42.4],[-82.0,42.5],[-81.2,42.6],[-80.4,42.6],[-79.7,42.8],[-78.9,42.9],[-79.0,42.6],[-79.8,42.3],[-80.7,42.1],[-81.7,41.8],[-82.7,41.7],[-83.3,41.9],[-83.5,42.3]]}, // V7.23 Erie separate detailed, Niagara gap
+  {name:'Lake Ontario',ring:[[-79.9,43.6],[-79.2,43.7],[-78.3,43.8],[-77.3,43.9],[-76.5,43.9],[-76.1,43.7],[-76.6,43.4],[-77.5,43.3],[-78.6,43.2],[-79.5,43.3],[-79.9,43.6]]}, // V7.23 Ontario separate detailed
   {name:'Lake Tanganyika',ring:[[29.2,-3.4],[29.6,-4.5],[29.7,-6.0],[29.5,-7.5],[29.8,-8.8],[30.3,-8.7],[30.1,-6.5],[29.8,-4.8],[29.2,-3.4]]},
   {name:'Lake Malawi',ring:[[34.2,-9.6],[34.8,-10.5],[35.0,-12.0],[34.9,-13.8],[34.6,-14.5],[34.4,-12.5],[34.1,-10.8],[34.2,-9.6]]},
   {name:'Lake Chad',ring:[[13.8,12.8],[14.8,12.9],[15.2,12.4],[14.6,11.9],[13.7,12.2],[13.8,12.8]]},
@@ -46,7 +45,7 @@ export interface IslandLandDot { placeId: string; name: string; lat: number; lng
 // Real island locations; r is degrees radius exaggerated for globe visibility.
 export const SMALL_ISLAND_LAND: IslandLandDot[] = [
   // Seychelles
-  {placeId:'seychelles',name:'Mahe',lat:-4.68,lng:55.48,r:.22},{placeId:'seychelles',name:'Praslin',lat:-4.33,lng:55.74,r:.16},{placeId:'seychelles',name:'La Digue',lat:-4.36,lng:55.83,r:.11},{placeId:'seychelles',name:'Aldabra',lat:-9.42,lng:46.42,r:.16},
+  {placeId:'seychelles',name:'Mahe',lat:-4.68,lng:55.48,r:.10},{placeId:'seychelles',name:'Praslin',lat:-4.33,lng:55.74,r:.075},{placeId:'seychelles',name:'La Digue',lat:-4.36,lng:55.83,r:.05},{placeId:'seychelles',name:'Aldabra',lat:-9.42,lng:46.42,r:.08},
   // Bahamas chain
   {placeId:'bahamas',name:'Grand Bahama',lat:26.65,lng:-78.55,r:.22},{placeId:'bahamas',name:'Abaco',lat:26.45,lng:-77.1,r:.2},{placeId:'bahamas',name:'New Providence',lat:25.05,lng:-77.35,r:.18},{placeId:'bahamas',name:'Eleuthera',lat:25.15,lng:-76.15,r:.18},{placeId:'bahamas',name:'Andros',lat:24.7,lng:-77.95,r:.24},{placeId:'bahamas',name:'Exuma',lat:23.6,lng:-75.9,r:.18},{placeId:'bahamas',name:'Long Island Bahamas',lat:23.25,lng:-75.15,r:.17},{placeId:'bahamas',name:'Inagua',lat:21.05,lng:-73.3,r:.18},
   // Lesser Antilles / Caribbean small
@@ -54,7 +53,7 @@ export const SMALL_ISLAND_LAND: IslandLandDot[] = [
   // Pacific
   {placeId:'samoa',name:'Upolu',lat:-13.92,lng:-171.75,r:.2},{placeId:'samoa',name:'Savaii',lat:-13.62,lng:-172.42,r:.22},{placeId:'tonga',name:'Tongatapu',lat:-21.18,lng:-175.18,r:.17},{placeId:'tonga',name:'Vavau',lat:-18.65,lng:-173.98,r:.15},{placeId:'tonga',name:'Haapai',lat:-19.8,lng:-174.35,r:.14},{placeId:'fiji',name:'Viti Levu',lat:-17.8,lng:178.0,r:.26},{placeId:'fiji',name:'Vanua Levu',lat:-16.6,lng:179.3,r:.24},{placeId:'vanuatu',name:'Efate',lat:-17.7,lng:168.45,r:.18},{placeId:'vanuatu',name:'Espiritu Santo',lat:-15.4,lng:166.9,r:.22},{placeId:'solomon_islands',name:'Guadalcanal',lat:-9.6,lng:160.05,r:.24},{placeId:'solomon_islands',name:'Malaita',lat:-9.0,lng:161.0,r:.2},{placeId:'kiribati',name:'Tarawa',lat:1.43,lng:173.0,r:.16},{placeId:'nauru',name:'Nauru',lat:-0.52,lng:166.92,r:.16},{placeId:'tuvalu',name:'Funafuti',lat:-8.52,lng:179.2,r:.15},{placeId:'palau',name:'Babeldaob',lat:7.55,lng:134.58,r:.17},{placeId:'micronesia',name:'Pohnpei',lat:6.9,lng:158.22,r:.17},{placeId:'marshall_islands',name:'Majuro',lat:7.12,lng:171.27,r:.16},
   // Maldives atolls north-south chain
-  {placeId:'maldives',name:'Haa Alifu',lat:6.9,lng:73.15,r:.15},{placeId:'maldives',name:'Male Atoll',lat:4.2,lng:73.5,r:.16},{placeId:'maldives',name:'Ari Atoll',lat:3.9,lng:72.85,r:.15},{placeId:'maldives',name:'Laamu',lat:1.9,lng:73.45,r:.14},{placeId:'maldives',name:'Addu',lat:-0.65,lng:73.15,r:.15},
+  {placeId:'maldives',name:'Haa Alifu',lat:6.9,lng:73.15,r:.07},{placeId:'maldives',name:'Male Atoll',lat:4.2,lng:73.5,r:.075},{placeId:'maldives',name:'Ari Atoll',lat:3.9,lng:72.85,r:.07},{placeId:'maldives',name:'Laamu',lat:1.9,lng:73.45,r:.065},{placeId:'maldives',name:'Addu',lat:-0.65,lng:73.15,r:.07},
   // Other speck states
   {placeId:'mauritius',name:'Mauritius',lat:-20.25,lng:57.55,r:.18},{placeId:'comoros',name:'Grande Comore',lat:-11.65,lng:43.87,r:.17},{placeId:'comoros',name:'Anjouan',lat:-12.2,lng:44.42,r:.15},{placeId:'sao_tome_and_principe',name:'Sao Tome',lat:0.25,lng:6.6,r:.16},{placeId:'sao_tome_and_principe',name:'Principe',lat:1.62,lng:7.42,r:.12},{placeId:'cabo_verde',name:'Santiago Cabo Verde',lat:15.1,lng:-23.62,r:.16},{placeId:'cabo_verde',name:'Sao Vicente',lat:16.85,lng:-24.98,r:.14},{placeId:'malta',name:'Malta',lat:35.9,lng:14.42,r:.15},{placeId:'malta',name:'Gozo',lat:36.05,lng:14.25,r:.11},{placeId:'singapore',name:'Singapore',lat:1.35,lng:103.82,r:.15},{placeId:'bahrain',name:'Bahrain',lat:26.07,lng:50.55,r:.15},{placeId:'qatar',name:'Qatar peninsula',lat:25.3,lng:51.2,r:.16},
 ];
