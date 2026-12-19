@@ -41,6 +41,6 @@ test('journeys wired once in Learn with globe fly-to and one badge', () => {
   assert.ok(component.includes('onFocusGlobe'), 'globe fly-to missing');
   assert.ok(component.includes('final quiz'), 'end quiz missing');
   assert.ok(component.includes('earthquest-journeys-done'), 'finished journeys must be remembered');
-  assert.equal(hud.split('V7.31 Clear Names 5').length - 1, 1, 'exactly one V7.11 badge');
+  assert.equal(hud.split('V7.32 Passport').length - 1, 1, 'exactly one V7.11 badge');
   assert.ok(!hud.includes('V7.10'), 'old badge must be gone');
 });

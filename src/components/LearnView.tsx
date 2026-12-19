@@ -21,7 +21,8 @@ import { TrueSizeCompare } from './TrueSizeCompare';
 import { GuidedJourneys } from './GuidedJourneys';
 import { Phrasebook } from './Phrasebook';
 import { CultureCards } from './CultureCards';
-import { CompareCountries } from './CompareCountries'; // V7.30 Clear Names 4 Countries
+import { CompareCountries } from './CompareCountries';
+import { Passport } from './Passport';
 import { getNeighbourPlaces } from '../data/geoIndex';
 import {
   DAMAGED_KEY,
@@ -348,9 +349,9 @@ export function LearnView({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-4"><h3 className="font-display text-lg font-bold text-white">Virtual Passport</h3><p className="text-xs text-slate-300 mt-1">Stamps collected: {learnedIds.length} countries learned. Learn a country, get its stamp, fill every continent, including hidden countries.</p><p className="mt-3 text-xs font-bold text-amber-200">Continent Passport Progress</p><div className="mt-2 flex flex-wrap gap-1.5">{['Asia','Europe','Africa','North America','South America','Oceania','Antarctica'].map((continent) => { const total = allPlaces.filter((place) => place.continent.split('/').map((part) => part.trim()).includes(continent)).length; const done = allPlaces.filter((place) => learnedSet.has(place.id) && place.continent.split('/').map((part) => part.trim()).includes(continent)).length; return <span key={continent} className="rounded-full border border-amber-300/30 bg-slate-950/50 px-2.5 py-1 text-[11px] font-semibold text-amber-100">{continent}: {done}/{total}</span>; })}</div></div>{/* Offline PWA Readiness & Storage Usage Card */}
+      <div id="learn-passport" className="scroll-mt-28"><Passport allPlaces={allPlaces} progress={progress} onFocusGlobe={onFocusGlobe} /></div>{/* Offline PWA Readiness & Storage Usage Card */}
       <nav aria-label="Learn tools" className="flex flex-wrap gap-1.5">
-        {[['learn-daily','Daily 10'], ['learn-true-size', 'True Size Drag'], ['learn-journeys', 'Journeys'], ['learn-phrasebook', 'Phrasebook'], ['learn-culture', 'Culture Cards'], ['learn-compare', 'Compare']].map(([id, label]) => (
+        {[['learn-daily','Daily 10'], ['learn-true-size', 'True Size Drag'], ['learn-journeys', 'Journeys'], ['learn-phrasebook', 'Phrasebook'], ['learn-culture', 'Culture Cards'], ['learn-compare', 'Compare'], ['learn-passport', 'Passport']].map(([id, label]) => (
           <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="scroll-mt-28 min-h-[38px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-bold text-sky-200">{label}</button>
         ))}
       </nav>
