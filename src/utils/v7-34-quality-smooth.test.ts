@@ -13,7 +13,7 @@ test('V7.34 custom flags: five places, no parent flag in text contexts', () => {
   for (const id of FIVE) {
     const place = ALL_PLACES.find((p) => p.id === id)!;
     assert.ok(place, id);
-    assert.equal(flagText(place), '', `${id} must not show parent flag`);
+    assert.ok(flagText(place).trim() && !flagText(place).includes(place.flag), `${id} stripes, not blank/parent`); // V7.35
     assert.ok(getFlagColors(id)?.length, `${id} flag colours`);
   }
   const pakistan = ALL_PLACES.find((p) => p.id === 'pakistan')!;
@@ -50,5 +50,5 @@ test('V7.34 smoothness: lazy tab views + detail card, map quality kept', () => {
   assert.match(read('src/utils/earthTextures.ts'), /countries-10m/);
   // PWA offline manifest includes lazy chunks, not only entry.
   assert.match(read('vite.config.ts'), /assets\\\/\[\\w-\]\+\\\.\(js\|css\)/);
-  assert.equal(read('src/components/TopHud.tsx').split('V7.34 Quality+Smooth').length - 1, 1);
+  assert.equal(read('src/components/TopHud.tsx').split('V7.35 Custom Flags Everywhere').length - 1, 1);
 });

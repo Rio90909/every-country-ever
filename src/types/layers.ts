@@ -62,6 +62,7 @@ export interface ProjectedLabel {
   kind: 'country-name' | 'flag' | 'combined' | 'city';
   text: string;
   flag?: string;
+  customFlagId?: string; // V7.35 canvas-drawn custom flag (no emoji)
   x: number;
   y: number;
   anchorX: number;

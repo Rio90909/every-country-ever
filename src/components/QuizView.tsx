@@ -1,4 +1,4 @@
-import { PlaceFlag, flagText } from './PlaceFlag';
+import { PlaceFlag } from './PlaceFlag';
 import { useEffect } from 'react';
 import { ArrowRight, Check, Flame, RotateCcw, Trophy, Volume2, X } from 'lucide-react';
 import { getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
@@ -295,7 +295,7 @@ export function QuizView({
           <div className="py-1">
             <p className="text-xs text-slate-400 mb-0.5">
               {current.mode === 'capital'
-                ? `${flagText(current.place)}${current.place.continent}`
+                ? <><PlaceFlag place={current.place} /> {current.place.continent}</>
                 : current.mode === 'flagcolors'
                   ? 'Paint the Flag · Real flag colours'
                   : current.mode === 'neighbours'
@@ -330,7 +330,7 @@ export function QuizView({
             }
           }
 
-          const optionText = current.mode === 'capital' ? opt.capital : current.mode === 'flagcolors' ? (getFlagColors(opt.id)?.join(' + ') ?? opt.name) : current.mode === 'bigger' ? `${flagText(opt)}${opt.name}` : opt.name;
+          const optionText = current.mode === 'capital' ? opt.capital : current.mode === 'flagcolors' ? (getFlagColors(opt.id)?.join(' + ') ?? opt.name) : opt.name;
 
           return (
             <button
@@ -341,7 +341,7 @@ export function QuizView({
               data-testid={`quiz-option-${opt.id}`}
               className={`flex min-h-[44px] w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2 text-left text-sm font-semibold transition-colors ${btnStyle}`}
             >
-              <span className="truncate">{optionText}</span>
+              <span className="truncate">{current.mode === 'bigger' ? <><PlaceFlag place={opt} /> {optionText}</> : optionText}</span>
               {answered && isThisCorrect && <Check className="h-4 w-4 text-emerald-300 shrink-0" />}
               {answered && isThisSelected && !isThisCorrect && (
                 <X className="h-4 w-4 text-rose-300 shrink-0" />

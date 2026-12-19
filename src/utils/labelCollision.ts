@@ -17,6 +17,7 @@ export interface ScreenLabelCandidate {
   kind: ProjectedLabel['kind'];
   text: string;
   flag?: string;
+  customFlagId?: string;
   x: number;
   y: number;
   anchorX: number;
@@ -195,6 +196,7 @@ export function resolveScreenLabels(
       kind: item.kind,
       text: item.text,
       flag: item.flag,
+      customFlagId: item.customFlagId,
       x: placed.x,
       y: placed.y,
       anchorX: item.anchorX,

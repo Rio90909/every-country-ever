@@ -1,4 +1,4 @@
-import { PlaceFlag, flagText } from './PlaceFlag';
+import { CUSTOM_FLAG_IDS, PlaceFlag, flagText } from './PlaceFlag';
 import { MutableRefObject, useEffect, useRef, useState } from 'react';
 import { Minus, Plus, RotateCcw } from 'lucide-react';
 import * as THREE from 'three';
@@ -880,14 +880,15 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
             ? '600 12px ui-sans-serif, system-ui, -apple-system, sans-serif'
             : '500 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif';
 
+          const customFlagId = allowFlag && CUSTOM_FLAG_IDS.has(place.id) ? place.id : undefined; // V7.35 canvas chip, never blank/parent
           const displayText =
             kind === 'combined'
-              ? `${flagText(place)}${place.name}`
+              ? customFlagId ? place.name : `${flagText(place)}${place.name}`
               : kind === 'country-name'
                 ? place.name
                 : flagText(place).trim() || place.name;
           const boxWidth =
-            kind === 'flag' ? 24 : Math.ceil(ctx.measureText(displayText).width + 14);
+            kind === 'flag' ? 24 : Math.ceil(ctx.measureText(displayText).width + 14 + (customFlagId && kind === 'combined' ? 23 : 0));
           const boxHeight = 20;
 
           if (!isSelected && camDist > 3.9) {
@@ -902,7 +903,8 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
             id: `place:${place.id}:${kind}`,
             kind,
             text: place.name,
-            flag: allowFlag ? (flagText(place).trim() || undefined) : undefined,
+            flag: allowFlag && !customFlagId ? (flagText(place).trim() || undefined) : undefined,
+            customFlagId,
             x: labelX,
             y: labelY,
             anchorX: projected.x,

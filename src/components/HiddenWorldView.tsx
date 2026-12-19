@@ -1,4 +1,4 @@
-import { PlaceFlag, flagText } from './PlaceFlag';
+import { PlaceFlag } from './PlaceFlag';
 import { useMemo, useState, Suspense, lazy } from 'react';
 import { CheckCircle2, MapPin } from 'lucide-react';
 import { Place, RecognitionStatus } from '../types/earthquest';
@@ -62,7 +62,12 @@ export function HiddenWorldView({
       </div>
 
       <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs leading-relaxed text-amber-100">
-        <strong className="text-white">Hidden names to memorize ({hiddenPlaces.length}):</strong> {hiddenPlaces.map((place) => `${flagText(place)}${place.name}`).join(' · ')}
+        <strong className="text-white">Hidden names to memorize ({hiddenPlaces.length}):</strong>{' '}
+        {hiddenPlaces.map((place, i) => (
+          <span key={place.id}>
+            {i > 0 ? ' · ' : ''}<PlaceFlag place={place} /> {place.name}
+          </span>
+        ))}
       </div>
 
       <div role="group" aria-label="Filter hidden places by status" className="flex flex-wrap gap-1.5">

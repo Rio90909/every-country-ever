@@ -1,4 +1,5 @@
 import { ProjectedLabel } from '../types/layers';
+import { CUSTOM_FLAG_CHIP_H, CUSTOM_FLAG_CHIP_W, drawCustomFlagCanvas } from './customFlags';
 
 export function renderProjectedLabelsCanvas(
   ctx: CanvasRenderingContext2D,
@@ -28,7 +29,7 @@ export function renderProjectedLabelsCanvas(
       ctx.restore();
     }
 
-    if (label.kind === 'flag' && label.flag) {
+    if (label.kind === 'flag' && (label.flag || label.customFlagId)) {
       ctx.font = '15px ui-sans-serif, system-ui, sans-serif';
       const padX = 5;
       const boxW = 24;
@@ -42,8 +43,12 @@ export function renderProjectedLabelsCanvas(
       ctx.roundRect(rx, ry, boxW, boxH, 6);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(label.flag, label.x, label.y + 0.5);
+      if (label.customFlagId) {
+        drawCustomFlagCanvas(ctx, label.customFlagId, label.x - CUSTOM_FLAG_CHIP_W / 2, label.y - CUSTOM_FLAG_CHIP_H / 2, CUSTOM_FLAG_CHIP_W, CUSTOM_FLAG_CHIP_H);
+      } else if (label.flag) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(label.flag, label.x, label.y + 0.5);
+      }
       void padX;
       continue;
     }
@@ -65,7 +70,8 @@ export function renderProjectedLabelsCanvas(
         : '700 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif';
 
     const textWidth = ctx.measureText(displayText).width;
-    const boxW = Math.ceil(textWidth + (isContinent ? 22 : 14));
+    const chipW = label.customFlagId && label.kind === 'combined' ? CUSTOM_FLAG_CHIP_W + 5 : 0; // V7.35 custom flag chip left of name
+    const boxW = Math.ceil(textWidth + chipW + (isContinent ? 22 : 14));
     const boxH = isContinent ? 26 : isCity ? 18 : 20;
     const rx = label.x - boxW / 2;
     const ry = label.y - boxH / 2;
@@ -92,6 +98,11 @@ export function renderProjectedLabelsCanvas(
     ctx.stroke();
 
     ctx.fillStyle = isContinent ? '#0f172a' : label.selected ? '#fef08a' : isCity ? '#a7f3d0' : '#ffffff'; // V7.26 white text only on dark pill, continent dark on light
-    ctx.fillText(displayText, label.x, label.y + 0.5);
+    if (chipW && label.customFlagId) {
+      drawCustomFlagCanvas(ctx, label.customFlagId, rx + 7, label.y - CUSTOM_FLAG_CHIP_H / 2, CUSTOM_FLAG_CHIP_W, CUSTOM_FLAG_CHIP_H);
+      ctx.fillText(displayText, label.x + chipW / 2, label.y + 0.5);
+    } else {
+      ctx.fillText(displayText, label.x, label.y + 0.5);
+    }
   }
 }

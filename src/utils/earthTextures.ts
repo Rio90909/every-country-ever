@@ -8,6 +8,7 @@ import { estimateSeasonalTempC, temperatureColor } from '../data/temperature';
 import type { MapStyleMode } from '../types/layers';
 import { ALL_PLACES } from '../utils/placeRegistry';
 import { LAKE_POLYGONS, SMALL_ISLAND_LAND, TAIWAN_OUTLINE, VATICAN_OUTLINE } from '../data/mapDetail';
+import { CUSTOM_FLAG_IDS, drawCustomFlagCanvas } from './customFlags';
 
 interface RingCoord {
   lng: number;
@@ -361,6 +362,10 @@ function* buildBase(W: number, H: number): Generator<void, HTMLCanvasElement> {
       ctx.translate(dx, 0);
       ctx.fillStyle = item.base;
       if (!FLAG_SHEET || !rect || item.code === 'NP') ctx.fill(item.path, 'evenodd');
+      if (CUSTOM_FLAG_IDS.has(item.id)) { // V7.35 Flag Mode custom flag fill, never parent/neutral
+        ctx.clip(item.path, 'evenodd');
+        drawCustomFlagCanvas(ctx, item.id, item.x, item.y, item.width, item.height);
+      }
       if (FLAG_SHEET && rect) {
         ctx.clip(item.path, 'evenodd');
         const [sx, sy, sw, sh] = rect;
