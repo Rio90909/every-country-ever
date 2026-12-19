@@ -273,7 +273,7 @@ export function computeLabelAnchor(place: Place): { lat: number; lng: number } {
   }
   // Verify against full ring; sampled anchor can miss tiny islands.
   const fullInside = (lat:number,lng:number)=>pointInRing(fullOuter,lat,lng,refLng) && !largest!.slice(1).some((hole)=>pointInRing(hole,lat,lng,refLng));
-  if (!best || !fullInside(best.lat,best.lng)) {
+  if (!best || !fullInside((best as {lat:number}).lat,(best as {lng:number}).lng)) {
     const fLat = fullOuter.reduce((a,c)=>a+c[1],0)/fullOuter.length;
     const fLng = fullOuter.reduce((a,c)=>a+refLng+wrapLngDelta(c[0]-refLng),0)/fullOuter.length;
     const cands:[number,number][]=[[fLat,fLng]];
