@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { PHRASE_PACKS, phrasePackForLanguage } from '../data/phrasebook';
 import { ALL_PLACES } from './placeRegistry';
 
-// V7.16 Map Truth 2: every pack complete, places matched only by the
+// V7.18 Culture: every pack complete, places matched only by the
 // language in their own record, uncovered places honestly return null.
 
 test('every phrase pack is complete with numbers 1-10', () => {
@@ -42,6 +42,6 @@ test('phrasebook wired once in Learn with listen buttons and one badge', () => {
   assert.equal(learn.split('<Phrasebook').length - 1, 1, 'Phrasebook must appear once in Learn');
   assert.ok(component.includes('speechSynthesis'), 'listen buttons missing');
   assert.ok(component.includes('not in the phrasebook yet'), 'honest uncovered message missing');
-  assert.equal(hud.split('V7.16 Map Truth 2').length - 1, 1, 'exactly one V7.12 badge');
+  assert.equal(hud.split('V7.18 Culture').length - 1, 1, 'exactly one V7.12 badge');
   assert.ok(!hud.includes('V7.11'), 'old badge must be gone');
 });

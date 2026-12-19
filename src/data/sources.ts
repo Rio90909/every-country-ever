@@ -97,7 +97,7 @@ export const SOURCE_REGISTRY: SourceRecord[] = [
   {
     id: 'natural-earth-world-atlas',
     publisher: 'Natural Earth / world-atlas',
-    title: 'world-atlas countries-110m TopoJSON (bundled)',
+    title: 'world-atlas countries-10m TopoJSON (bundled)',
     url: 'https://github.com/topojson/world-atlas',
     referenceYear: 2023,
     accessedAt: '2026-12-17',

@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import { CULTURE_CARDS, cultureCardForPlace } from '../data/culture';
 import { ALL_PLACES } from './placeRegistry';
 
-// V7.16 Map Truth 2 Cards: first verified batch only, every card complete and
+// V7.18 Culture Cards: first verified batch only, every card complete and
 // tied to a real place, uncovered places honestly return null.
 
 test('every culture card is complete, unique and a real place', () => {
-  assert.equal(CULTURE_CARDS.length, 60, 'batches 1-2 are 60 places');
+  assert.equal(CULTURE_CARDS.length, 90, 'batches 1-3 are 90 places');
   assert.equal(new Set(CULTURE_CARDS.map((card) => card.placeId)).size, CULTURE_CARDS.length);
   const ids = new Set(ALL_PLACES.map((place) => place.id));
   for (const card of CULTURE_CARDS) {
@@ -44,5 +44,5 @@ test('culture wired once in Learn and detail card, one badge', () => {
   assert.equal(learn.split('<CultureCards').length - 1, 1, 'CultureCards once in Learn');
   assert.equal(detail.split('cultureCardForPlace(place.id)').length - 1, 1, 'detail card lookup once');
   assert.ok(!detail.includes('daily life packs come next'), 'old culture placeholder removed');
-  assert.equal(hud.split('V7.16 Map Truth 2').length - 1, 1, 'exactly one V7.13 badge');
+  assert.equal(hud.split('V7.18 Culture').length - 1, 1, 'exactly one V7.13 badge');
 });

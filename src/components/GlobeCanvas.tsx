@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
-import worldAtlas from 'world-atlas/countries-110m.json';
+import worldAtlas from 'world-atlas/countries-10m.json';
 import { findPlaceAtLatLng, GEO_INDEX_MAP, getPlaceAreaKm2 } from '../data/geoIndex';
 import { POPULATION_MAP } from '../data/population';
 import { DEFAULT_GLOBE_LAYERS } from '../hooks/useGlobeLayers';
@@ -92,7 +92,7 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-function buildCountryBorderLineGeometry(countryNumericId: string, radius: number): THREE.BufferGeometry | null {
+function buildCountryBorderLineGeometry(countryNumericId: string, radius: number, exaggerate = 1): THREE.BufferGeometry | null {
   try {
     const topology = worldAtlas as unknown as Topology<{
       countries: GeometryCollection;
@@ -109,8 +109,11 @@ function buildCountryBorderLineGeometry(countryNumericId: string, radius: number
         const [lngA, latA] = ring[i];
         const [lngB, latB] = ring[i + 1];
         if (Math.abs(lngB - lngA) > 180) continue;
-        const a = latLngToVector3(latA, lngA, radius);
-        const b = latLngToVector3(latB, lngB, radius);
+        // V7.17 Vatican: real outline exaggerated around its centre so
+        // territory is visible inside Rome at globe zoom (sub-pixel true size).
+        const cLat = 41.9022, cLng = 12.4539;
+        const a = latLngToVector3(cLat + (latA-cLat)*exaggerate, cLng + (lngA-cLng)*exaggerate, radius);
+        const b = latLngToVector3(cLat + (latB-cLat)*exaggerate, cLng + (lngB-cLng)*exaggerate, radius);
         vertices.push(a.x, a.y, a.z, b.x, b.y, b.z);
       }
     };
@@ -478,6 +481,9 @@ export function GlobeCanvas({
       pakistanBorderMesh.visible = highlightedIdRef.current === 'pakistan';
       globeGroup.add(pakistanBorderMesh);
     }
+    const vaticanBorderGeo = (() => { const ring=[[12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],[12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060]]; const verts:number[]=[]; for(let i=0;i<ring.length-1;i++){const a=latLngToVector3(41.9022+(ring[i][1]-41.9022)*28,12.4539+(ring[i][0]-12.4539)*28,GLOBE_RADIUS+0.012); const b=latLngToVector3(41.9022+(ring[i+1][1]-41.9022)*28,12.4539+(ring[i+1][0]-12.4539)*28,GLOBE_RADIUS+0.012); verts.push(a.x,a.y,a.z,b.x,b.y,b.z);} const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3)); return g; })(); // V7.17 Vatican real outline exaggerated
+    const vaticanBorderMesh = vaticanBorderGeo ? new THREE.LineSegments(vaticanBorderGeo, new THREE.LineBasicMaterial({color:0xfacc15,transparent:true,opacity:0.98})) : null;
+    if (vaticanBorderMesh) { vaticanBorderMesh.visible = false; globeGroup.add(vaticanBorderMesh); }
 
     // Instanced Country / Place Markers (Layer 1 for raycasting)
     const maxMarkers = 256;
@@ -655,7 +661,7 @@ export function GlobeCanvas({
         const isWeak = weakSet.has(p.id);
         const isHidden = p.status !== 'Recognized';
 
-        const baseScale = isSelected ? 0.55 : isWeak ? 1.1 : isHidden ? 1.04 : 0.92;
+        const baseScale = isSelected ? 0 : isWeak ? 1.1 : isHidden ? 1.04 : 0.92; // V7.17 selected ring only, no opaque disc
         const scaleFactor = baseScale * zoomScale * (isSelected ? 1.0 : layerDampen);
         _vec3A.set(pos.x, pos.y, pos.z);
         _quat.identity();
@@ -759,9 +765,8 @@ export function GlobeCanvas({
     };
 
     const syncHighlight = () => {
-      if (pakistanBorderMesh) {
-        pakistanBorderMesh.visible = highlightedIdRef.current === 'pakistan';
-      }
+      if (pakistanBorderMesh) pakistanBorderMesh.visible = highlightedIdRef.current === 'pakistan';
+      if (vaticanBorderMesh) vaticanBorderMesh.visible = selectedIdRef.current === 'vatican_city' || highlightedIdRef.current === 'vatican_city' || camera.position.length() < 3.1;
     };
 
     // Synchronized 2D Canvas Overlay for Country Names, Flags, and Cities
@@ -1218,13 +1223,15 @@ export function GlobeCanvas({
         controls.autoRotate = false;
         applyFlightStep();
       } else {
+        const videoMotion = layersRef.current.mapStyle === 'video' || layersRef.current.mapStyle === 'animated';
+        controls.autoRotateSpeed = videoMotion ? 0.85 : 0.4;
         controls.autoRotate =
-          autoRotateRef.current &&
+          (autoRotateRef.current || videoMotion) &&
           !prefersReducedMotion() &&
           !activeFlight &&
           !selectedIdRef.current &&
           !selectedCityIdRef.current &&
-          !highlightedIdRef.current;
+          !highlightedIdRef.current; // V7.17 Video Map visibly moves
       }
 
       controls.update();
@@ -1485,7 +1492,7 @@ export function GlobeCanvas({
       atmosMat.dispose();
       orbitRingGeo.dispose();
       orbitRingMat.dispose();
-      pakistanBorderGeo?.dispose();
+      pakistanBorderGeo?.dispose(); vaticanBorderGeo?.dispose();
       pakistanBorderMat.dispose();
       markerGeo.dispose();
       markerMat.dispose();

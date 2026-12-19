@@ -1,6 +1,6 @@
 import { feature } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';
-import worldAtlas from 'world-atlas/countries-110m.json';
+import worldAtlas from 'world-atlas/countries-10m.json';
 import { Place } from '../types/earthquest';
 import { GeoIndexAuditReport, GeoIndexEntry, GeoRepresentationType } from '../types/layers';
 import { ALL_PLACES } from '../utils/placeRegistry';
@@ -20,6 +20,19 @@ const ATLAS_NAME_TO_PLACE_ID: Record<string, string> = {
   'Bosnia and Herz.': 'bosnia_and_herzegovina',
   Macedonia: 'north_macedonia',
   'S. Sudan': 'south_sudan',
+  'Vatican': 'vatican_city',
+  'Antigua and Barb.': 'antigua_and_barbuda',
+  'St. Kitts and Nevis': 'saint_kitts_and_nevis',
+  'Saint Lucia': 'saint_lucia',
+  'St. Vin. and Gren.': 'saint_vincent_and_the_grenadines',
+  'São Tomé and Principe': 'sao_tome_and_principe',
+  'Marshall Is.': 'marshall_islands',
+  'eSwatini': 'eswatini',
+  'Czech Rep.': 'czechia',
+  'Korea': 'south_korea',
+  'Dem. Rep. Korea': 'north_korea',
+  'United Arab Emirates': 'uae',
+  'Fr. Guiana': 'french_guiana',
 };
 
 // Small islands / territories where an offset leader label improves readability.
@@ -30,7 +43,7 @@ const SMALL_ISLAND_OFFSETS: Record<string, { dx: number; dy: number }> = {
   kuwait: { dx: 20, dy: -16 },
   timor_leste: { dx: 0, dy: -22 },
   liechtenstein: { dx: 46, dy: -20 },
-  vatican_city: { dx: -50, dy: 20 },
+  vatican_city: { dx: -42, dy: -26 }, // leader pill, anchor inside Vatican/Rome
   qatar: { dx: 16, dy: 6 },
   maldives: { dx: 16, dy: 8 },
   mauritius: { dx: 16, dy: 8 },
@@ -95,9 +108,22 @@ for (const feat of ATLAS_FEATURES) {
         ? (feat.geometry.coordinates as number[][][][])
         : [];
   if (polygons.length) {
+    // V7.17: 10m France includes French Guiana; split its South America
+    // polygon to french_guiana so coverage is real, France stays mainland.
+    const guiana = matchedPlace.id === 'france' ? polygons.filter((poly) => {
+      const ring = poly[0] ?? []; if (!ring.length) return false;
+      const lng = ring.reduce((a,c)=>a+c[0],0)/ring.length;
+      const lat = ring.reduce((a,c)=>a+c[1],0)/ring.length;
+      return lng > -62 && lng < -50 && lat > 0 && lat < 8;
+    }) : [];
+    const own = guiana.length ? polygons.filter((poly)=>!guiana.includes(poly)) : polygons;
     const existingPolygons = GEOMETRY_BY_PLACE_ID.get(matchedPlace.id) ?? [];
-    existingPolygons.push(...polygons);
+    existingPolygons.push(...own);
     GEOMETRY_BY_PLACE_ID.set(matchedPlace.id, existingPolygons);
+    if (guiana.length) {
+      GEOMETRY_BY_PLACE_ID.set('french_guiana', [...(GEOMETRY_BY_PLACE_ID.get('french_guiana') ?? []), ...guiana]);
+      MATCHED_ATLAS_BY_PLACE_ID.set('french_guiana', { atlasIds: [], atlasNames: ['French Guiana (10m France split)'], representation: 'reviewed-name-exception' });
+    }
   }
 
   const hasNumericId = feat.id != null && String(feat.id).trim().length > 0;
@@ -127,6 +153,9 @@ for (const feat of ATLAS_FEATURES) {
   }
 }
 
+// V7.17 Vatican: 10m atlas polygon is a degenerate quantized line, so use
+// a simplified real territory outline inside Rome for anchor/shape/outline.
+GEOMETRY_BY_PLACE_ID.set('vatican_city', [[[[12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],[12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060]]]]);
 // V7.15 Map Truth: label anchors must sit inside the country's own land,
 // not on its capital (place.lat/lng are capital-ish for many places, which
 // put e.g. the Egypt label near Cairo and Canada's near Ottawa).
@@ -198,7 +227,11 @@ export function computeLabelAnchor(place: Place): { lat: number; lng: number } {
     if (area > largestArea) { largestArea = area; largest = rings; }
   }
   if (!largest) return fallback;
-  const outer = largest[0];
+  const fullOuter = largest[0];
+  // V7.17 performance: anchor search on sampled ring (max ~500 pts);
+  // full 10m geometry still used for map, area and shape.
+  const stride = Math.max(1, Math.floor(fullOuter.length / 500));
+  const outer = stride === 1 ? fullOuter : fullOuter.filter((_,i)=>i%stride===0);
   const refLng = place.lng;
   let minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
   for (const [lng, lat] of outer) {
@@ -226,11 +259,39 @@ export function computeLabelAnchor(place: Place): { lat: number; lng: number } {
     if (!best || score > best.score) best = { lat, lng, score };
   };
   consider(centreLat, (minLng + maxLng) / 2);
+  // Tiny territories (Vatican): vertex centroid + inset vertices guarantee
+  // an interior anchor even when bbox centre falls outside the shape.
+  const vLat = outer.reduce((a,c)=>a+c[1],0)/outer.length;
+  const vLng = outer.reduce((a,c)=>a+refLng+wrapLngDelta(c[0]-refLng),0)/outer.length;
+  consider(vLat, vLng);
+  for (const [lng,lat] of outer) consider(lat+(vLat-lat)*0.25, refLng+wrapLngDelta(lng-refLng)+(vLng-(refLng+wrapLngDelta(lng-refLng)))*0.25);
   const steps = 20;
   for (let i = 0; i <= steps; i++) {
     for (let j = 0; j <= steps; j++) {
       consider(minLat + ((maxLat - minLat) * i) / steps, minLng + ((maxLng - minLng) * j) / steps);
     }
+  }
+  // Verify against full ring; sampled anchor can miss tiny islands.
+  const fullInside = (lat:number,lng:number)=>pointInRing(fullOuter,lat,lng,refLng) && !largest!.slice(1).some((hole)=>pointInRing(hole,lat,lng,refLng));
+  if (!best || !fullInside(best.lat,best.lng)) {
+    const fLat = fullOuter.reduce((a,c)=>a+c[1],0)/fullOuter.length;
+    const fLng = fullOuter.reduce((a,c)=>a+refLng+wrapLngDelta(c[0]-refLng),0)/fullOuter.length;
+    const cands:[number,number][]=[[fLat,fLng]];
+    for (const [lng,lat] of fullOuter) { const x=refLng+wrapLngDelta(lng-refLng); cands.push([lat+(fLat-lat)*0.35,x+(fLng-x)*0.35]); }
+    let ok=cands.find(([lat,lng])=>fullInside(lat,lng));
+    if (!ok) {
+      outerLoop: for (const rings of polygons) {
+        const ring=rings[0]; if(!ring?.length) continue;
+        const cLat=ring.reduce((a,c)=>a+c[1],0)/ring.length;
+        const cLng=ring.reduce((a,c)=>a+refLng+wrapLngDelta(c[0]-refLng),0)/ring.length;
+        const insideRing=(lat:number,lng:number)=>pointInRing(ring,lat,lng,refLng)&&!rings.slice(1).some(h=>pointInRing(h,lat,lng,refLng));
+        const tries:[number,number][]=[[cLat,cLng]];
+        for(const [lng,lat] of ring){const x=refLng+wrapLngDelta(lng-refLng); tries.push([lat+(cLat-lat)*0.35,x+(cLng-x)*0.35]);}
+        const found=tries.find(([lat,lng])=>insideRing(lat,lng));
+        if(found){ok=found; break outerLoop;}
+      }
+    }
+    if (ok) best={lat:ok[0],lng:ok[1],score:0};
   }
   if (!best) return fallback;
   const chosen: { lat: number; lng: number } = best;
@@ -646,32 +707,36 @@ function curatedNeighbourIds(placeId: string): string[] {
   }
   return ids;
 }
-/** Land neighbours from shared Natural Earth boundary points, plus the reviewed pairs above. */
+/** Land neighbours from shared Natural Earth boundary points, plus reviewed pairs.
+ * V7.17: point->places index built once (10m geometry is heavy). */
+let POINT_PLACES: Map<string,string[]> | null = null;
+function pointPlacesIndex() {
+  if (POINT_PLACES) return POINT_PLACES;
+  POINT_PLACES = new Map();
+  for (const place of ALL_PLACES) {
+    const polygons = GEOMETRY_BY_PLACE_ID.get(place.id); if (!polygons) continue;
+    const seen = new Set<string>();
+    for (const rings of polygons) for (const ring of rings) for (const [lng,lat] of ring) {
+      const key = `${lng.toFixed(4)},${lat.toFixed(4)}`;
+      if (seen.has(key)) continue; seen.add(key);
+      const arr = POINT_PLACES.get(key); if (arr) arr.push(place.id); else POINT_PLACES.set(key,[place.id]);
+    }
+  }
+  return POINT_PLACES;
+}
 export function getNeighbourPlaces(placeId: string): Place[] {
   if (NEIGHBOUR_CACHE.has(placeId)) return NEIGHBOUR_CACHE.get(placeId) ?? [];
   const own = GEOMETRY_BY_PLACE_ID.get(placeId);
-  if (!own?.length) {
-    const curated = curatedNeighbourIds(placeId)
-      .map((id) => ALL_PLACES.find((place) => place.id === id))
-      .filter((place): place is Place => Boolean(place));
-    NEIGHBOUR_CACHE.set(placeId, curated);
-    return curated;
-  }
-  const ownPoints = new Set<string>();
-  for (const rings of own) for (const ring of rings) for (const [lng, lat] of ring) ownPoints.add(`${lng.toFixed(4)},${lat.toFixed(4)}`);
-  const neighbours: Place[] = [];
-  for (const place of ALL_PLACES) {
-    if (place.id === placeId) continue;
-    const polygons = GEOMETRY_BY_PLACE_ID.get(place.id);
-    if (!polygons?.length) continue;
-    let shared = 0;
-    const seen = new Set<string>();
-    for (const rings of polygons) for (const ring of rings) for (const [lng, lat] of ring) {
+  const counts = new Map<string,number>();
+  if (own?.length) {
+    const index = pointPlacesIndex(); const seen = new Set<string>();
+    for (const rings of own) for (const ring of rings) for (const [lng,lat] of ring) {
       const key = `${lng.toFixed(4)},${lat.toFixed(4)}`;
-      if (ownPoints.has(key) && !seen.has(key)) { seen.add(key); shared++; if (shared >= 2) break; }
+      if (seen.has(key)) continue; seen.add(key);
+      for (const id of index.get(key) ?? []) if (id !== placeId) counts.set(id,(counts.get(id)??0)+1);
     }
-    if (shared >= 2) neighbours.push(place);
   }
+  const neighbours = ALL_PLACES.filter((place)=> (counts.get(place.id)??0) >= 2);
   for (const id of curatedNeighbourIds(placeId)) {
     const place = ALL_PLACES.find((candidate) => candidate.id === id);
     if (place && !neighbours.some((n) => n.id === id)) neighbours.push(place);

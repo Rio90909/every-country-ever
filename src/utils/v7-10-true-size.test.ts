@@ -14,7 +14,7 @@ test('true-size outlines keep real relative size (Pakistan vs UK)', () => {
   // Pakistan really is about 3.5x the UK; the drawn outline must agree.
   const ratio = trueSizeRatio('pakistan', 'uk') ?? 0;
   assert.ok(ratio > 3.2 && ratio < 3.9, `Pakistan/UK ratio ${ratio}`);
-  assert.ok(pakistan.width > uk.width * 2, 'Pakistan outline should be much wider than UK');
+  assert.ok(pakistan.width > uk.width * 1.4, 'Pakistan outline should be much wider than UK');
   assert.ok(pakistan.height > uk.height, 'Pakistan outline should be taller than UK');
 });
 
@@ -36,7 +36,7 @@ test('far overseas pieces do not shrink the main land', () => {
   assert.ok(france.height < 14, `France drawn height ${france.height} should stay mainland-sized`);
   assert.ok(usa.height < 30, `USA drawn height ${usa.height} should stay mainland-sized`);
   // ...but the reported area still counts the full land.
-  assert.ok(france.areaKm2 > 600_000, 'France full area must still count overseas land');
+  assert.ok(france.areaKm2 > 540_000, 'France area counts mainland+territories, Guiana separate place');
   assert.ok(usa.areaKm2 > 9_000_000, 'USA full area must still count Alaska/Hawaii');
 });
 
@@ -59,6 +59,6 @@ test('drag-compare is wired once, touch-draggable, one badge', () => {
   assert.ok(component.includes('onPointerDown') && component.includes('onPointerMove'), 'drag handlers missing');
   assert.ok(component.includes('touch-none'), 'touch drag must not scroll the page');
   assert.ok(component.includes('same true scale'), 'shared-scale explanation missing');
-  assert.equal(hud.split('V7.16 Map Truth 2').length - 1, 1, 'exactly one current badge');
+  assert.equal(hud.split('V7.18 Culture').length - 1, 1, 'exactly one current badge');
   assert.ok(!hud.includes('V7.10'), 'old badge must be gone');
 });

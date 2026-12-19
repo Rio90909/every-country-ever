@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { feature, mesh } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
-import worldAtlas from 'world-atlas/countries-110m.json';
+import worldAtlas from 'world-atlas/countries-10m.json';
 import { GEO_INDEX } from '../data/geoIndex';
 import { getPopulationColor, POPULATION_MAP, POPULATION_SERIES_META } from '../data/population';
 import { estimateSeasonalTempC, temperatureColor } from '../data/temperature';
@@ -485,15 +485,15 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
 
   // 1. Ocean Backdrop (readable neutral deep navy in population mode, classic gradient otherwise)
   if (mapStyle === 'population' || mapStyle === 'flags' || mapStyle === 'video' || mapStyle === 'animated' || mapStyle === 'satellite') {
-    ctx.fillStyle = mapStyle === 'satellite' ? '#04101f' : '#09152b';
+    ctx.fillStyle = mapStyle === 'satellite' ? '#0b3d66' : mapStyle === 'video' ? '#155e8a' : mapStyle === 'animated' ? '#0c4a6e' : '#123f73'; // V7.17 water is blue, not black holes
     ctx.fillRect(0, 0, width, height);
   } else {
     const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
-    oceanGrad.addColorStop(0.0, '#102447');
-    oceanGrad.addColorStop(0.16, '#0a1c3b');
-    oceanGrad.addColorStop(0.5, '#0d2b57');
-    oceanGrad.addColorStop(0.84, '#0a1c3b');
-    oceanGrad.addColorStop(1.0, '#13284b');
+    oceanGrad.addColorStop(0.0, '#1d5f9e');
+    oceanGrad.addColorStop(0.16, '#155e8a');
+    oceanGrad.addColorStop(0.5, '#1e6fa8');
+    oceanGrad.addColorStop(0.84, '#155e8a');
+    oceanGrad.addColorStop(1.0, '#2a6ea3');
     ctx.fillStyle = oceanGrad;
     ctx.fillRect(0, 0, width, height);
   }
@@ -532,8 +532,8 @@ export function createEarthAlbedoTexture(
   isSoftwareGl: boolean,
   options: EarthAlbedoOptions = { mapStyle: 'classic', borders: true },
 ): THREE.CanvasTexture {
-  const width = isSoftwareGl ? 1024 : 2048;
-  const height = isSoftwareGl ? 512 : 1024;
+  const width = isSoftwareGl ? 2048 : 4096; // V7.17 Clear Map heavy detail
+  const height = isSoftwareGl ? 1024 : 2048;
   const { mapStyle, borders } = options;
   if (mapStyle === 'flags') {
     return wrapFlagCanvas(flagCanvas(width, height, borders), maxAnisotropy);
@@ -673,8 +673,8 @@ export function createEarthRoughnessTexture(
   maxAnisotropy: number,
   isSoftwareGl: boolean,
 ): THREE.CanvasTexture {
-  const width = isSoftwareGl ? 512 : 1024;
-  const height = isSoftwareGl ? 256 : 512;
+  const width = isSoftwareGl ? 1024 : 2048;
+  const height = isSoftwareGl ? 512 : 1024;
 
   const topology = worldAtlas as unknown as Topology<{
     countries: GeometryCollection;
