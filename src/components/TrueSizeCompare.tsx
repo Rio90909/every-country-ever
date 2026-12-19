@@ -92,8 +92,8 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
     if (!drag || drag.pointerId !== event.pointerId || !rect || rect.width === 0) return;
     const unitsPerPixel = VIEW_W / rect.width;
     setOffset({
-      x: Math.max(-VIEW_W / 2, Math.min(VIEW_W / 2, drag.originX + (event.clientX - drag.startX) * unitsPerPixel)),
-      y: Math.max(-VIEW_H / 2, Math.min(VIEW_H / 2, drag.originY + (event.clientY - drag.startY) * unitsPerPixel)),
+      x: Math.max(-VIEW_W / 3, Math.min(VIEW_W / 3, drag.originX + (event.clientX - drag.startX) * unitsPerPixel)),
+      y: Math.max(-VIEW_H / 3, Math.min(VIEW_H / 3, drag.originY + (event.clientY - drag.startY) * unitsPerPixel)),
     });
   };
   const endDrag = () => {
@@ -110,7 +110,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
     const move = moves[event.key];
     if (!move) return;
     event.preventDefault();
-    setOffset((prev) => ({ x: Math.max(-VIEW_W/2,Math.min(VIEW_W/2,prev.x + move.x)), y: Math.max(-VIEW_H/2,Math.min(VIEW_H/2,prev.y + move.y)) })); // V7.20 slider keys clamp
+    setOffset((prev) => ({ x: Math.max(-VIEW_W/3,Math.min(VIEW_W/3,prev.x + move.x)), y: Math.max(-VIEW_H/3,Math.min(VIEW_H/3,prev.y + move.y)) })); // V7.20 slider keys clamp
   };
 
   const selectClass =
@@ -187,7 +187,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         role="img"
         aria-label={`${overlay.name} drawn at true size over ${base.name}. Drag the amber shape to compare.`}
-        className="mt-3 w-full rounded-2xl border border-slate-800 bg-[#070C1D]"
+        className="mt-3 block w-full max-w-full overflow-hidden rounded-2xl border border-slate-800 bg-[#070C1D]"
       >
         <path
           d={outlinePath(baseOutline.rings, scale)}

@@ -61,7 +61,7 @@ export function PlaceDetailCard({
       data-testid="place-detail-card"
       className="rounded-2xl border border-slate-700/60 bg-[#0D142B] p-4 shadow-xl"
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="sticky top-0 z-10 -mx-1 flex items-start justify-between gap-3 bg-[#0A1024]/95 px-1 py-2 backdrop-blur">
         <div className="flex items-center gap-3 min-w-0">
           <span className="text-4xl leading-none select-none shrink-0" role="img" aria-label={`${place.name} flag`}>
             {place.flag}

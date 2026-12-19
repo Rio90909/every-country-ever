@@ -951,7 +951,7 @@ export function GlobeCanvas({
             anchorY: projected.y,
             boxWidth,
             boxHeight: 18,
-            priority: isSelected ? 1100 : 520 + city.importance, // V7.20 Toronto/city labels survive close zoom
+            priority: isSelected ? 1100 : 620 + city.importance + (city.importance>=90?180:0), // V7.21 Toronto max-zoom label
             selected: isSelected,
             cityImportance: city.importance,
             allowShift: true,
@@ -1602,7 +1602,7 @@ export function GlobeCanvas({
   }
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full bg-[radial-gradient(circle_at_50%_45%,#1e6fa8_0%,#14532d_42%,#050814_75%)]"> {/* V7.21 blue/green loading placeholder, never white */}
       <div
         ref={mountRef}
         data-testid="earth-globe-canvas"

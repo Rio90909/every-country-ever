@@ -679,7 +679,7 @@ export default function App() {
             className={`min-h-0 flex-1 ${
               isJourneyPlayback
                 ? 'overflow-hidden px-4 py-2.5'
-                : 'overflow-y-auto overflow-x-hidden px-4 pt-20 pb-28 eq-scroll scroll-pt-24 lg:pt-4' // V7.20 header/panel padding
+                : 'overflow-y-auto overflow-x-hidden overscroll-contain px-4 pt-20 pb-10 eq-scroll scroll-pt-24 lg:pt-4' // V7.21 no blank overscroll
             } ${mobileSheetExpanded ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}
           >
             {isJourneyActive ? (

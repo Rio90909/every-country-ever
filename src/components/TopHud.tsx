@@ -36,7 +36,7 @@ export function TopHud({ learnedCount, totalCount, currentStreak, highScore }: T
             />
           </svg>
           <span className="font-display text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">
-            EarthQuest <span className="ml-1 rounded-md bg-sky-400 px-1.5 py-0.5 align-middle text-[10px] font-bold text-slate-950">V7.20 Clear Map 3</span>
+            EarthQuest <span className="ml-1 rounded-md bg-sky-400 px-1.5 py-0.5 align-middle text-[10px] font-bold text-slate-950">V7.21 Clear Map 4</span>
           </span>
         </div>
 

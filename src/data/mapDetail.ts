@@ -1,4 +1,4 @@
-// V7.20 Clear Map 3 detail overlay.
+// V7.21 Clear Map 4 detail overlay.
 // Curated simplified real-world lake outlines and small-island land points.
 // These are visibility aids at globe scale: island dots are honestly
 // exaggerated, lake polygons are simplified, coordinates are real places.
