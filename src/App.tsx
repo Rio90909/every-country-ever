@@ -33,8 +33,10 @@ import {
   toggleNarrationState,
 } from './utils/journeyController';
 import {
+  CustomQuizOptions,
   QuizSessionState,
   advanceQuizQuestion,
+  buildCustomQuizDeck,
   buildQuizDeck,
   createQuizSession,
   submitQuizAnswer,
@@ -95,6 +97,7 @@ export default function App() {
   const [quizMode, setQuizMode] = useState<QuizMode>('flag');
   const [quizDifficulty, setQuizDifficulty] = useState<Difficulty>('easy');
   const [quizSession, setQuizSession] = useState<QuizSessionState | null>(null);
+  const [customQuiz, setCustomQuiz] = useState<CustomQuizOptions | null>(null); // V7.36 Play Again keeps custom settings
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [feedbackState, setFeedbackState] = useState<'idle' | 'correct' | 'wrong'>('idle');
 
@@ -384,9 +387,11 @@ export default function App() {
     });
   };
 
-  const handleStartQuiz = () => {
+  const handleStartQuiz = () => { setCustomQuiz(null); startQuizDeck(buildQuizDeck(ALL_PLACES, quizDifficulty, quizMode, progress.weakIds, 8)); };
+  const handleStartCustomQuiz = (options: CustomQuizOptions) => { setCustomQuiz(options); startQuizDeck(buildCustomQuizDeck(ALL_PLACES, options, progress.weakIds)); };
+  const handlePlayAgainQuiz = () => { if (customQuiz) startQuizDeck(buildCustomQuizDeck(ALL_PLACES, customQuiz, progress.weakIds)); else handleStartQuiz(); };
+  const startQuizDeck = (deck: ReturnType<typeof buildQuizDeck>) => {
     quizAnswerLockRef.current = false;
-    const deck = buildQuizDeck(ALL_PLACES, quizDifficulty, quizMode, progress.weakIds, 8);
     const next = {
       ...createQuizSession(deck),
       streak: progress.currentStreak,
@@ -396,7 +401,7 @@ export default function App() {
     setSelectedOptionId(null);
     setFeedbackState('idle');
     setMobileSheetExpanded(true);
-    if (deck[0] && quizMode === 'capital') {
+    if (deck[0] && deck[0].mode === 'capital') {
       focusOnPlace(deck[0].place);
     }
   };
@@ -738,6 +743,7 @@ export default function App() {
 
                 {activeTab === 'quiz' && (
                   <QuizView
+                    places={ALL_PLACES}
                     weakIds={progress.weakIds}
                     mode={quizMode}
                     difficulty={quizDifficulty}
@@ -745,9 +751,11 @@ export default function App() {
                     selectedOptionId={selectedOptionId}
                     feedbackState={feedbackState}
                     currentStreak={progress.currentStreak}
-                    onChangeMode={setQuizMode}
-                    onChangeDifficulty={setQuizDifficulty}
+                    onChangeMode={(m) => { setCustomQuiz(null); setQuizMode(m); }}
+                    onChangeDifficulty={(d) => { setCustomQuiz(null); setQuizDifficulty(d); }}
                     onStartQuiz={handleStartQuiz}
+                    onPlayAgainQuiz={handlePlayAgainQuiz}
+                    onStartCustomQuiz={handleStartCustomQuiz}
                     onSelectOption={handleSelectQuizOption}
                     onNextQuestion={handleNextQuizQuestion}
                     onQuitQuiz={handleQuitQuiz}

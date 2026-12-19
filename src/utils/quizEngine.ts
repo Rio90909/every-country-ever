@@ -394,6 +394,57 @@ export function advanceQuizQuestion(session: QuizSessionState): QuizSessionState
   return { ...session, currentIndex: nextIndex };
 }
 
+
+/** V7.36 Custom Quiz: Rio picks continent, topics, count, weak-only.
+ *  Targets come only from the chosen pool; wrong answers may come from
+ *  anywhere so small continents (Oceania, Antarctica) still get 4 options. */
+export interface CustomQuizOptions {
+  continent: ContinentFilter;
+  topics: QuizMode[];
+  difficulty: Difficulty;
+  count: number;
+  weakOnly: boolean;
+}
+
+export function customQuizPool(places: Place[], options: CustomQuizOptions, weakIds: string[]): Place[] {
+  const topics = options.topics.filter((t) => t !== 'mixed');
+  if (!topics.length) return [];
+  const weakSet = new Set(weakIds);
+  const inContinent = filterPlaces(places, '', options.continent);
+  const eligible = inContinent.filter((place) => topics.some((t) => isQuizModeEligible(place, t)));
+  const byDifficulty = getDifficultyPool(eligible, options.difficulty);
+  // getDifficultyPool falls back to its input when too few; keep that honest pool.
+  const pool = options.weakOnly ? byDifficulty.filter((place) => weakSet.has(place.id)) : byDifficulty;
+  return pool;
+}
+
+export function buildCustomQuizDeck(
+  places: Place[],
+  options: CustomQuizOptions,
+  weakIds: string[],
+  rng: () => number = Math.random,
+): QuizQuestion[] {
+  const topics = options.topics.filter((t) => t !== 'mixed');
+  const pool = customQuizPool(places, options, weakIds);
+  if (!topics.length || !pool.length) return [];
+  const weakSet = new Set(weakIds);
+  const ordered = [
+    ...shuffleWithRng(pool.filter((p) => weakSet.has(p.id)), rng),
+    ...shuffleWithRng(pool.filter((p) => !weakSet.has(p.id)), rng),
+  ];
+  const chosen = ordered.slice(0, Math.min(Math.max(1, options.count), pool.length));
+  const topicOrder = shuffleWithRng(topics, rng);
+  return chosen.map((place, i) => {
+    // Rotate chosen topics; if this place cannot do that topic, use the
+    // first chosen topic it can do (pool guarantees at least one).
+    let topic = topicOrder[i % topicOrder.length];
+    if (!isQuizModeEligible(place, topic)) {
+      topic = topics.find((t) => isQuizModeEligible(place, t)) ?? 'capital';
+    }
+    return createQuestionForPlace(place, places, topic, weakSet.has(place.id), rng);
+  });
+}
+
 export function selectDailyChallengeIds(
   places: Place[],
   dateKey: string,

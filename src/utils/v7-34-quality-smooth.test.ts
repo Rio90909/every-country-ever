@@ -50,5 +50,5 @@ test('V7.34 smoothness: lazy tab views + detail card, map quality kept', () => {
   assert.match(read('src/utils/earthTextures.ts'), /countries-10m/);
   // PWA offline manifest includes lazy chunks, not only entry.
   assert.match(read('vite.config.ts'), /assets\\\/\[\\w-\]\+\\\.\(js\|css\)/);
-  assert.equal(read('src/components/TopHud.tsx').split('V7.35 Custom Flags Everywhere').length - 1, 1);
+  assert.equal(read('src/components/TopHud.tsx').split('V7.36 Custom Quiz').length - 1, 1);
 });

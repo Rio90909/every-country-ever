@@ -1,12 +1,13 @@
 import { PlaceFlag } from './PlaceFlag';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Flame, RotateCcw, Trophy, Volume2, X } from 'lucide-react';
 import { getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
-import { Difficulty, Place, QuizMode } from '../types/earthquest';
+import { ContinentFilter, Difficulty, Place, QuizMode } from '../types/earthquest';
 import { getFlagColors } from '../data/flagColors';
-import { QuizSessionState } from '../utils/quizEngine';
+import { CustomQuizOptions, QuizSessionState, customQuizPool } from '../utils/quizEngine';
 
 interface QuizViewProps {
+  places: Place[];
   weakIds: string[];
   mode: QuizMode;
   difficulty: Difficulty;
@@ -17,6 +18,8 @@ interface QuizViewProps {
   onChangeMode: (mode: QuizMode) => void;
   onChangeDifficulty: (difficulty: Difficulty) => void;
   onStartQuiz: () => void;
+  onPlayAgainQuiz: () => void;
+  onStartCustomQuiz: (options: CustomQuizOptions) => void;
   onSelectOption: (option: Place) => void;
   onNextQuestion: () => void;
   onQuitQuiz: () => void;
@@ -57,7 +60,11 @@ function formatAreaKm2(placeId: string): string {
   return `about ${Math.round(area).toLocaleString('en-US')} km\u00B2`;
 }
 
+const CUSTOM_CONTINENTS: ContinentFilter[] = ['All', 'Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania', 'Antarctica'];
+const CUSTOM_COUNTS = [5, 10, 15, 20];
+
 export function QuizView({
+  places,
   weakIds,
   mode,
   difficulty,
@@ -68,12 +75,23 @@ export function QuizView({
   onChangeMode,
   onChangeDifficulty,
   onStartQuiz,
+  onPlayAgainQuiz,
+  onStartCustomQuiz,
   onSelectOption,
   onNextQuestion,
   onQuitQuiz,
 }: QuizViewProps) {
   const activeQuestion =
     session && !session.finished ? session.deck[session.currentIndex] : null;
+  // V7.36 Custom Quiz builder state (kept while session runs / results show)
+  const [customContinent, setCustomContinent] = useState<ContinentFilter>('All');
+  const [customTopics, setCustomTopics] = useState<QuizMode[]>(['flag', 'capital']);
+  const [customCount, setCustomCount] = useState(10);
+  const [customWeakOnly, setCustomWeakOnly] = useState(false);
+  const customOptions: CustomQuizOptions = { continent: customContinent, topics: customTopics, difficulty, count: customCount, weakOnly: customWeakOnly };
+  const customPoolSize = customQuizPool(places, customOptions, weakIds).length;
+  const toggleTopic = (topic: QuizMode) =>
+    setCustomTopics((prev) => (prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic]));
   useEffect(() => {
     if (activeQuestion?.mode === 'spelling') {
       speakText(activeQuestion.place.name, 0.75);
@@ -158,6 +176,50 @@ export function QuizView({
         >
           Start Quiz
         </button>
+
+        {/* V7.36 custom builder */}
+        <div className="rounded-2xl border border-violet-400/40 bg-violet-500/10 p-3.5">
+          <h3 className="font-display text-base font-bold text-white">Build My Own Quiz</h3>
+          <p className="text-xs text-slate-300 mt-1">Choose a continent, topics and how many questions. Difficulty above also applies.</p>
+          <p className="text-xs font-semibold text-slate-200 mt-3 mb-1.5">Continent</p>
+          <div className="flex flex-wrap gap-1.5">
+            {CUSTOM_CONTINENTS.map((c) => (
+              <button key={c} type="button" aria-pressed={customContinent === c} onClick={() => setCustomContinent(c)}
+                className={`min-h-[40px] rounded-full border px-3 py-1.5 text-xs font-semibold ${customContinent === c ? 'border-violet-300 bg-violet-500 text-white' : 'border-slate-700 bg-[#0B1228] text-slate-300'}`}>{c}</button>
+            ))}
+          </div>
+          <p className="text-xs font-semibold text-slate-200 mt-3 mb-1.5">Topics (tap to choose more than one)</p>
+          <div className="flex flex-wrap gap-1.5">
+            {MODES.filter((m) => m.id !== 'mixed').map((m) => (
+              <button key={m.id} type="button" aria-pressed={customTopics.includes(m.id)} onClick={() => toggleTopic(m.id)}
+                className={`min-h-[40px] rounded-full border px-3 py-1.5 text-xs font-semibold ${customTopics.includes(m.id) ? 'border-violet-300 bg-violet-500 text-white' : 'border-slate-700 bg-[#0B1228] text-slate-300'}`}>{m.label}</button>
+            ))}
+          </div>
+          <p className="text-xs font-semibold text-slate-200 mt-3 mb-1.5">Questions</p>
+          <div className="grid grid-cols-4 gap-1.5">
+            {CUSTOM_COUNTS.map((n) => (
+              <button key={n} type="button" aria-pressed={customCount === n} onClick={() => setCustomCount(n)}
+                className={`min-h-[44px] rounded-xl border px-2 py-2 text-sm font-bold ${customCount === n ? 'border-violet-300 bg-violet-500 text-white' : 'border-slate-700 bg-[#0B1228] text-slate-300'}`}>{n}</button>
+            ))}
+          </div>
+          <button type="button" aria-pressed={customWeakOnly} onClick={() => setCustomWeakOnly((v) => !v)}
+            className={`mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3.5 py-2 text-left text-sm font-semibold ${customWeakOnly ? 'border-amber-300 bg-amber-500/20 text-amber-100' : 'border-slate-700 bg-[#0B1228] text-slate-300'}`}>
+            <span>Only my weak countries ({weakIds.length})</span>
+            {customWeakOnly && <Check className="h-4 w-4 shrink-0" />}
+          </button>
+          <p className="text-xs text-slate-300 mt-2.5" role="status">
+            {customTopics.length === 0
+              ? 'Choose at least one topic first.'
+              : customPoolSize === 0
+                ? 'No places match these choices yet. Try another continent, topic or difficulty.'
+                : `${Math.min(customCount, customPoolSize)} questions about ${customPoolSize} matching ${customPoolSize === 1 ? 'place' : 'places'}${customContinent === 'All' ? ' in the whole world' : ` in ${customContinent}`}.`}
+          </p>
+          <button type="button" disabled={customTopics.length === 0 || customPoolSize === 0}
+            onClick={() => onStartCustomQuiz(customOptions)}
+            className="mt-2.5 min-h-[48px] w-full rounded-xl bg-violet-500 px-5 py-2.5 font-display text-base font-bold text-white hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-40">
+            Start My Custom Quiz
+          </button>
+        </div>
       </div>
     );
   }
@@ -200,7 +262,7 @@ export function QuizView({
         <div className="flex gap-2.5 mt-1">
           <button
             type="button"
-            onClick={onStartQuiz}
+            onClick={onPlayAgainQuiz}
             className="flex-1 min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-bold text-slate-950 hover:bg-sky-400"
           >
             <RotateCcw className="h-4 w-4" />
