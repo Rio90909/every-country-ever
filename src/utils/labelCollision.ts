@@ -26,6 +26,7 @@ export interface ScreenLabelCandidate {
   priority: number;
   selected?: boolean;
   isIslandLeader?: boolean;
+  allowShift?: boolean;
   cityImportance?: number;
 }
 
@@ -62,19 +63,19 @@ export function getZoomLabelBudget(
     if (tier === 'regional') {
       return {
         tier,
-        maxCountryNames: 36,
-        maxFlags: 36,
+        maxCountryNames: 42,
+        maxFlags: 42,
         maxCities: 5,
-        maxTotalCombined: 40,
+        maxTotalCombined: 46,
         minCityImportance: 88,
       };
     }
     return {
       tier,
-      maxCountryNames: 48,
-      maxFlags: 48,
+      maxCountryNames: 58,
+      maxFlags: 58,
       maxCities: 7,
-      maxTotalCombined: 52,
+      maxTotalCombined: 62,
       minCityImportance: 70,
     };
   }
@@ -102,10 +103,10 @@ export function getZoomLabelBudget(
   }
   return {
     tier,
-    maxCountryNames: 64,
-    maxFlags: 64,
+    maxCountryNames: 84,
+    maxFlags: 84,
     maxCities: 8,
-    maxTotalCombined: 72,
+    maxTotalCombined: 92,
     minCityImportance: 72,
   };
 }
@@ -124,7 +125,10 @@ export function resolveScreenLabels(
   previousAcceptedIds: Set<string>,
   collisionPadding = 6,
 ): ProjectedLabel[] {
-  const scored = candidates
+  // V7.16: same-name city + country (Singapore) must not stack two pills.
+  const countryNames = new Set(candidates.filter(c=>c.kind!=='city').map(c=>c.text.trim().toLowerCase()));
+  const deduped = candidates.filter(c=>!(c.kind==='city' && !c.selected && countryNames.has(c.text.trim().toLowerCase())));
+  const scored = deduped
     .map((c) => ({
       ...c,
       effectivePriority: c.priority + (previousAcceptedIds.has(c.id) ? 6 : 0),
@@ -158,32 +162,23 @@ export function resolveScreenLabels(
       if (!item.selected && countryCount >= budget.maxCountryNames) continue;
     }
 
-    const rect: Rect2D = {
-      x: item.x - item.boxWidth / 2,
-      y: item.y - item.boxHeight / 2,
-      width: item.boxWidth,
-      height: item.boxHeight,
-    };
-
-    // Keep labels strictly inside globe container edges
-    if (
-      rect.x < 4 ||
-      rect.y < 4 ||
-      rect.x + rect.width > viewportWidth - 4 ||
-      rect.y + rect.height > viewportHeight - 4
-    ) {
-      continue;
+    // V7.16: if the exact anchor pill collides / hits HUD / panel edge,
+    // small and close-zoom labels try nearby leader positions instead of
+    // vanishing (Israel, Vatican, UK at max zoom, Netherlands...).
+    const shifts: [number,number][] = item.allowShift || item.isIslandLeader || item.selected
+      ? [[0,0],[0,-24],[0,24],[-58,0],[58,0],[-58,-24],[58,-24],[-58,24],[58,24],[0,-46],[0,46],[-92,0],[92,0]]
+      : [[0,0]];
+    let placed: {x:number;y:number;rect:Rect2D}|null=null;
+    for (const [dx,dy] of shifts) {
+      const x=Math.min(Math.max(item.x+dx,item.boxWidth/2+4),Math.max(item.boxWidth/2+4,viewportWidth-item.boxWidth/2-4));
+      const y=Math.min(Math.max(item.y+dy,item.boxHeight/2+4),Math.max(item.boxHeight/2+4,viewportHeight-item.boxHeight/2-4));
+      const rect:Rect2D={x:x-item.boxWidth/2,y:y-item.boxHeight/2,width:item.boxWidth,height:item.boxHeight};
+      if (reservedRects.some((r) => rectsIntersect(rect, r, 2))) continue;
+      if (occupied.some((r) => rectsIntersect(rect, r, collisionPadding))) continue;
+      placed={x,y,rect}; break;
     }
-
-    // Never draw underneath TopHud, Reset View, Zoom, or mobile caption
-    if (reservedRects.some((r) => rectsIntersect(rect, r, 2))) {
-      continue;
-    }
-
-    // Never overlap another accepted label
-    if (occupied.some((r) => rectsIntersect(rect, r, collisionPadding))) {
-      continue;
-    }
+    if (!placed) continue;
+    const rect=placed.rect;
 
     occupied.push(rect);
     if (item.kind === 'city') cityCount++;
@@ -199,13 +194,13 @@ export function resolveScreenLabels(
       kind: item.kind,
       text: item.text,
       flag: item.flag,
-      x: item.x,
-      y: item.y,
+      x: placed.x,
+      y: placed.y,
       anchorX: item.anchorX,
       anchorY: item.anchorY,
       priority: item.effectivePriority,
       selected: item.selected,
-      isIslandLeader: item.isIslandLeader,
+      isIslandLeader: item.isIslandLeader || Math.hypot(placed.x-item.anchorX,placed.y-item.anchorY)>26,
     });
   }
 

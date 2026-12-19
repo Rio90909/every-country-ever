@@ -117,7 +117,7 @@ const MAIN_CLUSTER: Partial<Record<string, WindowRule>> = {
   AU: [112, -45, 155, -9, '#162d70'],
   // Canada: frame mainland + near islands; far Arctic islands get the
   // flag's white field instead of stretching the leaf to the pole.
-  CA: [-142, 41, -52, 73, '#ffffff'],
+  CA: [-142, 41, -52, 60, '#ffffff'], // V7.16 Arctic clean white, no mixed patches
 };
 const NEUTRAL = '#52647a';
 const ICE = '#dceaf7';

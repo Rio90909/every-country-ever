@@ -92,3 +92,7 @@
 
 html, body, #root { max-width: 100%; overflow-x: hidden; }
 * { box-sizing: border-box; }
+
+/* V7.16 cutoff: jumped headings clear top bar, last content clear bottom nav */
+.eq-scroll { scroll-padding-top: 76px; scroll-padding-bottom: 96px; }
+.eq-scroll h2,.eq-scroll h3,.eq-scroll [id^='learn-'] { scroll-margin-top: 76px; }

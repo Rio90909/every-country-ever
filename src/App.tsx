@@ -493,7 +493,7 @@ export default function App() {
     // Selected place/city already shows on the globe label + detail card;
     // repeating it as plain bottom text was a duplicate (V7.15).
     if (selectedPlace || selectedCity) return '';
-    if (focusTarget?.label) return focusTarget.label;
+    // V7.16: never repeat focus/region name as bottom plain text.
     return 'Drag to spin · Tap a pin';
   }, [
     isJourneyActive,

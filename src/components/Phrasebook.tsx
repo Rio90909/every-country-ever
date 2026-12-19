@@ -7,13 +7,29 @@ import { Place } from '../types/earthquest';
 // If the place's language is not in the phrasebook yet, it says so plainly
 // and lets Rio pick any language by hand instead of showing a wrong one.
 
-function speak(phrase: Phrase, pack: PhrasePack) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(phrase.text.split(' / ')[0]);
-  utterance.lang = pack.speechLang;
-  utterance.rate = 0.8;
-  window.speechSynthesis.speak(utterance);
+function speak(phrase: Phrase, pack: PhrasePack, onStatus: (msg:string)=>void) {
+  const text = phrase.text.split(' / ')[0];
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) { onStatus(`Sound is not available in this browser. Say: ${phrase.say}`); return; }
+  const synth = window.speechSynthesis;
+  const run = () => {
+    try {
+      synth.cancel(); synth.resume();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = pack.speechLang; utterance.rate = 0.8; utterance.volume = 1;
+      const voices = synth.getVoices();
+      const match = voices.find(v=>v.lang.toLowerCase()===pack.speechLang.toLowerCase()) || voices.find(v=>v.lang.toLowerCase().startsWith(pack.speechLang.slice(0,2).toLowerCase()));
+      if (match) utterance.voice = match;
+      utterance.onstart = () => onStatus(`Playing ${pack.name}: ${text} — Say: ${phrase.say}`);
+      utterance.onerror = () => onStatus(`Voice could not play here. Say: ${phrase.say}`);
+      synth.speak(utterance);
+      onStatus(match ? `Playing ${pack.name}: ${text}` : `No ${pack.name} voice installed here; trying default voice. Say: ${phrase.say}`);
+    } catch { onStatus(`Voice could not play here. Say: ${phrase.say}`); }
+  };
+  if (synth.getVoices().length===0) {
+    let done=false; const once=()=>{if(!done){done=true;run();}};
+    synth.addEventListener?.('voiceschanged', once, {once:true});
+    window.setTimeout(once, 350);
+  } else run();
 }
 
 interface PhrasebookProps {
@@ -27,6 +43,7 @@ export function Phrasebook({ allPlaces }: PhrasebookProps) {
   );
   const [placeId, setPlaceId] = useState('pakistan');
   const [packId, setPackId] = useState<string | null>(null);
+  const [speechStatus, setSpeechStatus] = useState('');
 
   const place = sorted.find((item) => item.id === placeId) ?? sorted[0];
   const placePack = place ? phrasePackForLanguage(place.language) : null;
@@ -119,7 +136,7 @@ export function Phrasebook({ allPlaces }: PhrasebookProps) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => speak(row.phrase, pack)}
+                  onClick={() => speak(row.phrase, pack, setSpeechStatus)}
                   aria-label={`Hear ${row.label} in ${pack.name}`}
                   className="min-h-[44px] shrink-0 rounded-xl bg-emerald-400 px-3 text-sm font-bold text-slate-950"
                 >
@@ -135,7 +152,7 @@ export function Phrasebook({ allPlaces }: PhrasebookProps) {
               <button
                 key={index}
                 type="button"
-                onClick={() => speak(number, pack)}
+                onClick={() => speak(number, pack, setSpeechStatus)}
                 aria-label={`Hear number ${index + 1} in ${pack.name}`}
                 className="min-h-[56px] rounded-xl border border-slate-700 bg-slate-900/70 p-2 text-left"
               >
@@ -145,6 +162,7 @@ export function Phrasebook({ allPlaces }: PhrasebookProps) {
               </button>
             ))}
           </div>
+          {speechStatus && <p role="status" className="mt-2 rounded-lg bg-slate-900 px-2 py-1.5 text-[11px] font-semibold text-emerald-200">{speechStatus}</p>}
           <p className="mt-2 text-[11px] text-slate-400">
             The “Say” guide uses English letters to help you start; tap 🔊 and copy the voice for
             the real sound. Some phones may not have every language voice installed.

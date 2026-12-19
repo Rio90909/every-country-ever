@@ -25,8 +25,12 @@ const ATLAS_NAME_TO_PLACE_ID: Record<string, string> = {
 // Small islands / territories where an offset leader label improves readability.
 const SMALL_ISLAND_OFFSETS: Record<string, { dx: number; dy: number }> = {
   malta: { dx: 14, dy: -10 },
-  singapore: { dx: 16, dy: 10 },
-  bahrain: { dx: 16, dy: -8 },
+  singapore: { dx: 34, dy: 18 },
+  bahrain: { dx: 24, dy: -18 },
+  kuwait: { dx: 20, dy: -16 },
+  timor_leste: { dx: 0, dy: -22 },
+  liechtenstein: { dx: 46, dy: -20 },
+  vatican_city: { dx: -50, dy: 20 },
   qatar: { dx: 16, dy: 6 },
   maldives: { dx: 16, dy: 8 },
   mauritius: { dx: 16, dy: 8 },

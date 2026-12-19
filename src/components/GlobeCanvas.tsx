@@ -169,11 +169,12 @@ function computePlaceLabelPriority(
   if (cameraDistance < 4.45) {
     const area = getPlaceAreaKm2(place.id);
     if (area !== null && area < 120_000) {
-      base += Math.round(190 * (1 - Math.log10(Math.max(area, 100)) / Math.log10(120_000)));
+      base += Math.round(260 * (1 - Math.log10(Math.max(area, 100)) / Math.log10(120_000)));
     } else if (area === null) {
-      base += 150; // marker-only small/hidden places
+      base += 230; // marker-only small/hidden places
     }
-    base += Math.round(centrality * 170);
+    base += Math.round(centrality * 280);
+    if (['israel','dominican_republic','vatican_city','switzerland','liechtenstein','slovenia','uk','netherlands','montenegro','luxembourg','kuwait','bahrain','timor_leste'].includes(place.id)) base += 150;
   }
   return base;
 }
@@ -536,7 +537,7 @@ export function GlobeCanvas({
     const beaconOrb = new THREE.Mesh(beaconOrbGeo, beaconOrbMat);
     beaconOrb.position.y = 0.1;
 
-    const beaconRingGeo = new THREE.RingGeometry(0.02, 0.032, 24);
+    const beaconRingGeo = new THREE.RingGeometry(0.026, 0.034, 32);
     const beaconRingMat = new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       side: THREE.DoubleSide,
@@ -548,7 +549,7 @@ export function GlobeCanvas({
     beaconRing.rotation.x = -Math.PI / 2;
     beaconRing.position.y = 0.008;
 
-    beaconGroup.add(beaconStem, beaconOrb, beaconRing);
+    beaconGroup.add(beaconRing); // V7.16 ring only, transparent centre
     globeGroup.add(beaconGroup);
 
     // V3: Lightweight Mountain Summit Marker (used for K2)
@@ -654,7 +655,7 @@ export function GlobeCanvas({
         const isWeak = weakSet.has(p.id);
         const isHidden = p.status !== 'Recognized';
 
-        const baseScale = isSelected ? 1.08 : isWeak ? 1.1 : isHidden ? 1.04 : 0.92;
+        const baseScale = isSelected ? 0.55 : isWeak ? 1.1 : isHidden ? 1.04 : 0.92;
         const scaleFactor = baseScale * zoomScale * (isSelected ? 1.0 : layerDampen);
         _vec3A.set(pos.x, pos.y, pos.z);
         _quat.identity();
@@ -850,8 +851,11 @@ export function GlobeCanvas({
 
           const isSelected = place.id === selectedPlaceVal;
           const offset = geoEntry?.smallIslandOffset;
-          const labelX = projected.x + (offset ? offset.dx : 0);
-          const labelY = projected.y + (offset ? offset.dy : 0);
+          const areaKm2 = getPlaceAreaKm2(place.id);
+          const smallPlace = areaKm2 === null || areaKm2 < 120000;
+          const selectedOffset = isSelected && smallPlace && !offset ? {dx:58,dy:-30} : offset;
+          const labelX = projected.x + (selectedOffset ? selectedOffset.dx : 0);
+          const labelY = projected.y + (selectedOffset ? selectedOffset.dy : 0);
           const kind: ScreenLabelCandidate['kind'] =
             countryNames && allowFlag
               ? 'combined'
@@ -901,7 +905,8 @@ export function GlobeCanvas({
               Math.max(0, 1 - Math.hypot(labelX - w / 2, labelY - h / 2) / Math.max(w, h)),
             ),
             selected: isSelected,
-            isIslandLeader: Boolean(offset),
+            isIslandLeader: Boolean(selectedOffset),
+            allowShift: camDist < 3.35 || smallPlace,
           });
         }
       }
@@ -939,7 +944,7 @@ export function GlobeCanvas({
             anchorY: projected.y,
             boxWidth,
             boxHeight: 18,
-            priority: isSelected ? 1100 : 480 + city.importance,
+            priority: isSelected ? 1100 : 300 + city.importance * 0.5,
             selected: isSelected,
             cityImportance: city.importance,
           });
@@ -1098,12 +1103,17 @@ export function GlobeCanvas({
       selectedCityIdRef.current = null;
       beaconGroup.visible = false;
       mountainMarkerGroup.visible = false;
-      flyToLocation({
-        lat: DEFAULT_FULL_VIEW_TARGET.lat,
-        lng: DEFAULT_FULL_VIEW_TARGET.lng,
-        view: 'full',
-        durationMs: 1200,
-      });
+      cancelFlight();
+      controls.autoRotate = false;
+      controls.enableDamping = false;
+      controls.target.set(0,0,0);
+      const dist = computeTargetCameraDistance('full', getBounds());
+      const home = latLngToVector3(DEFAULT_FULL_VIEW_TARGET.lat, DEFAULT_FULL_VIEW_TARGET.lng, dist);
+      camera.position.set(home.x, home.y, home.z);
+      camera.lookAt(0,0,0);
+      controls.update();
+      controls.enableDamping = savedDampingEnabled;
+      syncMarkers(); syncCities(); scheduleLabelDraw(true); requestRender();
     };
 
     const getCameraPose = (): CameraPose => ({

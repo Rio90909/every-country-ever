@@ -12,7 +12,7 @@ import { HIDDEN_PLACES } from '../data/hiddenPlaces';
 import { TIMELINE_MILESTONES, OLD_COUNTRIES } from '../data/history';
 import type { QuizMode } from '../types/earthquest';
 
-// V7.15 Map Truth: labels on own land, small names zoomed, no duplicate
+// V7.16 Map Truth 2: labels on own land, small names zoomed, no duplicate
 // selected caption/disc, Antarctica pole filled, honest Earth Colors.
 
 test('every mapped label anchor lies inside its own land', () => {
@@ -48,7 +48,7 @@ test('zoomed label budgets show small countries, full globe stays calm', () => {
   const globe = readFileSync('src/components/GlobeCanvas.tsx', 'utf8');
   assert.match(globe, /budget\.tier === 'close' \? 2/);
   assert.match(globe, /marker-only small\/hidden places/);
-  assert.match(globe, /RingGeometry\(0\.02, 0\.032/);
+  assert.match(globe, /RingGeometry\(0\.026, 0\.034/);
 });
 
 test('no duplicate selected caption, Antarctica pole, honest satellite name', () => {
@@ -56,7 +56,7 @@ test('no duplicate selected caption, Antarctica pole, honest satellite name', ()
   assert.match(app, /if \(selectedPlace \|\| selectedCity\) return '';/);
   const textures = readFileSync('src/utils/earthTextures.ts', 'utf8');
   assert.match(textures, /South Pole is filled ice/);
-  assert.match(textures, /CA: \[-142, 41, -52, 73/);
+  assert.match(textures, /CA: \[-142, 41, -52, 60/);
   const layers = readFileSync('src/components/LayersPanel.tsx', 'utf8');
   assert.match(layers, /Earth Colors/);
   assert.doesNotMatch(layers, /Satellite Earth/);
@@ -101,6 +101,6 @@ test('expanded app verification: quiz, daily, journeys, phrase, culture, hidden,
 
 test('exactly one V7.15 badge, no old badge', () => {
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.15 Map Truth').length - 1, 1);
+  assert.equal(hud.split('V7.16 Map Truth 2').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.14/);
 });
