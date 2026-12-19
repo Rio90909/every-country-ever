@@ -9,9 +9,9 @@ test('dot scale inset labels Canada lakes Geneva Vatican TrueSize edge badge',()
  assert.ok(STARTER_CITIES.some(c=>c.name==='Geneva'&&c.placeId==='switzerland'&&/Lake Geneva/.test(c.fact)));
  assert.ok(LAKE_POLYGONS.some(l=>l.name==='Lake Geneva'));
  assert.ok(VATICAN_OUTLINE.length>=11,'irregular Vatican outline');
- const g=read('src/components/GlobeCanvas.tsx');assert.match(g,/Canada\/Taiwan force max/);assert.match(g,/forceCountry \? 3000/);assert.match(g,/inset dot scale by place/);assert.match(g,/true-size-ghost-overlay/);assert.doesNotMatch(g,/r=\{15\}/);
+ const g=read('src/components/GlobeCanvas.tsx');assert.match(g,/Canada\/Taiwan force max/);assert.match(g,/forceCountry \? 3000/);assert.match(g,/one coordinate mapping/);assert.match(g,/true-size-ghost-overlay/);assert.doesNotMatch(g,/r=\{15\}/);
  const layers=read('src/components/LayersPanel.tsx');assert.match(layers,/Video preserves/);assert.match(layers,/True Size ghost overlay, keep current style/);assert.doesNotMatch(layers,/trueSize: !prev.trueSize, mapStyle/);
  const ex=read('src/components/ExploreView.tsx');assert.match(ex,/Lake Results/);assert.match(ex,/searchedLakes/);
  const tex=read('src/utils/earthTextures.ts');assert.match(tex,/dot scale by place/);
- const hud=read('src/components/TopHud.tsx');assert.equal(hud.split('V7.24 Clear Map 7').length-1,1);
+ const hud=read('src/components/TopHud.tsx');assert.equal(hud.split('V7.25 Clear Map 8').length-1,1);
 });

@@ -57,10 +57,10 @@ export function renderProjectedLabelsCanvas(
 
     const isCity = label.kind === 'city';
     ctx.font = label.selected
-      ? '600 12px ui-sans-serif, system-ui, -apple-system, sans-serif'
+      ? '700 13px // V7.25 readable labels ui-sans-serif, system-ui, -apple-system, sans-serif'
       : isCity
-        ? '600 11px ui-sans-serif, system-ui, -apple-system, sans-serif'
-        : '500 11.5px ui-sans-serif, system-ui, -apple-system, sans-serif';
+        ? '700 12px ui-sans-serif, system-ui, -apple-system, sans-serif'
+        : '700 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif';
 
     const textWidth = ctx.measureText(displayText).width;
     const boxW = Math.ceil(textWidth + 14);
@@ -72,12 +72,12 @@ export function renderProjectedLabelsCanvas(
       ? 'rgba(15, 23, 42, 0.94)'
       : isCity
         ? 'rgba(8, 22, 34, 0.86)'
-        : 'rgba(7, 12, 29, 0.82)';
+        : 'rgba(2, 6, 23, 0.92) // V7.25 label contrast';
     ctx.strokeStyle = label.selected
       ? 'rgba(251, 191, 36, 0.92)'
       : isCity
         ? 'rgba(52, 211, 153, 0.5)'
-        : 'rgba(148, 163, 184, 0.35)';
+        : 'rgba(226, 232, 240, 0.75)';
     ctx.lineWidth = label.selected ? 1.4 : 0.9;
 
     ctx.beginPath();

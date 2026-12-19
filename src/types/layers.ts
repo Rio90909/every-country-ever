@@ -12,6 +12,11 @@ export interface GlobeLayersState {
   flags: boolean;
   cities: boolean;
   trueSize?: boolean;
+  highlightSelected?: boolean; // V7.25 highlight on/off
+  detailLakesIslands?: boolean;
+  movingEarth?: boolean; // V7.25 Moving Earth optional, default still
+  namesMoving?: boolean; // V7.25 Names Moving/Fixed printed
+  continentLabels?: boolean; // V7.25 printed continent labels
   seasonMonth?: number;
   continent: ContinentFilter;
   learningFilter: LearningFilterMode;

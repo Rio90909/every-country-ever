@@ -24,6 +24,11 @@ export const DEFAULT_GLOBE_LAYERS: GlobeLayersState = {
   flags: true,
   cities: false,
   trueSize: false,
+  highlightSelected: true,
+  detailLakesIslands: true,
+  movingEarth: false, // V7.25 default still, click Rotate if want moving
+  namesMoving: false,
+  continentLabels: true,
   seasonMonth: new Date().getMonth(),
   continent: 'All',
   learningFilter: 'all',
@@ -60,6 +65,11 @@ export function sanitizeGlobeLayersState(raw: unknown): GlobeLayersState {
     flags: typeof obj.flags === 'boolean' ? obj.flags : true,
     cities: typeof obj.cities === 'boolean' ? obj.cities : false,
     trueSize: typeof obj.trueSize === 'boolean' ? obj.trueSize : false,
+    highlightSelected: typeof obj.highlightSelected === 'boolean' ? obj.highlightSelected : true, // V7.25 persisted highlight choice
+    detailLakesIslands: typeof obj.detailLakesIslands === 'boolean' ? obj.detailLakesIslands : true,
+    movingEarth: typeof obj.movingEarth === 'boolean' ? obj.movingEarth : false, // V7.25 persisted Moving Earth choice
+    namesMoving: typeof obj.namesMoving === 'boolean' ? obj.namesMoving : false, // V7.25 persisted Names Fixed choice
+    continentLabels: typeof obj.continentLabels === 'boolean' ? obj.continentLabels : true,
     seasonMonth: typeof obj.seasonMonth === 'number' && obj.seasonMonth >= 0 && obj.seasonMonth <= 11 ? Math.round(obj.seasonMonth) : new Date().getMonth(),
     continent,
     learningFilter,

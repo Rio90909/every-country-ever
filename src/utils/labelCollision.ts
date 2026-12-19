@@ -74,8 +74,8 @@ export function getZoomLabelBudget(
       tier,
       maxCountryNames: 58,
       maxFlags: 58,
-      maxCities: 12,
-      maxTotalCombined: 72,
+      maxCities: 32, // V7.25 Canada max city labels
+      maxTotalCombined: 96,
       minCityImportance: 60, // V7.22 max city labels
     };
   }
@@ -105,8 +105,8 @@ export function getZoomLabelBudget(
     tier,
     maxCountryNames: 84,
     maxFlags: 84,
-    maxCities: 16,
-    maxTotalCombined: 104,
+    maxCities: 40, // V7.25 Canada max city labels
+    maxTotalCombined: 128,
     minCityImportance: 60, // V7.22 Toronto/Ottawa/Washington
   };
 }

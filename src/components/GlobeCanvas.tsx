@@ -8,7 +8,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-10m.json';
 import { findPlaceAtLatLng, GEO_INDEX_MAP, getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
 import { POPULATION_MAP } from '../data/population';
-import { SMALL_ISLAND_LAND } from '../data/mapDetail'; // V7.22 Seychelles inset dots
+import { INSET_SCALE_KM, LAKE_POLYGONS, SMALL_ISLAND_LAND } from '../data/mapDetail'; // V7.25 inset scale lake border // V7.22 Seychelles inset dots
 import { DEFAULT_GLOBE_LAYERS } from '../hooks/useGlobeLayers';
 import { CityRecord } from '../types/content';
 import { Place } from '../types/earthquest';
@@ -240,6 +240,7 @@ export function GlobeCanvas({
 
   const selectedCityIdRef = useRef(selectedCityId);
   selectedCityIdRef.current = selectedCityId;
+  const focusTargetRef = useRef(focusTarget); focusTargetRef.current = focusTarget; // V7.25 lake focus
 
   const highlightedIdRef = useRef(highlightedCountryId);
   highlightedIdRef.current = highlightedCountryId;
@@ -270,7 +271,7 @@ export function GlobeCanvas({
   const zoomByRef = useRef<((factor: number) => void) | null>(null);
   const localControllerRef = useRef<GlobeCameraController | null>(null);
   const cancelFlightFnRef = useRef<(() => void) | null>(null);
-  const lastTextureKeyRef = useRef<string>(`${layers.mapStyle}:${layers.borders ? '1' : '0'}:${layers.seasonMonth ?? ''}`);
+  const lastTextureKeyRef = useRef<string>(`${layers.mapStyle}:${layers.borders ? '1' : '0'}:${layers.seasonMonth ?? ''}:${layers.detailLakesIslands===false?'0':'1'}`);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -408,7 +409,7 @@ export function GlobeCanvas({
     let currentAlbedoMap = createEarthAlbedoTexture(maxAnisotropy, isSoftwareGl, {
       mapStyle: layersRef.current.mapStyle,
       borders: layersRef.current.borders,
-      seasonMonth: layersRef.current.seasonMonth,
+      seasonMonth: layersRef.current.seasonMonth, detailLakesIslands: layersRef.current.detailLakesIslands!==false,
     });
     const roughnessMap = createEarthRoughnessTexture(maxAnisotropy, isSoftwareGl);
 
@@ -486,7 +487,8 @@ export function GlobeCanvas({
     const vaticanBorderMesh = vaticanBorderGeo ? new THREE.LineSegments(vaticanBorderGeo, new THREE.LineBasicMaterial({color:0xfacc15,transparent:true,opacity:0.98})) : null;
     if (vaticanBorderMesh) { vaticanBorderMesh.visible = false; globeGroup.add(vaticanBorderMesh); }
     // V7.20 deep-zoom vector borders/coasts overlay: crisp lines over texture at close zoom.
-    const vectorBorderMesh = (()=>{try{const topo=worldAtlas as unknown as Topology<{countries:GeometryCollection}>;const geo=feature(topo,topo.objects.countries);const verts:number[]=[];const ring=(r:number[][])=>{for(let i=0;i<r.length-1;i++){if(Math.abs(r[i+1][0]-r[i][0])>180)continue;const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVector3(r[i+1][1],r[i+1][0],GLOBE_RADIUS+0.007);verts.push(a.x,a.y,a.z,b.x,b.y,b.z);}};for(const f of geo.features){if(!f.geometry)continue;if(f.geometry.type==='Polygon')f.geometry.coordinates.forEach(ring);else if(f.geometry.type==='MultiPolygon')f.geometry.coordinates.forEach(poly=>poly.forEach(ring));}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x1e3a5f,transparent:true,opacity:0.5 /* V7.22 vector border no white halo */}));m.visible=false;globeGroup.add(m);return m;}catch{return null;}})();
+    const vectorBorderMesh = (()=>{try{const topo=worldAtlas as unknown as Topology<{countries:GeometryCollection}>;const geo=feature(topo,topo.objects.countries);const verts:number[]=[];const inLake=(lng:number,lat:number)=>LAKE_POLYGONS.some(l=>{let inside=false;const ring=l.ring;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside;}return inside;});const ring=(r:number[][])=>{for(let i=0;i<r.length-1;i++){if(Math.abs(r[i+1][0]-r[i][0])>180)continue;if(inLake((r[i][0]+r[i+1][0])/2,(r[i][1]+r[i+1][1])/2))continue; // V7.25 border under lakes, no cut through Great Lakes/Geneva
+const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVector3(r[i+1][1],r[i+1][0],GLOBE_RADIUS+0.007);verts.push(a.x,a.y,a.z,b.x,b.y,b.z);}};for(const f of geo.features){if(!f.geometry)continue;if(f.geometry.type==='Polygon')f.geometry.coordinates.forEach(ring);else if(f.geometry.type==='MultiPolygon')f.geometry.coordinates.forEach(poly=>poly.forEach(ring));}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x1e3a5f,transparent:true,opacity:0.5 /* V7.22 vector border no white halo */}));m.visible=false;globeGroup.add(m);return m;}catch{return null;}})();
 
     // Instanced Country / Place Markers (Layer 1 for raycasting)
     const maxMarkers = 256;
@@ -602,7 +604,7 @@ export function GlobeCanvas({
       lat: number,
       lng: number,
       mode: 'beacon' | 'mountain',
-    ) => {
+    ) => { if(layersRef.current.highlightSelected===false){beaconGroup.visible=false;mountainMarkerGroup.visible=false;return;} // V7.25 highlight off removes ring
       const bPos = latLngToVector3(lat, lng, GLOBE_RADIUS);
       _vec3A.set(bPos.x, bPos.y, bPos.z);
       _vec3B.copy(_vec3A).normalize();
@@ -831,8 +833,8 @@ export function GlobeCanvas({
       const candidates: ScreenLabelCandidate[] = [];
       const learnedSet = new Set(learnedIdsRef.current);
       const weakSet = new Set(weakIdsRef.current);
-      const selectedPlaceVal = selectedIdRef.current;
-      const selectedCityVal = selectedCityIdRef.current;
+      const selectedPlaceVal = layersRef.current.highlightSelected===false ? null : selectedIdRef.current; // V7.25 highlight off no ring/label border
+      const selectedCityVal = layersRef.current.highlightSelected===false ? null : selectedCityIdRef.current;
 
       if (countryNames || flags) {
         for (const place of visiblePlacesRef.current) {
@@ -863,7 +865,7 @@ export function GlobeCanvas({
           const offset = geoEntry?.smallIslandOffset;
           const areaKm2 = getPlaceAreaKm2(place.id);
           const smallPlace = areaKm2 === null || areaKm2 < 120000;
-          const selectedOffset = isSelected && smallPlace && !offset ? {dx:58,dy:-30} : offset;
+          const selectedOffset = place.id==='vatican_city'&&isSelected ? {dx:-72,dy:-34} : isSelected && smallPlace && !offset ? {dx:58,dy:-30} : offset; // V7.25 Vatican label west over Rome not Adriatic
           const labelX = projected.x + (selectedOffset ? selectedOffset.dx : 0);
           const labelY = projected.y + (selectedOffset ? selectedOffset.dy : 0);
           const kind: ScreenLabelCandidate['kind'] =
@@ -929,13 +931,13 @@ export function GlobeCanvas({
               globeCenter: _origin,
               cameraPosition: camera.position,
               effectiveRadius: GLOBE_RADIUS,
-              horizonMargin: 0.1,
+              horizonMargin: camDist<3.35?0.02:0.1, // V7.25 max city labels horizon
             })
           ) {
             continue;
           }
           const projected = projectWorldPointToCssPixels(worldPt, camera, w, h);
-          const forceCity = city.id===selectedCityVal || ['Toronto','Ottawa','Washington, D.C.'].includes(city.name); // V7.23 force Toronto Ottawa Washington selected city always all styles/max
+          const forceCity = city.id===selectedCityVal || (camDist<3.35 && ['canada','usa'].includes(city.placeId)) || ['Toronto','Ottawa','Washington, D.C.','Vancouver','Montreal','Calgary','Winnipeg','Edmonton','Quebec City','Halifax'].includes(city.name); // V7.25 Canada max city labels retained // V7.23 force Toronto Ottawa Washington selected city always all styles/max
           if (!projected.inViewport && !forceCity) continue;
           const isSelected = city.id === selectedCityVal;
           ctx.font = isSelected
@@ -961,6 +963,8 @@ export function GlobeCanvas({
         }
       }
 
+      {const lake=LAKE_POLYGONS.find(l=>l.name.toLowerCase()===(focusTargetRef.current?.label??'').toLowerCase()); if(lake){const lat=lake.ring.reduce((a,r)=>a+r[1],0)/lake.ring.length,lng=lake.ring.reduce((a,r)=>a+r[0],0)/lake.ring.length;const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);const pr=projectWorldPointToCssPixels(wp,camera,w,h);candidates.push({id:'lake:'+lake.name,kind:'city',text:'💧 '+lake.name,x:pr.x,y:pr.y-18,anchorX:pr.x,anchorY:pr.y,boxWidth:130,boxHeight:22,priority:3200,selected:true,allowShift:true,cityImportance:100});}} // V7.25 Geneva lake highlight label on click/search
+      if(layersRef.current.continentLabels!==false && camDist>3.2){const continents:[string,number,number][]=[['AFRICA',8,20],['EUROPE',50,15],['ASIA',45,90],['NORTH AMERICA',48,-102],['SOUTH AMERICA',-15,-60],['OCEANIA',-25,140],['ANTARCTICA',-82,0]];for(const [name,lat,lng] of continents){const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVisible({worldPoint:wp,globeCenter:_origin,cameraPosition:camera.position,effectiveRadius:GLOBE_RADIUS,horizonMargin:0.12}))continue;const pr=projectWorldPointToCssPixels(wp,camera,w,h);if(pr.inViewport)candidates.push({id:'continent:'+name,kind:'country-name',text:name,x:pr.x,y:pr.y,anchorX:pr.x,anchorY:pr.y,boxWidth:150,boxHeight:24,priority:620,allowShift:true});}} // V7.25 printed continent labels centered
       const accepted = resolveScreenLabels(
         candidates,
         budget,
@@ -978,9 +982,7 @@ export function GlobeCanvas({
       const moved =
         !Number.isFinite(lastLabelCamPos.x) ||
         camera.position.distanceToSquared(lastLabelCamPos) > 1e-6;
-      if (force || moved) {
-        drawLabelsOverlay();
-      }
+      if (force || (moved && layersRef.current.namesMoving)) { drawLabelsOverlay(); } // V7.25 Names Fixed Printed stable, no jitter; Moving optional
       if (labelSettleTimer !== null) {
         window.clearTimeout(labelSettleTimer);
       }
@@ -989,7 +991,7 @@ export function GlobeCanvas({
         if (!disposed) {
           drawLabelsOverlay();
         }
-      }, 90);
+      }, layersRef.current.namesMoving ? 90 : 260); // V7.25 fixed names redraw after settle only
     };
 
     syncMarkers();
@@ -1171,7 +1173,7 @@ export function GlobeCanvas({
       const nextMap = createEarthAlbedoTexture(maxAnisotropy, isSoftwareGl, {
         mapStyle: layersRef.current.mapStyle,
         borders: layersRef.current.borders,
-        seasonMonth: layersRef.current.seasonMonth,
+        seasonMonth: layersRef.current.seasonMonth, detailLakesIslands: layersRef.current.detailLakesIslands!==false,
       });
       const oldMap = currentAlbedoMap;
       currentAlbedoMap = nextMap;
@@ -1548,12 +1550,12 @@ export function GlobeCanvas({
   }, [highlightedCountryId]);
 
   useEffect(() => {
-    const nextKey = `${layers.mapStyle}:${layers.borders ? '1' : '0'}:${layers.seasonMonth ?? ''}`;
+    const nextKey = `${layers.mapStyle}:${layers.borders ? '1' : '0'}:${layers.seasonMonth ?? ''}:${layers.detailLakesIslands===false?'0':'1'}`;
     if (lastTextureKeyRef.current !== nextKey) {
       lastTextureKeyRef.current = nextKey;
       updateTextureRef.current?.();
     }
-  }, [layers.mapStyle, layers.borders, layers.seasonMonth]);
+  }, [layers.mapStyle, layers.borders, layers.seasonMonth, layers.detailLakesIslands]);
 
   useEffect(() => {
     const labelLayersOff = !layers.countryNames && !layers.flags && !layers.cities;
@@ -1626,54 +1628,21 @@ export function GlobeCanvas({
 
       {layers.mapStyle==='video' && <div data-testid="video-map-motion" aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] overflow-hidden"><div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-sky-300/25 to-transparent" style={{animation:'earthquest-video-sweep 2.8s linear infinite'}} /><style>{`@keyframes earthquest-video-sweep{from{transform:translateX(-120%)}to{transform:translateX(340%)}}`}</style></div>}
       {layers.trueSize && <div data-testid="true-size-ghost-overlay" className="pointer-events-none absolute right-2.5 top-16 z-10 w-40 rounded-2xl border border-sky-300/60 bg-slate-950/85 p-2 text-center shadow-xl"><p className="text-[11px] font-bold text-sky-100">True Size ghost overlay</p><svg viewBox="0 0 200 120" className="mx-auto h-24 w-full" role="img" aria-label="Greenland true size compared with India ghost outline"><path d={getPlaceShapePath('india') ?? ''} fill="rgba(56,189,248,.18)" stroke="#38bdf8" strokeWidth="2"/><path d={getPlaceShapePath('greenland') ?? ''} fill="rgba(250,204,21,.35)" stroke="#facc15" strokeWidth="2" transform="translate(55,28) scale(.45)"/></svg><p className="text-[10px] text-slate-200">Yellow Greenland ghost at true scale is smaller than blue India outline. Globe keeps true proportions; use Learn True Size Drag to move outlines.</p></div>} {/* V7.24 True Size overlay layer persistence */}
-      {selectedPlaceId && (()=>{const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null; return <div data-testid="small-place-inset" className="pointer-events-none absolute left-2.5 top-16 z-10 w-28 rounded-2xl border border-amber-300/60 bg-slate-950/90 p-2 text-center shadow-xl lg:left-4"><svg viewBox="0 0 200 140" className="mx-auto h-20 w-full" role="img" aria-label={`${place.name} enlarged outline`}><path d={path} fill="rgba(34,197,94,.9)" stroke="#052e16" strokeWidth="3"/>{(()=>{const all=SMALL_ISLAND_LAND.filter(d=>d.placeId===place.id);const main=place.id==='seychelles'?all.filter(d=>d.name!=='Aldabra'):all;const far=place.id==='seychelles'?all.filter(d=>d.name==='Aldabra'):[];const lngs=main.map(x=>x.lng),lats=main.map(x=>x.lat);const spanLng=Math.max(.25,Math.max(...lngs)-Math.min(...lngs)),spanLat=Math.max(.25,Math.max(...lats)-Math.min(...lats));return <>{main.map((d,i)=>{const x=34+((d.lng-Math.min(...lngs))/spanLng)*132;const y=26+((Math.max(...lats)-d.lat)/spanLat)*82;const r=Math.max(4,Math.min(10,d.r*52));const lx=Math.min(168,Math.max(32,x+(i%2?18:-18)));const ly=Math.min(128,Math.max(14,y+(i%2?-14:20)));return <g key={d.name}><line x1={x} y1={y} x2={lx} y2={ly-3} stroke="#fbbf24" strokeWidth="1"/><circle cx={x} cy={y} r={r} fill="#22c55e" stroke="#052e16" strokeWidth="2"><title>{d.name}</title></circle><text x={lx} y={ly} textAnchor="middle" fontSize="9" fill="#fff">{d.name}</text></g>;})} /* V7.24 inset dot scale by place labels leader no collide */{far.map(d=><g key={d.name}><circle cx={28} cy={122} r={5} fill="#22c55e" stroke="#052e16"/><text x={42} y={126} fontSize="10" fill="#fff">{d.name} far SW</text></g>)}</>;})()}</svg>{/* V7.23 Seychelles land dots inset main islands crop Aldabra separate */}<p className="text-[11px] font-bold text-white">{place.flag} {place.name}</p><p className="text-[10px] text-slate-300">Enlarged outline · {place.lat.toFixed(4)}°, {place.lng.toFixed(4)}°</p></div>;})()}
-
-      {/* Reset View Control (bottom-left of globe viewport) */}
-      <div
-        className="absolute bottom-2 left-2.5 z-10 lg:bottom-20 lg:left-4"
-        onPointerDown={(e) => e.stopPropagation()}
-        onPointerUp={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            localControllerRef.current?.resetGlobeView();
-            onResetViewRef.current?.();
-          }}
-          aria-label="Reset globe view"
-          data-testid="globe-reset-view"
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-700/75 bg-[#090F24]/92 px-2.5 text-xs font-semibold text-slate-100 shadow-lg hover:border-sky-400/70 hover:text-sky-300 active:scale-95 transition-all"
-        >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Reset</span>
-        </button>
-      </div>
-
-      {/* Zoom Controls (bottom-right of globe viewport) */}
-      <div
-        className="absolute bottom-2 right-2.5 z-10 flex flex-row gap-1.5 lg:bottom-20 lg:right-4 lg:flex-col"
-        onPointerDown={(e) => e.stopPropagation()}
-        onPointerUp={(e) => e.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={() => zoomByRef.current?.(0.82)}
-          aria-label="Zoom in globe"
-          data-testid="globe-zoom-in"
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-700/75 bg-[#090F24]/92 text-slate-100 shadow-lg hover:border-sky-400/70 hover:text-sky-300 active:scale-95 transition-all"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          onClick={() => zoomByRef.current?.(1.22)}
-          aria-label="Zoom out globe"
-          data-testid="globe-zoom-out"
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-700/75 bg-[#090F24]/92 text-slate-100 shadow-lg hover:border-sky-400/70 hover:text-sky-300 active:scale-95 transition-all"
-        >
-          <Minus className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
+      {selectedPlaceId && layers.highlightSelected!==false && (()=>{ // V7.25 highlight off removes inset, detail still opens
+const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null;
+        const all=SMALL_ISLAND_LAND.filter(d=>d.placeId===place.id); const main=place.id==='seychelles'?all.filter(d=>d.name!=='Aldabra'):all; const far=place.id==='seychelles'?all.filter(d=>d.name==='Aldabra'):[];
+        const archipelago=main.length>=3; const meanLat=main.length?main.reduce((a,d)=>a+d.lat,0)/main.length:place.lat; const cosLat=Math.max(.25,Math.cos(meanLat*Math.PI/180));
+        const xs=main.map(d=>d.lng*cosLat),ys=main.map(d=>d.lat); const spanX=Math.max(.08,(Math.max(...xs)-Math.min(...xs))*1.35),spanY=Math.max(.08,(Math.max(...ys)-Math.min(...ys))*1.35);
+        const scale=Math.min(176/spanX,104/spanY); const cx=main.length?(Math.max(...xs)+Math.min(...xs))/2:0,cy=main.length?(Math.max(...ys)+Math.min(...ys))/2:0;
+        const pts=main.map(d=>({d,x:110+(d.lng*cosLat-cx)*scale,y:62-(d.lat-cy)*scale})).sort((a,b)=>a.y-b.y);
+        let lastLy=-99; const labelled=pts.map((pt,i)=>{let ly=Math.max(14,Math.min(126,pt.y+(pt.x<110?-12:14))); if(ly<lastLy+15)ly=lastLy+15; lastLy=ly; const lx=pt.x<110?Math.max(42,pt.x-34):Math.min(178,pt.x+34); return {...pt,lx,ly:Math.min(132,ly)};});
+        const kmPerPx=111/(scale*cosLat); const barKm=INSET_SCALE_KM[place.id]??10; const barPx=Math.max(24,Math.min(90,barKm/kmPerPx));
+        return <div data-testid="small-place-inset" className="pointer-events-none absolute left-2.5 top-16 z-10 w-48 rounded-2xl border border-amber-300/60 bg-slate-950/92 p-2 text-center shadow-xl lg:left-4"><svg viewBox="0 0 220 150" className="mx-auto h-32 w-full" role="img" aria-label={`${place.name} enlarged inset with island labels and scale bar`}>
+        {!archipelago&&<path d={path} fill="rgba(34,197,94,.9)" stroke="#052e16" strokeWidth="3" transform="translate(10,5)"/>}
+        {labelled.map(({d,x,y,lx,ly})=><g key={d.name}><line x1={x} y1={y} x2={lx} y2={ly-3} stroke="#fbbf24" strokeWidth="1"/><circle cx={x} cy={y} r={Math.max(5,Math.min(11,d.r*70))} fill="#22c55e" stroke="#052e16" strokeWidth="2"><title>{d.name} {d.lat.toFixed(2)}, {d.lng.toFixed(2)}</title></circle><text x={lx} y={ly} textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff" stroke="#020617" strokeWidth="2.5" paintOrder="stroke">{d.name.replace(' Bahamas','').replace('New Providence','Nassau (New Prov.)')}</text></g>)}
+        {far.map(d=><g key={d.name}><circle cx={24} cy={132} r={5} fill="#22c55e" stroke="#052e16"/><text x={34} y={136} fontSize="10" fill="#fff">{d.name} far SW, not to scale</text></g>)}
+        <g data-testid="inset-scale-bar"><line x1={150} y1={142} x2={150+barPx} y2={142} stroke="#fff" strokeWidth="3"/><text x={150+barPx/2} y={136} textAnchor="middle" fontSize="9" fill="#fff">{barKm} km</text></g>
+        </svg><p className="text-[11px] font-bold text-white">{place.flag} {place.id==='vatican_city'?'Vatican City — inside Rome, Italy':place.name}</p><p className="text-[10px] text-slate-300">Enlarged inset, one coordinate mapping · {place.lat.toFixed(4)}°, {place.lng.toFixed(4)}°</p></div>;})()}
     </div>
   );
 }

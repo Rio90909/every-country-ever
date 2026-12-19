@@ -240,7 +240,7 @@ export function LayersPanel({
                 : 'border-slate-800 bg-[#080E20] text-slate-400 hover:text-slate-200'
             }`}
           >
-            Names: {layers.countryNames ? 'On' : 'Off'}
+            Country Names: {layers.countryNames ? 'On' : 'Off'} // V7.25 clear toggle names
           </button>
 
           <button
@@ -272,12 +272,11 @@ export function LayersPanel({
           </button>
         </div>
 
-        {layers.cities && (
+<button type="button" onClick={() => onUpdateLayers(prev=>({...prev,highlightSelected:prev.highlightSelected===false}))} aria-pressed={layers.highlightSelected!==false} data-testid="layer-toggle-highlight" className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-amber-400/70 bg-amber-500/20 text-amber-100">Highlight Selected: {layers.highlightSelected===false?'Off':'On'}</button><button type="button" onClick={() => onUpdateLayers(prev=>({...prev,detailLakesIslands:prev.detailLakesIslands===false}))} aria-pressed={layers.detailLakesIslands!==false} data-testid="layer-toggle-detail" className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-sky-400/70 bg-sky-500/20 text-sky-100">Lakes/Islands Detail: {layers.detailLakesIslands===false?'Off':'On'}</button><button type="button" onClick={() => onUpdateLayers(prev=>({...prev,movingEarth:!prev.movingEarth}))} aria-pressed={!!layers.movingEarth} data-testid="layer-toggle-moving-earth" className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-sky-400/70 bg-sky-500/20 text-sky-100">{layers.movingEarth?'Stop Rotate':'Rotate Earth'} · Moving Earth: {layers.movingEarth?'On':'Off (Still)'}</button><button type="button" onClick={() => onUpdateLayers(prev=>({...prev,namesMoving:!prev.namesMoving}))} aria-pressed={!!layers.namesMoving} data-testid="layer-toggle-names-moving" className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-sky-400/70 bg-sky-500/20 text-sky-100">Names: {layers.namesMoving?'Moving':'Fixed Printed'}</button><button type="button" onClick={() => onUpdateLayers(prev=>({...prev,continentLabels:prev.continentLabels===false}))} aria-pressed={layers.continentLabels!==false} data-testid="layer-toggle-continents" className="min-h-[44px] rounded-xl border px-1.5 text-[11px] font-semibold border-sky-400/70 bg-sky-500/20 text-sky-100">Continent Names: {layers.continentLabels===false?'Off':'On'}</button></div><p className="mt-1.5 text-[11px] text-slate-300">Highlight Off removes ring, inset and gold label border. Detail still opens when you tap a country.</p>{layers.cities && (
           <p className="mt-1.5 text-[11px] text-emerald-200/85">
             Cities layer active ({starterCitiesCount} reviewed cities, with Pakistan city pack growing first). Country count stays {totalPlacesCount}.
           </p>
         )}
-      </div>
 
       {/* Filters */}
       <div className="mt-3">

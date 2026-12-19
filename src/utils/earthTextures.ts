@@ -7,7 +7,7 @@ import { getPopulationColor, POPULATION_MAP, POPULATION_SERIES_META } from '../d
 import { estimateSeasonalTempC, temperatureColor } from '../data/temperature';
 import type { MapStyleMode } from '../types/layers';
 import { ALL_PLACES } from '../utils/placeRegistry';
-import { LAKE_POLYGONS, SMALL_ISLAND_LAND, VATICAN_OUTLINE } from '../data/mapDetail';
+import { LAKE_POLYGONS, SMALL_ISLAND_LAND, TAIWAN_OUTLINE, VATICAN_OUTLINE } from '../data/mapDetail';
 
 interface RingCoord {
   lng: number;
@@ -84,6 +84,7 @@ export interface EarthAlbedoOptions {
   mapStyle: MapStyleMode | 'flags';
   borders: boolean;
   seasonMonth?: number;
+  detailLakesIslands?: boolean; // V7.25 lakes/islands detail toggle
 }
 
 export interface EarthTextureSet {
@@ -530,20 +531,27 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
 }
 
 
-// V7.24 Clear Map 7: lakes blue, island land, Vatican small outline.
-function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:number,mapStyle:string){
+// V7.25 Clear Map 8: lakes blue, island land, Vatican small outline.
+function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:number,mapStyle:string,detail=true){ if(!detail){/* V7.25 detail off: still Antarctica ice + Taiwan outline below via flag */} 
  const xy=(lng:number,lat:number):[number,number]=> [((lng+180)/360)*width,((90-lat)/180)*height];
  ctx.save();
  // Lakes after land fill: country polygons often fill lakes as land.
- for(const lake of LAKE_POLYGONS){ctx.beginPath(); lake.ring.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); ctx.fillStyle='#0369a1'; ctx.fill(); ctx.fill(); ctx.strokeStyle='#075985'; ctx.lineWidth=Math.max(2,width/4096); ctx.stroke();} // V7.22 lakes cutout individually after land/flag, Geneva/Victoria blue
+ for(const lake of detail?LAKE_POLYGONS:[]){ctx.beginPath(); lake.ring.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); ctx.fillStyle='#0369a1'; ctx.fill(); ctx.fill(); ctx.strokeStyle='#075985'; ctx.lineWidth=Math.max(2,width/4096); ctx.stroke();} // V7.22 lakes cutout individually after land/flag, Geneva/Victoria blue
  // Exaggerated island land dots (honest visibility aid, real locations).
- for(const d of SMALL_ISLAND_LAND){const [x,y]=xy(d.lng,d.lat); const placeScale=d.placeId==='maldives'?0.42:d.placeId==='seychelles'?0.5:d.placeId==='bahamas'?0.65:0.8; const rx=Math.min(width/900,Math.max(3,d.r*placeScale/260*width)); const ry=Math.min(height/900,Math.max(2.5,d.r*placeScale/130*height)); // V7.24 dot scale by place, Maldives/Seychelles small // V7.23 Seychelles/island dots visible screen cap, Bahamas/Maldives not 60-70px circles
+ for(const d of detail?SMALL_ISLAND_LAND:[]){const [x,y]=xy(d.lng,d.lat); const placeScale=d.placeId==='maldives'?0.42:d.placeId==='seychelles'?0.5:d.placeId==='bahamas'?0.65:0.8; const rx=Math.min(width/900,Math.max(3,d.r*placeScale/260*width)); const ry=Math.min(height/900,Math.max(2.5,d.r*placeScale/130*height)); // V7.24 dot scale by place, Maldives/Seychelles small // V7.23 Seychelles/island dots visible screen cap, Bahamas/Maldives not 60-70px circles
   for(const ox of [-width,0,width]){ctx.beginPath();ctx.ellipse(x+ox,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle='#16a34a';ctx.fill();ctx.strokeStyle='#052e16';ctx.lineWidth=Math.max(2,width/2048);ctx.stroke();}} // V7.21 saturated island + dark outline all styles
  // Vatican territory exaggerated x18 around exact centre so outline is
  // visible inside Rome; true territory is sub-pixel at globe scale.
  const cLat=41.9022,cLng=12.4539; ctx.beginPath();
  VATICAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(cLng+(lng-cLng)*18,cLat+(lat-cLat)*18); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
  ctx.closePath(); ctx.fillStyle='rgba(250,204,21,.55)'; ctx.fill(); ctx.strokeStyle='#a16207'; ctx.lineWidth=Math.max(2,width/4096); ctx.stroke(); // V7.22 Vatican small accurate inside Rome, no orange blob
+ // V7.25 Antarctica ice in every style incl Video teal: polar cap + peninsula
+ ctx.beginPath(); for(let lng=-180;lng<=180;lng+=10){const coast=-66-Math.abs(Math.sin(lng*Math.PI/57))*4;const [x,y]=xy(lng,coast);lng===-180?ctx.moveTo(x,y):ctx.lineTo(x,y);} ctx.lineTo(width,height);ctx.lineTo(0,height);ctx.closePath();ctx.fillStyle=mapStyle==='night'?'#cbd5e1':'#f8fafc';ctx.fill();ctx.strokeStyle='#7dd3fc';ctx.stroke();
+ ctx.beginPath(); [[-63,-64],[-58,-64],[-55,-66],[-60,-70],[-65,-72],[-68,-68],[-63,-64]].forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle='#f8fafc';ctx.fill();ctx.stroke();
+ // V7.25 Taiwan distinct fill/outline separate from China
+ ctx.beginPath();TAIWAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle='#22c55e';ctx.fill();ctx.strokeStyle='#052e16';ctx.lineWidth=Math.max(3,width/2048);ctx.stroke();
+ // V7.25 Lake Geneva label on lake
+ {const [x,y]=xy(6.65,46.45);ctx.font=`700 ${Math.max(18,width/256)}px sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e0f2fe';ctx.strokeStyle='#075985';ctx.lineWidth=4;ctx.strokeText('Lake Geneva',x,y);ctx.fillText('Lake Geneva',x,y);}
  ctx.restore(); // V7.20 Vatican main outline stronger
 }
 /** Retain synchronous Three.js factories and the software resolution tier. */
@@ -683,7 +691,7 @@ export function createEarthAlbedoTexture(
   ctx.lineWidth = Math.max(0.9, width / 1700);
   ctx.stroke();
 
-  drawMapDetailOverlay(ctx,width,height,mapStyle); // V7.22 detail above borders/coast, no white wash
+  drawMapDetailOverlay(ctx,width,height,mapStyle,options.detailLakesIslands!==false); // V7.25 detail toggle detail above borders/coast, no white wash
   const albedoMap = new THREE.CanvasTexture(albedoCanvas);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
   albedoMap.anisotropy = maxAnisotropy; albedoMap.minFilter=THREE.LinearMipmapLinearFilter; albedoMap.magFilter=THREE.LinearFilter; albedoMap.generateMipmaps=true;
