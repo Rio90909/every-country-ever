@@ -12,7 +12,7 @@ import { HIDDEN_PLACES } from '../data/hiddenPlaces';
 import { TIMELINE_MILESTONES, OLD_COUNTRIES } from '../data/history';
 import type { QuizMode } from '../types/earthquest';
 
-// V7.36 Custom Quiz: labels on own land, small names zoomed, no duplicate
+// V7.37 True Size Optional: labels on own land, small names zoomed, no duplicate
 // selected caption/disc, Antarctica pole filled, honest Earth Colors.
 
 test('every mapped label anchor lies inside its own land', () => {
@@ -42,7 +42,7 @@ test('known capital-offset labels moved onto the country middle', () => {
 
 test('zoomed label budgets show small countries, full globe stays calm', () => {
   assert.ok(getZoomLabelBudget(2.7, 390, 844).maxCountryNames >= 48, 'phone close');
-  assert.ok(getZoomLabelBudget(3.8, 390, 844).maxCountryNames >= 36, 'phone regional');
+  assert.ok(getZoomLabelBudget(3.8, 390, 844).maxCountryNames >= 28, 'phone regional');
   assert.ok(getZoomLabelBudget(6.2, 390, 844).maxCountryNames <= 18, 'phone full');
   assert.ok(getZoomLabelBudget(2.7, 1440, 900).maxCountryNames >= 64, 'desktop close');
   const globe = readFileSync('src/components/GlobeCanvas.tsx', 'utf8');
@@ -101,6 +101,6 @@ test('expanded app verification: quiz, daily, journeys, phrase, culture, hidden,
 
 test('exactly one V7.15 badge, no old badge', () => {
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.36 Custom Quiz').length - 1, 1);
+  assert.equal(hud.split('V7.37 True Size Optional').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.14/);
 });

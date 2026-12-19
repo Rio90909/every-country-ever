@@ -580,6 +580,7 @@ export default function App() {
             autoRotateEnabled={rotateOn && activeTab === 'explore' && !selectedPlace && !selectedCity && !isJourneyActive}
             pauseCameraFlight={journeyState.status === 'paused'}
             controllerRef={cameraControllerRef}
+            onCloseTrueSize={() => updateLayers((prev) => ({ ...prev, trueSize: false }))}
           />
 
           {/* Non-blocking Floating SW Update Notice (never pushes Quiz options down) */}

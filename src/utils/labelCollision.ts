@@ -54,20 +54,20 @@ export function getZoomLabelBudget(
     if (tier === 'full') {
       return {
         tier,
-        maxCountryNames: 18,
-        maxFlags: 18,
+        maxCountryNames: 12, // V7.37 phone full-globe calm, big countries first
+        maxFlags: 12,
         maxCities: 0, // Selected city handled explicitly with priority
-        maxTotalCombined: 20,
+        maxTotalCombined: 14,
         minCityImportance: 95,
       };
     }
     if (tier === 'regional') {
       return {
         tier,
-        maxCountryNames: 42,
-        maxFlags: 42,
+        maxCountryNames: 30, // V7.37 phone regional stable, less clutter
+        maxFlags: 30,
         maxCities: 5,
-        maxTotalCombined: 46,
+        maxTotalCombined: 34,
         minCityImportance: 88,
       };
     }
@@ -129,10 +129,11 @@ export function resolveScreenLabels(
   // V7.16: same-name city + country (Singapore) must not stack two pills.
   const countryNames = new Set(candidates.filter(c=>c.kind!=='city').map(c=>c.text.trim().toLowerCase()));
   const deduped = candidates.filter(c=>!(c.kind==='city' && !c.selected && countryNames.has(c.text.trim().toLowerCase())));
-  const scored = deduped
+  const seenText=new Set<string>(); const unique=deduped.filter(c=>{const k=c.kind==='city'?c.id:c.text.trim().toLowerCase(); if(seenText.has(k))return false; seenText.add(k); return true;}); // V7.37 no duplicate labels
+  const scored = unique
     .map((c) => ({
       ...c,
-      effectivePriority: c.priority + (previousAcceptedIds.has(c.id) ? 6 : 0),
+      effectivePriority: c.priority + (previousAcceptedIds.has(c.id) ? 60 : 0), // V7.37 strong hysteresis, no flicker/reordering
     }))
     .sort((a, b) => b.effectivePriority - a.effectivePriority);
 
@@ -167,7 +168,7 @@ export function resolveScreenLabels(
     // small and close-zoom labels try nearby leader positions instead of
     // vanishing (Israel, Vatican, UK at max zoom, Netherlands...).
     const inwardX=item.x<viewportWidth/2?58:-58; const inwardY=item.y<viewportHeight/2?24:-24; const shifts: [number,number][] = item.allowShift || item.isIslandLeader || item.selected
-      ? [[0,0],[inwardX,inwardY],[0,-24],[0,24],[-58,0],[58,0],[-58,-24],[58,-24],[-58,24],[58,24],[0,-46],[0,46],[-92,0],[92,0],[-92,-46],[92,-46],[-92,46],[92,46],[0,-72],[0,72]] // V7.20 edge clamp shifts
+      ? [[0,0],[inwardX,inwardY],[0,-24],[0,24],[-58,0],[58,0],[-58,-24],[58,-24],[-58,24],[58,24],[0,-46],[0,46]] // V7.37 shifts capped near own land, never far over ocean
       : [[0,0]];
     let placed: {x:number;y:number;rect:Rect2D}|null=null;
     for (const [dx,dy] of shifts) {

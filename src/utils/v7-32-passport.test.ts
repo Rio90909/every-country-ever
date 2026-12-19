@@ -88,6 +88,6 @@ test('passport UI wired once, old inline card removed, badge updated', () => {
   assert.match(ui, /Stamp Pages/);
   assert.match(ui, /Badges:/);
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.36 Custom Quiz').length - 1, 1);
+  assert.equal(hud.split('V7.37 True Size Optional').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.31/);
 });

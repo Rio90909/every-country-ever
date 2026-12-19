@@ -53,5 +53,5 @@ test('V7.35 custom flags everywhere: strip, globe chip, flag mode, prompts', () 
     drawCustomFlagCanvas({} as CanvasRenderingContext2D, 'pakistan', 0, 0, 18, 12),
     false,
   );
-  assert.equal(read('src/components/TopHud.tsx').split('V7.36 Custom Quiz').length - 1, 1);
+  assert.equal(read('src/components/TopHud.tsx').split('V7.37 True Size Optional').length - 1, 1);
 });

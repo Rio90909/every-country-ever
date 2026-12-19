@@ -80,7 +80,7 @@ export function loadGlobeLayersFromStorage(): GlobeLayersState {
   const res = safeGetItem(LAYERS_STORAGE_KEY);
   if (!res.ok || !res.value) return { ...DEFAULT_GLOBE_LAYERS };
   try {
-    return sanitizeGlobeLayersState(JSON.parse(res.value));
+    return { ...sanitizeGlobeLayersState(JSON.parse(res.value)), trueSize: false }; // V7.37 True Size optional: never restore ghost overlay on load
   } catch {
     return { ...DEFAULT_GLOBE_LAYERS };
   }
@@ -88,7 +88,7 @@ export function loadGlobeLayersFromStorage(): GlobeLayersState {
 
 export function saveGlobeLayersToStorage(layers: GlobeLayersState): boolean {
   try {
-    return safeSetItem(LAYERS_STORAGE_KEY, JSON.stringify(layers)).ok;
+    return safeSetItem(LAYERS_STORAGE_KEY, JSON.stringify({ ...layers, trueSize: false })).ok; // V7.37 persists off; explicit toggle only per session
   } catch {
     return false;
   }

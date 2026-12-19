@@ -66,6 +66,7 @@ interface GlobeCanvasProps {
   onSelectCity?: (city: CityRecord) => void;
   onCameraInterrupt?: () => void;
   onResetView?: () => void;
+  onCloseTrueSize?: () => void;
   onFlightError?: (message: string) => void;
   onWebglStatusChange?: (available: boolean) => void;
   autoRotateEnabled?: boolean;
@@ -174,11 +175,11 @@ function computePlaceLabelPriority(
   if (cameraDistance < 4.45) {
     const area = getPlaceAreaKm2(place.id);
     if (area !== null && area < 120_000) {
-      base += Math.round(260 * (1 - Math.log10(Math.max(area, 100)) / Math.log10(120_000)));
+      base += Math.round(140 * (1 - Math.log10(Math.max(area, 100)) / Math.log10(120_000)));
     } else if (area === null) {
-      base += 230; // marker-only small/hidden places
+      base += 120; // marker-only small/hidden places
     }
-    base += Math.round(centrality * 280);
+    base += Math.round(centrality * 80); // V7.37 centrality weak, stable set while rotating
     if (['canada','usa','israel','dominican_republic','vatican_city','switzerland','liechtenstein','slovenia','uk','netherlands','montenegro','luxembourg','kuwait','bahrain','timor_leste'].includes(place.id)) base += 150;
   }
   return base;
@@ -204,6 +205,7 @@ export function GlobeCanvas({
   autoRotateEnabled = true,
   pauseCameraFlight = false,
   controllerRef,
+  onCloseTrueSize,
 }: GlobeCanvasProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const labelCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -869,6 +871,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
           const selectedOffset = place.id==='vatican_city'&&isSelected ? {dx:-72,dy:-34} : isSelected && smallPlace && !offset ? {dx:58,dy:-30} : offset; // V7.25 Vatican label west over Rome not Adriatic
           const labelX = projected.x + (selectedOffset ? selectedOffset.dx : 0);
           const labelY = projected.y + (selectedOffset ? selectedOffset.dy : 0);
+          if (!isSelected && areaKm2 !== null && ((camDist >= 4.45 && areaKm2 < 10000) || (camDist >= 3.35 && areaKm2 < 2000))) continue; // V7.37 tiny island labels only at closer zoom/inset
           const kind: ScreenLabelCandidate['kind'] =
             countryNames && allowFlag
               ? 'combined'
@@ -920,7 +923,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
               Math.max(0, 1 - Math.hypot(labelX - w / 2, labelY - h / 2) / Math.max(w, h))), // V7.24 Canada force max priority
             selected: isSelected || (forceCountry && layersRef.current.highlightSelected!==false), // V7.26 highlight off no gold label
             isIslandLeader: Boolean(selectedOffset),
-            allowShift: camDist < 3.35 || smallPlace,
+            allowShift: camDist < 3.35, // V7.37 no far shifts at full/regional zoom
           });
         }
       }
@@ -992,10 +995,10 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
       }
       labelSettleTimer = window.setTimeout(() => {
         labelSettleTimer = null;
-        if (!disposed) {
-          drawLabelsOverlay();
+        if (!disposed && camera.position.distanceToSquared(lastLabelCamPos) > 1e-6) {
+          drawLabelsOverlay(); // V7.37 fixed printed: redraw once after settle, only if camera moved
         }
-      }, layersRef.current.namesMoving ? 90 : 260); // V7.25 fixed names redraw after settle only
+      }, layersRef.current.namesMoving ? 90 : 450); // V7.37 fixed names settle, no flicker
     };
 
     syncMarkers();
@@ -1637,7 +1640,7 @@ const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVis
       />
 
       {layers.mapStyle==='video' && <div data-testid="video-map-motion" aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] overflow-hidden"><div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-sky-300/25 to-transparent" style={{animation:'earthquest-video-sweep 2.8s linear infinite'}} /><style>{`@keyframes earthquest-video-sweep{from{transform:translateX(-120%)}to{transform:translateX(340%)}}`}</style></div>}
-      {layers.trueSize && <div data-testid="true-size-ghost-overlay" className="pointer-events-none absolute right-2.5 top-16 z-10 w-40 rounded-2xl border border-sky-300/60 bg-slate-950/85 p-2 text-center shadow-xl"><p className="text-[11px] font-bold text-sky-100">True Size ghost overlay</p><svg viewBox="0 0 200 120" className="mx-auto h-24 w-full" role="img" aria-label="Greenland true size compared with India ghost outline"><path d={getPlaceShapePath('india') ?? ''} fill="rgba(56,189,248,.18)" stroke="#38bdf8" strokeWidth="2"/><path d={getPlaceShapePath('greenland') ?? ''} fill="rgba(250,204,21,.35)" stroke="#facc15" strokeWidth="2" transform="translate(55,28) scale(.45)"/></svg><p className="text-[10px] text-slate-200">Yellow Greenland ghost at true scale is smaller than blue India outline. Globe keeps true proportions; use Learn True Size Drag to move outlines.</p></div>} {/* V7.24 True Size overlay layer persistence */}
+      {layers.trueSize && <div data-testid="true-size-ghost-overlay" className="absolute right-2.5 top-16 z-10 w-40 rounded-2xl border border-sky-300/60 bg-slate-950/85 p-2 text-center shadow-xl"><div className="flex items-center justify-between gap-2"><p className="text-[11px] font-bold text-sky-100">True Size ghost overlay</p><button type="button" aria-label="Close True Size ghost overlay" onClick={() => onCloseTrueSize?.()} className="min-h-[36px] shrink-0 rounded-lg border border-sky-300/60 bg-sky-500/20 px-2 text-[11px] font-bold text-sky-100">Close ✕</button></div><svg viewBox="0 0 200 120" className="mx-auto h-24 w-full" role="img" aria-label="Greenland true size compared with India ghost outline"><path d={getPlaceShapePath('india') ?? ''} fill="rgba(56,189,248,.18)" stroke="#38bdf8" strokeWidth="2"/><path d={getPlaceShapePath('greenland') ?? ''} fill="rgba(250,204,21,.35)" stroke="#facc15" strokeWidth="2" transform="translate(55,28) scale(.45)"/></svg><p className="text-[10px] text-slate-200">Yellow Greenland ghost at true scale is smaller than blue India outline. Globe keeps true proportions; use Learn True Size Drag to move outlines.</p></div>} {/* V7.37 True Size optional: explicit toggle only, close button, never persisted on */}
       {selectedPlaceId && layers.highlightSelected!==false && layers.detailLakesIslands!==false && (()=>{ // V7.26 highlight off and Lakes toggle off remove inset
 const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null;
         const all=SMALL_ISLAND_LAND.filter(d=>d.placeId===place.id); const main=place.id==='seychelles'?all.filter(d=>d.name!=='Aldabra'):all; const far=place.id==='seychelles'?all.filter(d=>d.name==='Aldabra'):[];
