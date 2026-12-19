@@ -55,25 +55,31 @@ export function renderProjectedLabelsCanvas(
           ? `• ${label.text}`
           : label.text;
 
-    const isCity = label.kind === 'city';
-    ctx.font = label.selected
-      ? '700 13px // V7.25 readable labels ui-sans-serif, system-ui, -apple-system, sans-serif'
+    const isCity = label.kind === 'city'; const isContinent = label.id.startsWith('continent:'); // V7.26 continent dark centered printed
+    ctx.font = isContinent
+      ? '900 17px ui-sans-serif, system-ui, -apple-system, sans-serif'
+      : label.selected
+      ? '800 13px ui-sans-serif, system-ui, -apple-system, sans-serif'
       : isCity
         ? '700 12px ui-sans-serif, system-ui, -apple-system, sans-serif'
         : '700 12.5px ui-sans-serif, system-ui, -apple-system, sans-serif';
 
     const textWidth = ctx.measureText(displayText).width;
-    const boxW = Math.ceil(textWidth + 14);
-    const boxH = isCity ? 18 : 20;
+    const boxW = Math.ceil(textWidth + (isContinent ? 22 : 14));
+    const boxH = isContinent ? 26 : isCity ? 18 : 20;
     const rx = label.x - boxW / 2;
     const ry = label.y - boxH / 2;
 
-    ctx.fillStyle = label.selected
+    ctx.fillStyle = isContinent
+      ? 'rgba(248, 250, 252, 0.88)'
+      : label.selected
       ? 'rgba(15, 23, 42, 0.94)'
       : isCity
         ? 'rgba(8, 22, 34, 0.86)'
-        : 'rgba(2, 6, 23, 0.92) // V7.25 label contrast';
-    ctx.strokeStyle = label.selected
+        : 'rgba(2, 6, 23, 0.94)';
+    ctx.strokeStyle = isContinent
+      ? 'rgba(15, 23, 42, 0.85)'
+      : label.selected
       ? 'rgba(251, 191, 36, 0.92)'
       : isCity
         ? 'rgba(52, 211, 153, 0.5)'
@@ -85,7 +91,7 @@ export function renderProjectedLabelsCanvas(
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = label.selected ? '#fef08a' : isCity ? '#a7f3d0' : '#f1f5f9';
+    ctx.fillStyle = isContinent ? '#0f172a' : label.selected ? '#fef08a' : isCity ? '#a7f3d0' : '#ffffff'; // V7.26 white text only on dark pill, continent dark on light
     ctx.fillText(displayText, label.x, label.y + 0.5);
   }
 }

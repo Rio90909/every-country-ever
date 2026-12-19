@@ -659,7 +659,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
         const p = filteredPlaces[i];
         const anchor = GEO_INDEX_MAP.get(p.id)?.labelAnchor ?? p;
         const pos = latLngToVector3(anchor.lat, anchor.lng, GLOBE_RADIUS + 0.008);
-        const isSelected = p.id === selectedId || p.id === highlightedId;
+        const isSelected = layersRef.current.highlightSelected!==false && (p.id === selectedId || p.id === highlightedId); // V7.26 highlight off no gold marker
         if (p.id === selectedId) selectedPlace = p;
 
         const isLearned = learnedSet.has(p.id);
@@ -737,7 +737,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
 
       for (let i = 0; i < count; i++) {
         const city = sortedCities[i];
-        const isSelected = city.id === selectedCityIdVal;
+        const isSelected = layersRef.current.highlightSelected!==false && city.id === selectedCityIdVal; // V7.26 highlight off no gold city
         if (isSelected) selectedCityObj = city;
         const pos = latLngToVector3(city.lat, city.lng, GLOBE_RADIUS + 0.011);
         const baseScale = isSelected ? 1.4 : city.importance >= 95 ? 1.08 : 0.92;
@@ -771,9 +771,9 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
       }
     };
 
-    const syncHighlight = () => {
-      if (pakistanBorderMesh) pakistanBorderMesh.visible = highlightedIdRef.current === 'pakistan';
-      if (vaticanBorderMesh) vaticanBorderMesh.visible = selectedIdRef.current === 'vatican_city' || highlightedIdRef.current === 'vatican_city' || camera.position.length() < 4.4; if(vectorBorderMesh) vectorBorderMesh.visible = camera.position.length() < 3.45; // V7.20 deep zoom vector overlay
+    const syncHighlight = () => { const hl=layersRef.current.highlightSelected!==false; if(!hl){beaconGroup.visible=false;mountainMarkerGroup.visible=false;} // V7.26 highlight off all ring gold inset
+      if (pakistanBorderMesh) pakistanBorderMesh.visible = hl && highlightedIdRef.current === 'pakistan';
+      if (vaticanBorderMesh) vaticanBorderMesh.visible = hl && (selectedIdRef.current === 'vatican_city' || highlightedIdRef.current === 'vatican_city' || camera.position.length() < 4.4); if(vectorBorderMesh) vectorBorderMesh.visible = camera.position.length() < 3.45; // V7.20 deep zoom vector overlay
     };
 
     // Synchronized 2D Canvas Overlay for Country Names, Flags, and Cities
@@ -811,7 +811,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
       }
 
       const { countryNames, flags, cities: showCities } = layersRef.current;
-      if (!countryNames && !flags && !showCities) {
+      if (!countryNames && !flags && !showCities && layersRef.current.continentLabels===false) { // V7.26 continent labels independent
         labelCanvas.width = targetW;
         labelCanvas.height = targetH;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -915,7 +915,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
               weakSet.has(place.id),
               camDist,
               Math.max(0, 1 - Math.hypot(labelX - w / 2, labelY - h / 2) / Math.max(w, h))), // V7.24 Canada force max priority
-            selected: isSelected || forceCountry,
+            selected: isSelected || (forceCountry && layersRef.current.highlightSelected!==false), // V7.26 highlight off no gold label
             isIslandLeader: Boolean(selectedOffset),
             allowShift: camDist < 3.35 || smallPlace,
           });
@@ -955,16 +955,16 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
             anchorY: projected.y,
             boxWidth,
             boxHeight: 18,
-            priority: isSelected||forceCity ? 2400 : 760 + city.importance + (city.importance>=90?420:0), // V7.23 force Toronto Ottawa Washington selected city always
-            selected: isSelected || forceCity,
+            priority: (isSelected?3000:forceCity?2100:760+city.importance+(city.importance>=90?420:0)) + Math.max(0,500-Math.hypot(projected.x-w/2,projected.y-h/2)), // V7.26 Canada max cities nearest centre first, more than Ottawa Toronto
+            selected: isSelected || (forceCity && layersRef.current.highlightSelected!==false),
             cityImportance: city.importance,
             allowShift: true,
           });
         }
       }
 
-      {const lake=LAKE_POLYGONS.find(l=>l.name.toLowerCase()===(focusTargetRef.current?.label??'').toLowerCase()); if(lake){const lat=lake.ring.reduce((a,r)=>a+r[1],0)/lake.ring.length,lng=lake.ring.reduce((a,r)=>a+r[0],0)/lake.ring.length;const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);const pr=projectWorldPointToCssPixels(wp,camera,w,h);candidates.push({id:'lake:'+lake.name,kind:'city',text:'💧 '+lake.name,x:pr.x,y:pr.y-18,anchorX:pr.x,anchorY:pr.y,boxWidth:130,boxHeight:22,priority:3200,selected:true,allowShift:true,cityImportance:100});}} // V7.25 Geneva lake highlight label on click/search
-      if(layersRef.current.continentLabels!==false && camDist>3.2){const continents:[string,number,number][]=[['AFRICA',8,20],['EUROPE',50,15],['ASIA',45,90],['NORTH AMERICA',48,-102],['SOUTH AMERICA',-15,-60],['OCEANIA',-25,140],['ANTARCTICA',-82,0]];for(const [name,lat,lng] of continents){const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVisible({worldPoint:wp,globeCenter:_origin,cameraPosition:camera.position,effectiveRadius:GLOBE_RADIUS,horizonMargin:0.12}))continue;const pr=projectWorldPointToCssPixels(wp,camera,w,h);if(pr.inViewport)candidates.push({id:'continent:'+name,kind:'country-name',text:name,x:pr.x,y:pr.y,anchorX:pr.x,anchorY:pr.y,boxWidth:150,boxHeight:24,priority:620,allowShift:true});}} // V7.25 printed continent labels centered
+      {const focusLake=(focusTargetRef.current?.label??'').toLowerCase(); for(const lake of LAKE_POLYGONS){const major=['Lake Superior','Lake Michigan','Lake Huron','Lake Erie','Lake Ontario','Lake Geneva','Lake Victoria'].includes(lake.name); if(!major && lake.name.toLowerCase()!==focusLake)continue; if(camDist>4.6 && lake.name.toLowerCase()!==focusLake)continue; const lat=lake.ring.reduce((a,r)=>a+r[1],0)/lake.ring.length,lng=lake.ring.reduce((a,r)=>a+r[0],0)/lake.ring.length;const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVisible({worldPoint:wp,globeCenter:_origin,cameraPosition:camera.position,effectiveRadius:GLOBE_RADIUS,horizonMargin:0.05}))continue;const pr=projectWorldPointToCssPixels(wp,camera,w,h);if(pr.inViewport)candidates.push({id:'lake:'+lake.name,kind:'city',text:'💧 '+lake.name,x:pr.x,y:pr.y-14,anchorX:pr.x,anchorY:pr.y,boxWidth:140,boxHeight:22,priority:lake.name.toLowerCase()===focusLake?3200:1900,selected:lake.name.toLowerCase()===focusLake&&layersRef.current.highlightSelected!==false,allowShift:true,cityImportance:100});}} // V7.26 Great Lakes Geneva Victoria labels placed on lakes
+      if(layersRef.current.continentLabels!==false && camDist>2.9){const continents:[string,number,number][]=[['AFRICA',8,20],['EUROPE',50,15],['ASIA',45,90],['NORTH AMERICA',48,-102],['SOUTH AMERICA',-15,-60],['OCEANIA',-25,140],['ANTARCTICA',-82,0]];for(const [name,lat,lng] of continents){const wp=latLngToVector3(lat,lng,GLOBE_RADIUS+0.02);if(!isSurfacePointHorizonVisible({worldPoint:wp,globeCenter:_origin,cameraPosition:camera.position,effectiveRadius:GLOBE_RADIUS,horizonMargin:0.12}))continue;const pr=projectWorldPointToCssPixels(wp,camera,w,h);if(pr.inViewport)candidates.push({id:'continent:'+name,kind:'country-name',text:name,x:pr.x,y:pr.y,anchorX:pr.x,anchorY:pr.y,boxWidth:170,boxHeight:26,priority:1450,allowShift:true});}} // V7.25 printed continent labels centered
       const accepted = resolveScreenLabels(
         candidates,
         budget,
@@ -1542,12 +1542,14 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
     layers.countryNames,
     layers.flags,
     layers.cities,
+    layers.highlightSelected,
+    layers.detailLakesIslands,
     suppressQuizLabels,
   ]);
 
   useEffect(() => {
-    updateHighlightRef.current?.();
-  }, [highlightedCountryId]);
+    updateHighlightRef.current?.(); updateMarkersRef.current?.(); updateCitiesRef.current?.(); updateLabelsRef.current?.(true); // V7.26 toggles exact immediate redraw
+  }, [highlightedCountryId, layers.highlightSelected, layers.detailLakesIslands, layers.cities]);
 
   useEffect(() => {
     const nextKey = `${layers.mapStyle}:${layers.borders ? '1' : '0'}:${layers.seasonMonth ?? ''}:${layers.detailLakesIslands===false?'0':'1'}`;
@@ -1572,6 +1574,10 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
     layers.cities,
     layers.continent,
     layers.learningFilter,
+    layers.highlightSelected,
+    layers.detailLakesIslands,
+    layers.continentLabels,
+    layers.namesMoving,
     suppressQuizLabels,
     selectedPlaceId,
     selectedCityId,
@@ -1620,7 +1626,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
         data-testid="globe-label-overlay"
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 z-[5] h-full w-full ${
-          suppressQuizLabels || (!layers.countryNames && !layers.flags && !layers.cities)
+          suppressQuizLabels || (!layers.countryNames && !layers.flags && !layers.cities && layers.continentLabels===false)
             ? 'opacity-0'
             : 'opacity-100'
         }`}
@@ -1628,7 +1634,7 @@ const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVect
 
       {layers.mapStyle==='video' && <div data-testid="video-map-motion" aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] overflow-hidden"><div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-sky-300/25 to-transparent" style={{animation:'earthquest-video-sweep 2.8s linear infinite'}} /><style>{`@keyframes earthquest-video-sweep{from{transform:translateX(-120%)}to{transform:translateX(340%)}}`}</style></div>}
       {layers.trueSize && <div data-testid="true-size-ghost-overlay" className="pointer-events-none absolute right-2.5 top-16 z-10 w-40 rounded-2xl border border-sky-300/60 bg-slate-950/85 p-2 text-center shadow-xl"><p className="text-[11px] font-bold text-sky-100">True Size ghost overlay</p><svg viewBox="0 0 200 120" className="mx-auto h-24 w-full" role="img" aria-label="Greenland true size compared with India ghost outline"><path d={getPlaceShapePath('india') ?? ''} fill="rgba(56,189,248,.18)" stroke="#38bdf8" strokeWidth="2"/><path d={getPlaceShapePath('greenland') ?? ''} fill="rgba(250,204,21,.35)" stroke="#facc15" strokeWidth="2" transform="translate(55,28) scale(.45)"/></svg><p className="text-[10px] text-slate-200">Yellow Greenland ghost at true scale is smaller than blue India outline. Globe keeps true proportions; use Learn True Size Drag to move outlines.</p></div>} {/* V7.24 True Size overlay layer persistence */}
-      {selectedPlaceId && layers.highlightSelected!==false && (()=>{ // V7.25 highlight off removes inset, detail still opens
+      {selectedPlaceId && layers.highlightSelected!==false && layers.detailLakesIslands!==false && (()=>{ // V7.26 highlight off and Lakes toggle off remove inset
 const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null;
         const all=SMALL_ISLAND_LAND.filter(d=>d.placeId===place.id); const main=place.id==='seychelles'?all.filter(d=>d.name!=='Aldabra'):all; const far=place.id==='seychelles'?all.filter(d=>d.name==='Aldabra'):[];
         const archipelago=main.length>=3; const meanLat=main.length?main.reduce((a,d)=>a+d.lat,0)/main.length:place.lat; const cosLat=Math.max(.25,Math.cos(meanLat*Math.PI/180));
@@ -1636,8 +1642,8 @@ const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAre
         const scale=Math.min(176/spanX,104/spanY); const cx=main.length?(Math.max(...xs)+Math.min(...xs))/2:0,cy=main.length?(Math.max(...ys)+Math.min(...ys))/2:0;
         const pts=main.map(d=>({d,x:110+(d.lng*cosLat-cx)*scale,y:62-(d.lat-cy)*scale})).sort((a,b)=>a.y-b.y);
         let lastLy=-99; const labelled=pts.map((pt,i)=>{let ly=Math.max(14,Math.min(126,pt.y+(pt.x<110?-12:14))); if(ly<lastLy+15)ly=lastLy+15; lastLy=ly; const lx=pt.x<110?Math.max(42,pt.x-34):Math.min(178,pt.x+34); return {...pt,lx,ly:Math.min(132,ly)};});
-        const kmPerPx=111/(scale*cosLat); const barKm=INSET_SCALE_KM[place.id]??10; const barPx=Math.max(24,Math.min(90,barKm/kmPerPx));
-        return <div data-testid="small-place-inset" className="pointer-events-none absolute left-2.5 top-16 z-10 w-48 rounded-2xl border border-amber-300/60 bg-slate-950/92 p-2 text-center shadow-xl lg:left-4"><svg viewBox="0 0 220 150" className="mx-auto h-32 w-full" role="img" aria-label={`${place.name} enlarged inset with island labels and scale bar`}>
+        const kmPerPx=111/(scale*cosLat); const choices=[0.5,1,2,5,10,20,50,100,200,500]; const preferred=INSET_SCALE_KM[place.id]??50; const barKm=choices.reduce((best,c)=>Math.abs(c/kmPerPx-62)<Math.abs(best/kmPerPx-62)?c:best,preferred); const barPx=barKm/kmPerPx; // V7.26 inset scale exact bar length, Taiwan 100km
+        return <div data-testid="small-place-inset" className="pointer-events-none absolute left-2.5 top-24 z-10 w-44 max-w-[44vw] rounded-2xl border border-amber-300/60 bg-slate-950/92 p-2 text-center shadow-xl lg:left-4"><svg viewBox="0 0 220 150" className="mx-auto h-32 w-full" role="img" aria-label={`${place.name} enlarged inset with island labels and scale bar`}>
         {!archipelago&&<path d={path} fill="rgba(34,197,94,.9)" stroke="#052e16" strokeWidth="3" transform="translate(10,5)"/>}
         {labelled.map(({d,x,y,lx,ly})=><g key={d.name}><line x1={x} y1={y} x2={lx} y2={ly-3} stroke="#fbbf24" strokeWidth="1"/><circle cx={x} cy={y} r={Math.max(5,Math.min(11,d.r*70))} fill="#22c55e" stroke="#052e16" strokeWidth="2"><title>{d.name} {d.lat.toFixed(2)}, {d.lng.toFixed(2)}</title></circle><text x={lx} y={ly} textAnchor="middle" fontSize="10" fontWeight="700" fill="#fff" stroke="#020617" strokeWidth="2.5" paintOrder="stroke">{d.name.replace(' Bahamas','').replace('New Providence','Nassau (New Prov.)')}</text></g>)}
         {far.map(d=><g key={d.name}><circle cx={24} cy={132} r={5} fill="#22c55e" stroke="#052e16"/><text x={34} y={136} fontSize="10" fill="#fff">{d.name} far SW, not to scale</text></g>)}

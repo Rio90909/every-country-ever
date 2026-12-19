@@ -240,7 +240,7 @@ export function LayersPanel({
                 : 'border-slate-800 bg-[#080E20] text-slate-400 hover:text-slate-200'
             }`}
           >
-            Country Names: {layers.countryNames ? 'On' : 'Off'} // V7.25 clear toggle names
+            Country Names: {layers.countryNames ? 'On' : 'Off'}
           </button>
 
           <button

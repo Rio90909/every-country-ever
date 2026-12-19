@@ -1,4 +1,4 @@
-// V7.25 Clear Map 8 detail overlay: inset mapping, lakes, Taiwan, ice.
+// V7.26 Clear Names detail overlay: inset mapping, lakes, Taiwan, ice.
 // Curated simplified real-world lake outlines and small-island land points.
 // These are visibility aids at globe scale: island dots are honestly
 // exaggerated, lake polygons are simplified, coordinates are real places.
@@ -12,12 +12,12 @@ export interface LakePolygon { name: string; ring: number[][] }
 // polygons (country geometry often fills lakes as land).
 export const LAKE_POLYGONS: LakePolygon[] = [
   {name:'Lake Victoria',ring:[[31.8,-0.2],[32.8,-0.1],[33.9,-0.4],[34.0,-1.2],[33.5,-2.2],[32.6,-2.9],[31.7,-2.7],[31.6,-1.4],[31.8,-0.2]]},
-  {name:'Lake Geneva',ring:[[5.95,46.20],[6.14,46.25],[6.35,46.38],[6.58,46.50],[6.82,46.60],[7.05,46.68],[7.28,46.70],[7.52,46.63],[7.35,46.50],[7.12,46.42],[6.88,46.36],[6.62,46.30],[6.38,46.22],[6.16,46.12],[6.02,46.08],[5.95,46.20]]}, // V7.25 Geneva crescent SW-NE recognizable
-  {name:'Lake Superior',ring:[[-92.1,46.75],[-91.5,46.95],[-90.6,46.85],[-89.7,46.95],[-88.7,46.85],[-87.8,46.95],[-86.8,46.85],[-85.8,46.75],[-84.9,46.65],[-84.55,46.45],[-84.75,46.35],[-85.5,46.45],[-86.4,46.55],[-87.4,46.70],[-88.4,46.60],[-89.5,46.60],[-90.6,46.60],[-91.6,46.60],[-92.1,46.75]]}, // V7.23 Great Lakes polygon detail
+  {name:'Lake Geneva',ring:[[5.98,46.20],[6.28,46.27],[6.52,46.38],[6.80,46.50],[7.08,46.60],[7.55,46.62],[7.28,46.53],[6.98,46.47],[6.68,46.36],[6.40,46.25],[6.16,46.14],[5.98,46.20]]}, // V7.26 Geneva true SW-NE crescent, not oversized France
+  {name:'Lake Superior',ring:[[-92.1,46.75],[-91.4,47.05],[-90.4,46.95],[-89.4,47.05],[-88.4,46.95],[-87.4,47.05],[-86.4,46.9],[-85.4,46.8],[-84.6,46.65],[-84.55,46.35],[-85.5,46.35],[-86.5,46.45],[-87.5,46.55],[-88.5,46.45],[-89.6,46.45],[-90.7,46.45],[-91.7,46.5],[-92.1,46.75]]}, // V7.23 Great Lakes polygon detail
   {name:'Lake Michigan',ring:[[-87.05,45.95],[-86.55,45.85],[-86.25,45.35],[-86.15,44.70],[-86.30,44.00],[-86.55,43.20],[-86.85,42.35],[-87.05,41.70],[-87.55,41.75],[-87.85,42.45],[-88.0,43.35],[-87.95,44.25],[-87.75,45.10],[-87.45,45.70],[-87.05,45.95]]},
   {name:'Lake Huron',ring:[[-84.55,46.35],[-83.9,46.30],[-83.0,46.15],[-82.2,45.95],[-81.65,45.55],[-81.55,45.05],[-81.85,44.55],[-82.15,44.0],[-82.45,43.15],[-82.95,43.25],[-83.55,43.85],[-84.05,44.55],[-84.45,45.35],[-84.60,46.0],[-84.55,46.35]]},
-  {name:'Lake Erie',ring:[[-83.45,42.25],[-82.9,42.35],[-82.2,42.45],[-81.4,42.55],[-80.6,42.60],[-79.8,42.75],[-78.92,42.88],[-78.95,42.55],[-79.7,42.30],[-80.6,42.15],[-81.6,41.90],[-82.6,41.75],[-83.25,41.95],[-83.45,42.25]]}, // V7.23 Erie separate detailed, Niagara gap
-  {name:'Lake Ontario',ring:[[-79.85,43.60],[-79.15,43.68],[-78.3,43.78],[-77.35,43.88],[-76.55,43.90],[-76.12,43.72],[-76.55,43.42],[-77.45,43.32],[-78.55,43.24],[-79.45,43.32],[-79.85,43.60]]}, // V7.23 Ontario separate detailed
+  {name:'Lake Erie',ring:[[-83.45,42.25],[-82.8,42.5],[-81.9,42.65],[-80.9,42.75],[-79.9,42.9],[-78.92,42.95],[-78.95,42.45],[-79.8,42.15],[-80.8,41.95],[-81.9,41.65],[-82.9,41.55],[-83.35,41.9],[-83.45,42.25]]}, // V7.23 Erie separate detailed, Niagara gap
+  {name:'Lake Ontario',ring:[[-79.85,43.6],[-79.1,43.8],[-78.2,43.95],[-77.3,44.05],[-76.5,44.05],[-76.12,43.72],[-76.6,43.3],[-77.5,43.15],[-78.6,43.1],[-79.5,43.2],[-79.85,43.6]]}, // V7.23 Ontario separate detailed
   {name:'Lake Tanganyika',ring:[[29.2,-3.4],[29.6,-4.5],[29.7,-6.0],[29.5,-7.5],[29.8,-8.8],[30.3,-8.7],[30.1,-6.5],[29.8,-4.8],[29.2,-3.4]]},
   {name:'Lake Malawi',ring:[[34.2,-9.6],[34.8,-10.5],[35.0,-12.0],[34.9,-13.8],[34.6,-14.5],[34.4,-12.5],[34.1,-10.8],[34.2,-9.6]]},
   {name:'Lake Chad',ring:[[13.8,12.8],[14.8,12.9],[15.2,12.4],[14.6,11.9],[13.7,12.2],[13.8,12.8]]},
@@ -60,4 +60,4 @@ export const SMALL_ISLAND_LAND: IslandLandDot[] = [
 export const MAP_DETAIL_COUNTS = { lakes: LAKE_POLYGONS.length, islandDots: SMALL_ISLAND_LAND.length } as const;
 
 export const TAIWAN_OUTLINE: number[][] = [[120.05,23.55],[120.15,24.25],[120.75,24.95],[121.55,25.30],[122.0,25.05],[121.95,24.35],[121.65,23.55],[121.25,22.65],[120.85,21.95],[120.25,22.35],[120.05,23.55]]; // V7.25 Taiwan separate outline, not merged China
-export const INSET_SCALE_KM: Record<string,number> = {seychelles:10,maldives:50,bahamas:100,vatican_city:0.5}; // V7.25 inset scale bar
+export const INSET_SCALE_KM: Record<string,number> = {seychelles:10,maldives:50,bahamas:100,vatican_city:0.5,taiwan:100,saint_lucia:10,malta:10,singapore:10,bahrain:10,qatar:50}; // V7.26 inset scale correct, Taiwan 100km not 10

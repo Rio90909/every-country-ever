@@ -531,7 +531,7 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
 }
 
 
-// V7.25 Clear Map 8: lakes blue, island land, Vatican small outline.
+// V7.26 Clear Names: lakes blue, island land, Vatican small outline.
 function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:number,mapStyle:string,detail=true){ if(!detail){/* V7.25 detail off: still Antarctica ice + Taiwan outline below via flag */} 
  const xy=(lng:number,lat:number):[number,number]=> [((lng+180)/360)*width,((90-lat)/180)*height];
  ctx.save();
@@ -550,8 +550,7 @@ function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:n
  ctx.beginPath(); [[-63,-64],[-58,-64],[-55,-66],[-60,-70],[-65,-72],[-68,-68],[-63,-64]].forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle='#f8fafc';ctx.fill();ctx.stroke();
  // V7.25 Taiwan distinct fill/outline separate from China
  ctx.beginPath();TAIWAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.closePath();ctx.fillStyle='#22c55e';ctx.fill();ctx.strokeStyle='#052e16';ctx.lineWidth=Math.max(3,width/2048);ctx.stroke();
- // V7.25 Lake Geneva label on lake
- {const [x,y]=xy(6.65,46.45);ctx.font=`700 ${Math.max(18,width/256)}px sans-serif`;ctx.textAlign='center';ctx.fillStyle='#e0f2fe';ctx.strokeStyle='#075985';ctx.lineWidth=4;ctx.strokeText('Lake Geneva',x,y);ctx.fillText('Lake Geneva',x,y);}
+ // V7.26 Lake Geneva label is overlay candidate, not oversized texture text
  ctx.restore(); // V7.20 Vatican main outline stronger
 }
 /** Retain synchronous Three.js factories and the software resolution tier. */
