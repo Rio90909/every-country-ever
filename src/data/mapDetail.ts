@@ -1,4 +1,4 @@
-// V7.21 Clear Map 4 detail overlay.
+// V7.22 Clear Map 5 detail overlay.
 // Curated simplified real-world lake outlines and small-island land points.
 // These are visibility aids at globe scale: island dots are honestly
 // exaggerated, lake polygons are simplified, coordinates are real places.
@@ -13,7 +13,7 @@ export interface LakePolygon { name: string; ring: number[][] }
 // polygons (country geometry often fills lakes as land).
 export const LAKE_POLYGONS: LakePolygon[] = [
   {name:'Lake Victoria',ring:[[31.8,-0.2],[32.8,-0.1],[33.9,-0.4],[34.0,-1.2],[33.5,-2.2],[32.6,-2.9],[31.7,-2.7],[31.6,-1.4],[31.8,-0.2]]},
-  {name:'Lake Geneva',ring:[[5.95,46.15],[6.35,46.38],[6.75,46.55],[7.15,46.48],[7.05,46.32],[6.55,46.28],[6.05,46.08],[5.95,46.15]]}, // V7.20 exaggerated crescent visible
+  {name:'Lake Geneva',ring:[[5.82,46.08],[6.15,46.28],[6.55,46.52],[7.02,46.72],[7.42,46.62],[7.28,46.38],[6.75,46.22],[6.12,45.98],[5.82,46.08]]}, // V7.22 Geneva enlarged crescent, correct SW-NE order
   {name:'Lake Superior',ring:[[-92,46.8],[-89,47.0],[-86,46.9],[-84.6,46.6],[-85.5,46.5],[-88,46.6],[-91,46.7],[-92,46.8]]},
   {name:'Lake Michigan',ring:[[-87.8,45.8],[-86.8,45.9],[-86.2,44.5],[-86.5,43.0],[-87.0,41.8],[-87.8,42.5],[-87.9,44.5],[-87.8,45.8]]},
   {name:'Lake Huron',ring:[[-84.6,46.3],[-82.5,46.0],[-81.8,44.8],[-82.4,43.2],[-83.5,43.8],[-84.5,45.5],[-84.6,46.3]]},

@@ -63,6 +63,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
     (VIEW_W - 24) / Math.max(baseOutline.width, overlayOutline.width),
     (VIEW_H - 24) / Math.max(baseOutline.height, overlayOutline.height),
   );
+  const maxOffX=Math.max(0,VIEW_W/2-18-(overlayOutline.width*scale)/2); const maxOffY=Math.max(0,VIEW_H/2-18-(overlayOutline.height*scale)/2); const clampOff=(o:{x:number;y:number})=>({x:Math.max(-maxOffX,Math.min(maxOffX,o.x)),y:Math.max(-maxOffY,Math.min(maxOffY,o.y))}); // V7.22 clamp shape inside canvas
   const bigger = baseOutline.areaKm2 >= overlayOutline.areaKm2 ? base : overlay;
   const smaller = bigger === base ? overlay : base;
   const droppedNote =
@@ -91,10 +92,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
     const rect = svgRef.current?.getBoundingClientRect();
     if (!drag || drag.pointerId !== event.pointerId || !rect || rect.width === 0) return;
     const unitsPerPixel = VIEW_W / rect.width;
-    setOffset({
-      x: Math.max(-VIEW_W / 3, Math.min(VIEW_W / 3, drag.originX + (event.clientX - drag.startX) * unitsPerPixel)),
-      y: Math.max(-VIEW_H / 3, Math.min(VIEW_H / 3, drag.originY + (event.clientY - drag.startY) * unitsPerPixel)),
-    });
+    setOffset(clampOff({x:drag.originX+(event.clientX-drag.startX)*unitsPerPixel,y:drag.originY+(event.clientY-drag.startY)*unitsPerPixel}));
   };
   const endDrag = () => {
     dragRef.current = null;
@@ -110,7 +108,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
     const move = moves[event.key];
     if (!move) return;
     event.preventDefault();
-    setOffset((prev) => ({ x: Math.max(-VIEW_W/3,Math.min(VIEW_W/3,prev.x + move.x)), y: Math.max(-VIEW_H/3,Math.min(VIEW_H/3,prev.y + move.y)) })); // V7.20 slider keys clamp
+    setOffset((prev)=>clampOff({x:prev.x+move.x,y:prev.y+move.y})); // V7.22 slider clamp shape+label
   };
 
   const selectClass =
@@ -198,11 +196,11 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
           fillRule="evenodd"
         />
         <g
-          transform={`translate(${offset.x} ${offset.y})`}
+          transform={`translate(${clampOff(offset).x} ${clampOff(offset).y})`}
           tabIndex={0}
           role="slider"
           aria-label={`Drag ${overlay.name} over ${base.name}`}
-          aria-valuetext={`${overlay.name} offset ${Math.round(offset.x)}, ${Math.round(offset.y)}`} aria-valuemin={-170} aria-valuemax={170} aria-valuenow={Math.round(offset.x)} data-testid="true-size-slider"
+          aria-valuetext={`${overlay.name} offset ${Math.round(offset.x)}, ${Math.round(offset.y)}`} aria-valuemin={-Math.round(maxOffX)} aria-valuemax={Math.round(maxOffX)} aria-valuenow={Math.round(offset.x)} data-testid="true-size-slider"
           className="cursor-grab touch-none outline-none focus:opacity-90 active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -219,10 +217,10 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
             fillRule="evenodd"
           />
         </g>
-        <text x="10" y={VIEW_H - 10} fill="#7DD3FC" fontSize="12" fontWeight="700">
+        <text x="14" y={VIEW_H - 14} fill="#7DD3FC" fontSize="12" fontWeight="700">
           {base.flag} {base.name}
         </text>
-        <text x={VIEW_W - 10} y="20" fill="#FDE68A" fontSize="12" fontWeight="700" textAnchor="end">
+        <text x={VIEW_W - 14} y="24" fill="#FDE68A" fontSize="12" fontWeight="700" textAnchor="end">
           {overlay.flag} {overlay.name}
         </text>
       </svg>

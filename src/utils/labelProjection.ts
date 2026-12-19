@@ -86,7 +86,7 @@ export function buildReservedGlobeRects(
 ): Rect2D[] {
   const rects: Rect2D[] = [];
   // Top HUD clearance inside globe section
-  rects.push({ x: 0, y: 0, width: viewportWidth, height: isDesktop ? 82 : 68 }); // V7.20 header reserved
+  rects.push({ x: 0, y: 0, width: viewportWidth, height: isDesktop ? 82 : 68 }); rects.push({x:0,y:0,width:24,height:viewportHeight}); rects.push({x:Math.max(0,viewportWidth-24),y:0,width:24,height:viewportHeight}); rects.push({x:0,y:Math.max(0,viewportHeight-24),width:viewportWidth,height:24}); // V7.22 edge reserved all sides
 
   if (isDesktop) {
     // Bottom-left Reset button, bottom-center caption, & bottom-right +/- zoom buttons above BottomNav

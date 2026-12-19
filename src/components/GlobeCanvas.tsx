@@ -8,6 +8,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-10m.json';
 import { findPlaceAtLatLng, GEO_INDEX_MAP, getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
 import { POPULATION_MAP } from '../data/population';
+import { SMALL_ISLAND_LAND } from '../data/mapDetail'; // V7.22 Seychelles inset dots
 import { DEFAULT_GLOBE_LAYERS } from '../hooks/useGlobeLayers';
 import { CityRecord } from '../types/content';
 import { Place } from '../types/earthquest';
@@ -177,7 +178,7 @@ function computePlaceLabelPriority(
       base += 230; // marker-only small/hidden places
     }
     base += Math.round(centrality * 280);
-    if (['israel','dominican_republic','vatican_city','switzerland','liechtenstein','slovenia','uk','netherlands','montenegro','luxembourg','kuwait','bahrain','timor_leste'].includes(place.id)) base += 150;
+    if (['canada','usa','israel','dominican_republic','vatican_city','switzerland','liechtenstein','slovenia','uk','netherlands','montenegro','luxembourg','kuwait','bahrain','timor_leste'].includes(place.id)) base += 150;
   }
   return base;
 }
@@ -481,11 +482,11 @@ export function GlobeCanvas({
       pakistanBorderMesh.visible = highlightedIdRef.current === 'pakistan';
       globeGroup.add(pakistanBorderMesh);
     }
-    const vaticanBorderGeo = (() => { const ring=[[12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],[12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060]]; const verts:number[]=[]; for(let i=0;i<ring.length-1;i++){const a=latLngToVector3(41.9022+(ring[i][1]-41.9022)*64,12.4539+(ring[i][0]-12.4539)*42,GLOBE_RADIUS+0.012); const b=latLngToVector3(41.9022+(ring[i+1][1]-41.9022)*64,12.4539+(ring[i+1][0]-12.4539)*42,GLOBE_RADIUS+0.012); verts.push(a.x,a.y,a.z,b.x,b.y,b.z);} const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3)); return g; })(); // V7.17 Vatican real outline exaggerated
+    const vaticanBorderGeo = (() => { const ring=[[12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],[12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060]]; const verts:number[]=[]; for(let i=0;i<ring.length-1;i++){const a=latLngToVector3(41.9022+(ring[i][1]-41.9022)*18,12.4539+(ring[i][0]-12.4539)*14,GLOBE_RADIUS+0.012); const b=latLngToVector3(41.9022+(ring[i+1][1]-41.9022)*18,12.4539+(ring[i+1][0]-12.4539)*14,GLOBE_RADIUS+0.012); verts.push(a.x,a.y,a.z,b.x,b.y,b.z);} const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3)); return g; })(); // V7.17 Vatican real outline exaggerated
     const vaticanBorderMesh = vaticanBorderGeo ? new THREE.LineSegments(vaticanBorderGeo, new THREE.LineBasicMaterial({color:0xfacc15,transparent:true,opacity:0.98})) : null;
     if (vaticanBorderMesh) { vaticanBorderMesh.visible = false; globeGroup.add(vaticanBorderMesh); }
     // V7.20 deep-zoom vector borders/coasts overlay: crisp lines over texture at close zoom.
-    const vectorBorderMesh = (()=>{try{const topo=worldAtlas as unknown as Topology<{countries:GeometryCollection}>;const geo=feature(topo,topo.objects.countries);const verts:number[]=[];const ring=(r:number[][])=>{for(let i=0;i<r.length-1;i++){if(Math.abs(r[i+1][0]-r[i][0])>180)continue;const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVector3(r[i+1][1],r[i+1][0],GLOBE_RADIUS+0.007);verts.push(a.x,a.y,a.z,b.x,b.y,b.z);}};for(const f of geo.features){if(!f.geometry)continue;if(f.geometry.type==='Polygon')f.geometry.coordinates.forEach(ring);else if(f.geometry.type==='MultiPolygon')f.geometry.coordinates.forEach(poly=>poly.forEach(ring));}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xe0f2fe,transparent:true,opacity:0.55}));m.visible=false;globeGroup.add(m);return m;}catch{return null;}})();
+    const vectorBorderMesh = (()=>{try{const topo=worldAtlas as unknown as Topology<{countries:GeometryCollection}>;const geo=feature(topo,topo.objects.countries);const verts:number[]=[];const ring=(r:number[][])=>{for(let i=0;i<r.length-1;i++){if(Math.abs(r[i+1][0]-r[i][0])>180)continue;const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVector3(r[i+1][1],r[i+1][0],GLOBE_RADIUS+0.007);verts.push(a.x,a.y,a.z,b.x,b.y,b.z);}};for(const f of geo.features){if(!f.geometry)continue;if(f.geometry.type==='Polygon')f.geometry.coordinates.forEach(ring);else if(f.geometry.type==='MultiPolygon')f.geometry.coordinates.forEach(poly=>poly.forEach(ring));}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x1e3a5f,transparent:true,opacity:0.5 /* V7.22 vector border no white halo */}));m.visible=false;globeGroup.add(m);return m;}catch{return null;}})();
 
     // Instanced Country / Place Markers (Layer 1 for raycasting)
     const maxMarkers = 256;
@@ -951,7 +952,7 @@ export function GlobeCanvas({
             anchorY: projected.y,
             boxWidth,
             boxHeight: 18,
-            priority: isSelected ? 1100 : 620 + city.importance + (city.importance>=90?180:0), // V7.21 Toronto max-zoom label
+            priority: isSelected ? 2200 : 760 + city.importance + (city.importance>=90?420:0), // V7.22 Toronto/Ottawa/Washington max labels, selected city always
             selected: isSelected,
             cityImportance: city.importance,
             allowShift: true,
@@ -1623,7 +1624,7 @@ export function GlobeCanvas({
       />
 
       {layers.mapStyle==='video' && <div data-testid="video-map-motion" aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] overflow-hidden"><div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-sky-300/25 to-transparent" style={{animation:'earthquest-video-sweep 2.8s linear infinite'}} /><style>{`@keyframes earthquest-video-sweep{from{transform:translateX(-120%)}to{transform:translateX(340%)}}`}</style></div>}
-      {selectedPlaceId && (()=>{const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null; return <div data-testid="small-place-inset" className="pointer-events-none absolute left-2.5 top-16 z-10 w-28 rounded-2xl border border-amber-300/60 bg-slate-950/90 p-2 text-center shadow-xl lg:left-4"><svg viewBox="0 0 200 140" className="mx-auto h-20 w-full" role="img" aria-label={`${place.name} enlarged outline`}><path d={path} fill="rgba(250,204,21,.85)" stroke="#fff" strokeWidth="3"/></svg><p className="text-[11px] font-bold text-white">{place.flag} {place.name}</p><p className="text-[10px] text-slate-300">Enlarged outline · {place.lat.toFixed(4)}°, {place.lng.toFixed(4)}°</p></div>;})()}
+      {selectedPlaceId && (()=>{const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null; return <div data-testid="small-place-inset" className="pointer-events-none absolute left-2.5 top-16 z-10 w-28 rounded-2xl border border-amber-300/60 bg-slate-950/90 p-2 text-center shadow-xl lg:left-4"><svg viewBox="0 0 200 140" className="mx-auto h-20 w-full" role="img" aria-label={`${place.name} enlarged outline`}><path d={path} fill="rgba(34,197,94,.9)" stroke="#052e16" strokeWidth="3"/>{SMALL_ISLAND_LAND.filter(d=>d.placeId===place.id).map((d,i,arr)=>{const lngs=arr.map(x=>x.lng),lats=arr.map(x=>x.lat);const x=20+((d.lng-Math.min(...lngs))/Math.max(1,Math.max(...lngs)-Math.min(...lngs)))*160;const y=20+((Math.max(...lats)-d.lat)/Math.max(1,Math.max(...lats)-Math.min(...lats)))*100;return <circle key={d.name} cx={x} cy={y} r={9} fill="#22c55e" stroke="#052e16" strokeWidth="2"><title>{d.name}</title></circle>;})}</svg>{/* V7.22 Seychelles land dots inset not empty */}<p className="text-[11px] font-bold text-white">{place.flag} {place.name}</p><p className="text-[10px] text-slate-300">Enlarged outline · {place.lat.toFixed(4)}°, {place.lng.toFixed(4)}°</p></div>;})()}
 
       {/* Reset View Control (bottom-left of globe viewport) */}
       <div

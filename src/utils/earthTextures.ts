@@ -456,6 +456,7 @@ function flagCanvas(W: number, H: number, borders: boolean): HTMLCanvasElement {
   ctx.strokeStyle = 'rgba(241, 245, 249, 0.52)';
   ctx.lineWidth = W / 2048 * 0.32;
   ctx.stroke(path);
+  drawMapDetailOverlay(ctx,W,H,'flags'); // V7.22 lake cutout after flag borders
   job.bordered = canvas;
   return canvas;
 }
@@ -529,23 +530,20 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
 }
 
 
-// V7.21 Clear Map 4: lakes blue, small-island land visible, Vatican outline.
+// V7.22 Clear Map 5: lakes blue, island land, Vatican small outline.
 function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:number,mapStyle:string){
  const xy=(lng:number,lat:number):[number,number]=> [((lng+180)/360)*width,((90-lat)/180)*height];
  ctx.save();
  // Lakes after land fill: country polygons often fill lakes as land.
- ctx.beginPath();
- for(const lake of LAKE_POLYGONS){ lake.ring.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); }
- ctx.fillStyle='#0284c7'; ctx.fill(); ctx.fill(); // V7.21 lake blue core, no white halo
- ctx.strokeStyle='rgba(7,89,133,.9)'; ctx.lineWidth=Math.max(1,width/8192); ctx.stroke();
+ for(const lake of LAKE_POLYGONS){ctx.beginPath(); lake.ring.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); ctx.fillStyle='#0369a1'; ctx.fill(); ctx.fill(); ctx.strokeStyle='#075985'; ctx.lineWidth=Math.max(2,width/4096); ctx.stroke();} // V7.22 lakes cutout individually after land/flag, Geneva/Victoria blue
  // Exaggerated island land dots (honest visibility aid, real locations).
- for(const d of SMALL_ISLAND_LAND){const [x,y]=xy(d.lng,d.lat); const rx=Math.min(width/160,Math.max(5,d.r/300*width)); const ry=Math.min(height/160,Math.max(4,d.r/150*height)); // V7.21 island land visible main map
+ for(const d of SMALL_ISLAND_LAND){const [x,y]=xy(d.lng,d.lat); const rx=Math.min(width/90,Math.max(10,d.r/110*width)); const ry=Math.min(height/90,Math.max(8,d.r/55*height)); // V7.22 Seychelles/island dots visible land
   for(const ox of [-width,0,width]){ctx.beginPath();ctx.ellipse(x+ox,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle='#16a34a';ctx.fill();ctx.strokeStyle='#052e16';ctx.lineWidth=Math.max(2,width/2048);ctx.stroke();}} // V7.21 saturated island + dark outline all styles
  // Vatican territory exaggerated x18 around exact centre so outline is
  // visible inside Rome; true territory is sub-pixel at globe scale.
  const cLat=41.9022,cLng=12.4539; ctx.beginPath();
- VATICAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(cLng+(lng-cLng)*78,cLat+(lat-cLat)*78); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
- ctx.closePath(); ctx.fillStyle='rgba(250,204,21,.95)'; ctx.fill(); ctx.strokeStyle='#713f12'; ctx.lineWidth=Math.max(5,width/683); ctx.stroke(); ctx.stroke(); // V7.21 Vatican main readable
+ VATICAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(cLng+(lng-cLng)*18,cLat+(lat-cLat)*18); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+ ctx.closePath(); ctx.fillStyle='rgba(250,204,21,.55)'; ctx.fill(); ctx.strokeStyle='#a16207'; ctx.lineWidth=Math.max(2,width/4096); ctx.stroke(); // V7.22 Vatican small accurate inside Rome, no orange blob
  ctx.restore(); // V7.20 Vatican main outline stronger
 }
 /** Retain synchronous Three.js factories and the software resolution tier. */
@@ -583,8 +581,8 @@ export function createEarthAlbedoTexture(
         }
       }
     }
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.16)';
-    ctx.lineWidth = (width / 1024) * 5;
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.05)'; // V7.22 no white/cyan halo
+    ctx.lineWidth = Math.max(1,width/4096);
     ctx.lineJoin = 'round';
     ctx.stroke();
     ctx.restore();
@@ -622,7 +620,7 @@ export function createEarthAlbedoTexture(
     }
   } else {
     const landGrad = ctx.createLinearGradient(0, 0, 0, height);
-    landGrad.addColorStop(0.0, '#dceaf7'); // High Arctic ice
+    landGrad.addColorStop(0.0, '#9fc3d9'); // V7.22 Arctic no white halo
     landGrad.addColorStop(0.13, '#3b6e61'); // Boreal
     landGrad.addColorStop(0.28, '#2d6a4f'); // Temperate north
     landGrad.addColorStop(0.39, '#6a7846'); // Subtropical / arid belt
@@ -653,7 +651,7 @@ export function createEarthAlbedoTexture(
     satelliteGrad.addColorStop(0.82, '#365314');
     satelliteGrad.addColorStop(0.92, '#f8fafc');
     satelliteGrad.addColorStop(1.0, '#ffffff');
-    ctx.fillStyle = mapStyle==='video' ? '#c9a86a' : mapStyle==='clean' ? '#b7d3a8' : mapStyle==='satellite' ? satelliteGrad : mapStyle==='night' ? '#1e293b' : mapStyle==='neon' ? '#111827' : mapStyle==='paper' ? '#e3c878' : mapStyle==='animated' ? '#14532d' : landGrad;
+    ctx.fillStyle = mapStyle==='video' ? '#0f766e' /* V7.22 Video distinct teal, not Clean/Paper */ : mapStyle==='clean' ? '#b7d3a8' : mapStyle==='satellite' ? satelliteGrad : mapStyle==='night' ? '#1e293b' : mapStyle==='neon' ? '#111827' : mapStyle==='paper' ? '#e3c878' : mapStyle==='animated' ? '#14532d' : landGrad;
     ctx.fill('evenodd');
   }
 
@@ -667,7 +665,7 @@ export function createEarthAlbedoTexture(
       }
     }
     ctx.strokeStyle =
-      mapStyle==='animated' ? 'rgba(34,211,238,0.95)' : mapStyle==='video' ? 'rgba(255,255,255,0.95)' : mapStyle === 'population' ? 'rgba(15, 23, 42, 0.72)' : 'rgba(186, 230, 253, 0.34)';
+      mapStyle==='animated' ? 'rgba(34,211,238,0.95)' : mapStyle==='video' ? 'rgba(255,255,255,0.95)' : mapStyle === 'population' ? 'rgba(15, 23, 42, 0.72)' : 'rgba(15, 23, 42, 0.42)' // V7.22 dark border no halo;
     ctx.lineWidth = Math.max(0.85, width / 1700);
     ctx.stroke();
   }
@@ -681,11 +679,11 @@ export function createEarthAlbedoTexture(
     }
   }
   ctx.strokeStyle =
-    mapStyle === 'animated' ? 'rgba(232,121,249,0.85)' : mapStyle === 'population' ? 'rgba(148, 163, 184, 0.35)' : 'rgba(125, 211, 252, 0.42)';
+    mapStyle === 'animated' ? 'rgba(232,121,249,0.85)' : mapStyle === 'night' ? 'rgba(56,189,248,0.35)' : 'rgba(15,23,42,0.45)'; // V7.22 coast dark, Night no white halo
   ctx.lineWidth = Math.max(0.9, width / 1700);
   ctx.stroke();
 
-  drawMapDetailOverlay(ctx,width,height,mapStyle); // V7.21 detail above borders/coast, no white wash
+  drawMapDetailOverlay(ctx,width,height,mapStyle); // V7.22 detail above borders/coast, no white wash
   const albedoMap = new THREE.CanvasTexture(albedoCanvas);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
   albedoMap.anisotropy = maxAnisotropy; albedoMap.minFilter=THREE.LinearMipmapLinearFilter; albedoMap.magFilter=THREE.LinearFilter; albedoMap.generateMipmaps=true;
