@@ -86,11 +86,11 @@ export function buildReservedGlobeRects(
 ): Rect2D[] {
   const rects: Rect2D[] = [];
   // Top HUD clearance inside globe section
-  rects.push({ x: 0, y: 0, width: viewportWidth, height: isDesktop ? 62 : 52 });
+  rects.push({ x: 0, y: 0, width: viewportWidth, height: isDesktop ? 82 : 68 }); // V7.20 header reserved
 
   if (isDesktop) {
     // Bottom-left Reset button, bottom-center caption, & bottom-right +/- zoom buttons above BottomNav
-    rects.push({ x: 8, y: Math.max(0, viewportHeight - 134), width: 114, height: 126 });
+    rects.push({ x: 0, y: Math.max(0, viewportHeight - 150), width: 132, height: 150 }); rects.push({x:Math.max(0,viewportWidth-24),y:0,width:24,height:viewportHeight}); // V7.20 panel/limb edge
     rects.push({
       x: Math.max(0, viewportWidth / 2 - 115),
       y: Math.max(0, viewportHeight - 116),

@@ -21,7 +21,7 @@ function speak(phrase: Phrase, pack: PhrasePack, onStatus: (msg:string)=>void) {
       if (match) utterance.voice = match;
       utterance.onstart = () => onStatus(`Playing ${pack.name}: ${text} — Say: ${phrase.say}`);
       utterance.onerror = (event:any) => { if(event?.error!=='canceled' && event?.error!=='interrupted'){ const retry=new SpeechSynthesisUtterance(phrase.say); retry.lang='en-US'; retry.rate=.85; retry.onerror=()=>onStatus(`Voice could not play here. Say: ${phrase.say}`); retry.onstart=()=>onStatus(`Playing Say guide: ${phrase.say}`); try{synth.speak(retry);}catch{onStatus(`Voice could not play here. Say: ${phrase.say}`);} } };
-      synth.speak(utterance);
+      synth.speak(utterance); window.setTimeout(()=>{if(!synth.speaking&&!synth.pending)onStatus(`Voice could not play here. Say: ${phrase.say}`);},1800); // V7.20 audio fallback if silent
       onStatus(match ? `Playing ${pack.name}: ${text}` : `No ${pack.name} voice installed here; trying default voice. Say: ${phrase.say}`);
     } catch { onStatus(`Voice could not play here. Say: ${phrase.say}`); }
   };

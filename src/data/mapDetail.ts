@@ -1,4 +1,4 @@
-// V7.19 Clear Map 2 detail overlay.
+// V7.20 Clear Map 3 detail overlay.
 // Curated simplified real-world lake outlines and small-island land points.
 // These are visibility aids at globe scale: island dots are honestly
 // exaggerated, lake polygons are simplified, coordinates are real places.
@@ -13,7 +13,7 @@ export interface LakePolygon { name: string; ring: number[][] }
 // polygons (country geometry often fills lakes as land).
 export const LAKE_POLYGONS: LakePolygon[] = [
   {name:'Lake Victoria',ring:[[31.8,-0.2],[32.8,-0.1],[33.9,-0.4],[34.0,-1.2],[33.5,-2.2],[32.6,-2.9],[31.7,-2.7],[31.6,-1.4],[31.8,-0.2]]},
-  {name:'Lake Geneva',ring:[[6.1,46.2],[6.5,46.45],[6.9,46.5],[7.0,46.4],[6.6,46.35],[6.2,46.25],[6.1,46.2]]},
+  {name:'Lake Geneva',ring:[[5.95,46.15],[6.35,46.38],[6.75,46.55],[7.15,46.48],[7.05,46.32],[6.55,46.28],[6.05,46.08],[5.95,46.15]]}, // V7.20 exaggerated crescent visible
   {name:'Lake Superior',ring:[[-92,46.8],[-89,47.0],[-86,46.9],[-84.6,46.6],[-85.5,46.5],[-88,46.6],[-91,46.7],[-92,46.8]]},
   {name:'Lake Michigan',ring:[[-87.8,45.8],[-86.8,45.9],[-86.2,44.5],[-86.5,43.0],[-87.0,41.8],[-87.8,42.5],[-87.9,44.5],[-87.8,45.8]]},
   {name:'Lake Huron',ring:[[-84.6,46.3],[-82.5,46.0],[-81.8,44.8],[-82.4,43.2],[-83.5,43.8],[-84.5,45.5],[-84.6,46.3]]},
@@ -50,7 +50,7 @@ export const SMALL_ISLAND_LAND: IslandLandDot[] = [
   // Bahamas chain
   {placeId:'bahamas',name:'Grand Bahama',lat:26.65,lng:-78.55,r:.22},{placeId:'bahamas',name:'Abaco',lat:26.45,lng:-77.1,r:.2},{placeId:'bahamas',name:'New Providence',lat:25.05,lng:-77.35,r:.18},{placeId:'bahamas',name:'Eleuthera',lat:25.15,lng:-76.15,r:.18},{placeId:'bahamas',name:'Andros',lat:24.7,lng:-77.95,r:.24},{placeId:'bahamas',name:'Exuma',lat:23.6,lng:-75.9,r:.18},{placeId:'bahamas',name:'Long Island Bahamas',lat:23.25,lng:-75.15,r:.17},{placeId:'bahamas',name:'Inagua',lat:21.05,lng:-73.3,r:.18},
   // Lesser Antilles / Caribbean small
-  {placeId:'antigua_and_barbuda',name:'Antigua',lat:17.12,lng:-61.8,r:.16},{placeId:'antigua_and_barbuda',name:'Barbuda',lat:17.63,lng:-61.82,r:.13},{placeId:'saint_kitts_and_nevis',name:'Saint Kitts',lat:17.33,lng:-62.75,r:.13},{placeId:'saint_kitts_and_nevis',name:'Nevis',lat:17.15,lng:-62.58,r:.11},{placeId:'dominica',name:'Dominica',lat:15.42,lng:-61.37,r:.15},{placeId:'saint_lucia',name:'Saint Lucia',lat:13.91,lng:-60.98,r:.15},{placeId:'barbados',name:'Barbados',lat:13.19,lng:-59.54,r:.15},{placeId:'saint_vincent_and_the_grenadines',name:'Saint Vincent',lat:13.25,lng:-61.2,r:.14},{placeId:'grenada',name:'Grenada',lat:12.12,lng:-61.68,r:.14},{placeId:'trinidad_and_tobago',name:'Tobago',lat:11.25,lng:-60.68,r:.13},
+  {placeId:'antigua_and_barbuda',name:'Antigua',lat:17.12,lng:-61.8,r:.11},{placeId:'antigua_and_barbuda',name:'Barbuda',lat:17.63,lng:-61.82,r:.13},{placeId:'saint_kitts_and_nevis',name:'Saint Kitts',lat:17.33,lng:-62.75,r:.13},{placeId:'saint_kitts_and_nevis',name:'Nevis',lat:17.15,lng:-62.58,r:.11},{placeId:'dominica',name:'Dominica',lat:15.42,lng:-61.37,r:.10},{placeId:'saint_lucia',name:'Saint Lucia',lat:13.91,lng:-60.98,r:.10},{placeId:'barbados',name:'Barbados',lat:13.19,lng:-59.54,r:.10},{placeId:'saint_vincent_and_the_grenadines',name:'Saint Vincent',lat:13.25,lng:-61.2,r:.14},{placeId:'grenada',name:'Grenada',lat:12.12,lng:-61.68,r:.10},{placeId:'trinidad_and_tobago',name:'Tobago',lat:11.25,lng:-60.68,r:.13},
   // Pacific
   {placeId:'samoa',name:'Upolu',lat:-13.92,lng:-171.75,r:.2},{placeId:'samoa',name:'Savaii',lat:-13.62,lng:-172.42,r:.22},{placeId:'tonga',name:'Tongatapu',lat:-21.18,lng:-175.18,r:.17},{placeId:'tonga',name:'Vavau',lat:-18.65,lng:-173.98,r:.15},{placeId:'tonga',name:'Haapai',lat:-19.8,lng:-174.35,r:.14},{placeId:'fiji',name:'Viti Levu',lat:-17.8,lng:178.0,r:.26},{placeId:'fiji',name:'Vanua Levu',lat:-16.6,lng:179.3,r:.24},{placeId:'vanuatu',name:'Efate',lat:-17.7,lng:168.45,r:.18},{placeId:'vanuatu',name:'Espiritu Santo',lat:-15.4,lng:166.9,r:.22},{placeId:'solomon_islands',name:'Guadalcanal',lat:-9.6,lng:160.05,r:.24},{placeId:'solomon_islands',name:'Malaita',lat:-9.0,lng:161.0,r:.2},{placeId:'kiribati',name:'Tarawa',lat:1.43,lng:173.0,r:.16},{placeId:'nauru',name:'Nauru',lat:-0.52,lng:166.92,r:.16},{placeId:'tuvalu',name:'Funafuti',lat:-8.52,lng:179.2,r:.15},{placeId:'palau',name:'Babeldaob',lat:7.55,lng:134.58,r:.17},{placeId:'micronesia',name:'Pohnpei',lat:6.9,lng:158.22,r:.17},{placeId:'marshall_islands',name:'Majuro',lat:7.12,lng:171.27,r:.16},
   // Maldives atolls north-south chain

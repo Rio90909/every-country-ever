@@ -80,6 +80,8 @@ export default function App() {
   const [importing, setImporting] = useState(false);
   const [webglAvailable, setWebglAvailable] = useState<boolean>(true);
   const [globeNotice, setGlobeNotice] = useState<string | null>(null);
+  const [visitedIds,setVisitedIds]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem('earthquest-visited-ids')||'[]');}catch{return[];}}); // V7.20 visited count
+  const markVisited=(id?:string|null)=>{if(!id)return;setVisitedIds(prev=>{if(prev.includes(id))return prev;const next=[...prev,id];try{localStorage.setItem('earthquest-visited-ids',JSON.stringify(next));}catch{}return next;});};
 
   // Persistent Quiz state lifted to App so settings/session survive tab switching
   const [quizMode, setQuizMode] = useState<QuizMode>('flag');
@@ -332,7 +334,7 @@ export default function App() {
   const handleSelectPlaceFromGlobe = (place: Place) => {
     if (journeyState.status !== 'idle') return;
     setSelectedCity(null);
-    setSelectedPlace(place);
+    setSelectedPlace(place); markVisited(place.id);
     focusOnPlace(place);
     if (
       (place.status === 'Partly Recognized' ||
@@ -353,7 +355,7 @@ export default function App() {
   const handleSelectCityFromGlobe = (city: CityRecord) => {
     if (journeyState.status !== 'idle') return;
     setSelectedPlace(null);
-    setSelectedCity(city);
+    setSelectedCity(city); markVisited(city.placeId);
     focusOnCoords(city.lat, city.lng, city.name, { view: 'city' });
     if (activeTab !== 'explore') {
       setActiveTab('explore');
@@ -524,7 +526,7 @@ export default function App() {
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#050814] text-slate-100">
       {mobileSheetExpanded && <TopHud
-        learnedCount={progress.learnedIds.length}
+        learnedCount={new Set([...progress.learnedIds,...visitedIds]).size} // V7.20 visited/learned union
         totalCount={ALL_PLACES.length}
         currentStreak={progress.currentStreak}
         highScore={progress.highScore}
@@ -647,7 +649,7 @@ export default function App() {
         {/* Interactive Mode Panel: Bottom Sheet on Mobile, Docked Right Panel on Desktop */}
         <aside
           aria-label="Game Controls and Details"
-          className={`relative z-20 flex w-full shrink-0 min-w-0 min-h-0 flex-col overflow-x-hidden border-t border-slate-800/90 bg-[#070C1D]/96 pb-[68px] lg:h-full lg:w-[440px] xl:w-[460px] lg:border-t-0 lg:border-l lg:pt-16 lg:pb-20 ${mobileAsideHeightClass}`}
+          className={`relative z-20 flex w-full shrink-0 min-w-0 min-h-0 flex-col overflow-x-hidden border-t border-slate-800/90 bg-[#070C1D]/96 pb-24 lg:h-full lg:w-[440px] xl:w-[460px] lg:border-t-0 lg:border-l lg:pt-16 lg:pb-20 ${mobileAsideHeightClass}`}
         >
           {/* Mobile Sheet Expand / Collapse Handle */}
           <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-1.5 lg:hidden shrink-0">
@@ -677,7 +679,7 @@ export default function App() {
             className={`min-h-0 flex-1 ${
               isJourneyPlayback
                 ? 'overflow-hidden px-4 py-2.5'
-                : 'overflow-y-auto overflow-x-hidden px-4 py-3 eq-scroll'
+                : 'overflow-y-auto overflow-x-hidden px-4 pt-20 pb-28 eq-scroll scroll-pt-24 lg:pt-4' // V7.20 header/panel padding
             } ${mobileSheetExpanded ? 'flex flex-col' : 'hidden lg:flex lg:flex-col'}`}
           >
             {isJourneyActive ? (
@@ -709,11 +711,11 @@ export default function App() {
                     onUpdateLayers={updateLayers}
                     onResetLayers={resetLayers}
                     onSelectPlace={(p) => {
-                      setSelectedPlace(p);
+                      setSelectedPlace(p); markVisited(p?.id);
                       if (p) panelScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     onSelectCity={(c) => {
-                      setSelectedCity(c);
+                      setSelectedCity(c); markVisited(c?.placeId);
                       if (c) panelScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     onToggleLearned={handleToggleLearned}
@@ -748,7 +750,7 @@ export default function App() {
                     selectedPlace={selectedPlace}
                     learnedIds={progress.learnedIds}
                     onSelectPlace={(p) => {
-                      setSelectedPlace(p);
+                      setSelectedPlace(p); markVisited(p?.id);
                       if (p) panelScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     onToggleLearned={handleToggleLearned}

@@ -481,9 +481,11 @@ export function GlobeCanvas({
       pakistanBorderMesh.visible = highlightedIdRef.current === 'pakistan';
       globeGroup.add(pakistanBorderMesh);
     }
-    const vaticanBorderGeo = (() => { const ring=[[12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],[12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060]]; const verts:number[]=[]; for(let i=0;i<ring.length-1;i++){const a=latLngToVector3(41.9022+(ring[i][1]-41.9022)*28,12.4539+(ring[i][0]-12.4539)*18,GLOBE_RADIUS+0.012); const b=latLngToVector3(41.9022+(ring[i+1][1]-41.9022)*28,12.4539+(ring[i+1][0]-12.4539)*18,GLOBE_RADIUS+0.012); verts.push(a.x,a.y,a.z,b.x,b.y,b.z);} const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3)); return g; })(); // V7.17 Vatican real outline exaggerated
+    const vaticanBorderGeo = (() => { const ring=[[12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],[12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060]]; const verts:number[]=[]; for(let i=0;i<ring.length-1;i++){const a=latLngToVector3(41.9022+(ring[i][1]-41.9022)*64,12.4539+(ring[i][0]-12.4539)*42,GLOBE_RADIUS+0.012); const b=latLngToVector3(41.9022+(ring[i+1][1]-41.9022)*64,12.4539+(ring[i+1][0]-12.4539)*42,GLOBE_RADIUS+0.012); verts.push(a.x,a.y,a.z,b.x,b.y,b.z);} const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3)); return g; })(); // V7.17 Vatican real outline exaggerated
     const vaticanBorderMesh = vaticanBorderGeo ? new THREE.LineSegments(vaticanBorderGeo, new THREE.LineBasicMaterial({color:0xfacc15,transparent:true,opacity:0.98})) : null;
     if (vaticanBorderMesh) { vaticanBorderMesh.visible = false; globeGroup.add(vaticanBorderMesh); }
+    // V7.20 deep-zoom vector borders/coasts overlay: crisp lines over texture at close zoom.
+    const vectorBorderMesh = (()=>{try{const topo=worldAtlas as unknown as Topology<{countries:GeometryCollection}>;const geo=feature(topo,topo.objects.countries);const verts:number[]=[];const ring=(r:number[][])=>{for(let i=0;i<r.length-1;i++){if(Math.abs(r[i+1][0]-r[i][0])>180)continue;const a=latLngToVector3(r[i][1],r[i][0],GLOBE_RADIUS+0.007);const b=latLngToVector3(r[i+1][1],r[i+1][0],GLOBE_RADIUS+0.007);verts.push(a.x,a.y,a.z,b.x,b.y,b.z);}};for(const f of geo.features){if(!f.geometry)continue;if(f.geometry.type==='Polygon')f.geometry.coordinates.forEach(ring);else if(f.geometry.type==='MultiPolygon')f.geometry.coordinates.forEach(poly=>poly.forEach(ring));}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xe0f2fe,transparent:true,opacity:0.55}));m.visible=false;globeGroup.add(m);return m;}catch{return null;}})();
 
     // Instanced Country / Place Markers (Layer 1 for raycasting)
     const maxMarkers = 256;
@@ -766,7 +768,7 @@ export function GlobeCanvas({
 
     const syncHighlight = () => {
       if (pakistanBorderMesh) pakistanBorderMesh.visible = highlightedIdRef.current === 'pakistan';
-      if (vaticanBorderMesh) vaticanBorderMesh.visible = selectedIdRef.current === 'vatican_city' || highlightedIdRef.current === 'vatican_city' || camera.position.length() < 3.6;
+      if (vaticanBorderMesh) vaticanBorderMesh.visible = selectedIdRef.current === 'vatican_city' || highlightedIdRef.current === 'vatican_city' || camera.position.length() < 4.4; if(vectorBorderMesh) vectorBorderMesh.visible = camera.position.length() < 3.45; // V7.20 deep zoom vector overlay
     };
 
     // Synchronized 2D Canvas Overlay for Country Names, Flags, and Cities
@@ -949,9 +951,10 @@ export function GlobeCanvas({
             anchorY: projected.y,
             boxWidth,
             boxHeight: 18,
-            priority: isSelected ? 1100 : 300 + city.importance * 0.5,
+            priority: isSelected ? 1100 : 520 + city.importance, // V7.20 Toronto/city labels survive close zoom
             selected: isSelected,
             cityImportance: city.importance,
+            allowShift: true,
           });
         }
       }

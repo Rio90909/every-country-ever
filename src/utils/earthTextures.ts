@@ -467,7 +467,7 @@ function wrapFlagCanvas(canvas: HTMLCanvasElement, anisotropy: number): THREE.Ca
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.anisotropy = anisotropy;
+  texture.anisotropy = anisotropy; texture.minFilter=THREE.LinearMipmapLinearFilter; texture.magFilter=THREE.LinearFilter; texture.generateMipmaps=true;
   texture.needsUpdate = true;
   return texture;
 }
@@ -529,24 +529,24 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
 }
 
 
-// V7.19 Clear Map 2: lakes blue, small-island land visible, Vatican outline.
+// V7.20 Clear Map 3: lakes blue, small-island land visible, Vatican outline.
 function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:number,mapStyle:string){
  const xy=(lng:number,lat:number):[number,number]=> [((lng+180)/360)*width,((90-lat)/180)*height];
  ctx.save();
  // Lakes after land fill: country polygons often fill lakes as land.
  ctx.beginPath();
  for(const lake of LAKE_POLYGONS){ lake.ring.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); }
- ctx.fillStyle=mapStyle==='video'?'#2f7fb8':mapStyle==='night'?'#164e7a':'#1d6fa8'; ctx.fill();
- ctx.strokeStyle='rgba(186,230,253,.65)'; ctx.lineWidth=Math.max(1,width/4096); ctx.stroke();
+ ctx.fillStyle=mapStyle==='video'?'#1f6fb2':mapStyle==='night'?'#1d6fa8':'#0b5f9e'; ctx.fill(); ctx.fill();
+ ctx.strokeStyle='rgba(224,242,254,.95)'; ctx.lineWidth=Math.max(2,width/2048); ctx.stroke(); // V7.20 lakes visible all styles
  // Exaggerated island land dots (honest visibility aid, real locations).
- for(const d of SMALL_ISLAND_LAND){const [x,y]=xy(d.lng,d.lat); const rx=Math.max(2.2,d.r/360*width); const ry=Math.max(1.8,d.r/180*height);
-  for(const ox of [-width,0,width]){ctx.beginPath();ctx.ellipse(x+ox,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=mapStyle==='video'?'#e7d7a8':mapStyle==='clean'?'#f8fafc':mapStyle==='paper'?'#fef3c7':'#2d6a4f';ctx.fill();ctx.strokeStyle='rgba(224,242,254,.9)';ctx.lineWidth=Math.max(1,width/4096);ctx.stroke();}}
+ for(const d of SMALL_ISLAND_LAND){const [x,y]=xy(d.lng,d.lat); const rx=Math.min(width/220,Math.max(2.2,d.r/360*width)); const ry=Math.min(height/220,Math.max(1.8,d.r/180*height)); // V7.20 no white cloud blobs deep zoom
+  for(const ox of [-width,0,width]){ctx.beginPath();ctx.ellipse(x+ox,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=mapStyle==='video'?'#c9a86a':mapStyle==='clean'?'#4d7c5f':mapStyle==='paper'?'#a3b18a':mapStyle==='night'?'#365314':'#2f7d4f';ctx.fill();ctx.strokeStyle='rgba(15,23,42,.85)';ctx.lineWidth=Math.max(1,width/4096);ctx.stroke();}}
  // Vatican territory exaggerated x18 around exact centre so outline is
  // visible inside Rome; true territory is sub-pixel at globe scale.
  const cLat=41.9022,cLng=12.4539; ctx.beginPath();
- VATICAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(cLng+(lng-cLng)*18,cLat+(lat-cLat)*18); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
- ctx.closePath(); ctx.fillStyle='rgba(250,204,21,.88)'; ctx.fill(); ctx.strokeStyle='#713f12'; ctx.lineWidth=Math.max(1.2,width/3072); ctx.stroke();
- ctx.restore();
+ VATICAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(cLng+(lng-cLng)*42,cLat+(lat-cLat)*42); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+ ctx.closePath(); ctx.fillStyle='rgba(250,204,21,.88)'; ctx.fill(); ctx.strokeStyle='#713f12'; ctx.lineWidth=Math.max(3,width/1024); ctx.stroke(); ctx.stroke();
+ ctx.restore(); // V7.20 Vatican main outline stronger
 }
 /** Retain synchronous Three.js factories and the software resolution tier. */
 export function createEarthAlbedoTexture(
@@ -688,8 +688,8 @@ export function createEarthAlbedoTexture(
 
   const albedoMap = new THREE.CanvasTexture(albedoCanvas);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
-  albedoMap.anisotropy = maxAnisotropy;
-  albedoMap.needsUpdate = true;
+  albedoMap.anisotropy = maxAnisotropy; albedoMap.minFilter=THREE.LinearMipmapLinearFilter; albedoMap.magFilter=THREE.LinearFilter; albedoMap.generateMipmaps=true;
+  albedoMap.needsUpdate = true; // V7.20 deep zoom sharpen
   return albedoMap;
 }
 

@@ -503,7 +503,7 @@ export function LearnView({
 
       {/* DAILY 10 CHALLENGE */}
       {learnTab === 'daily' && (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex scroll-mt-24 flex-col gap-2.5 pt-2">
           <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3.5 py-2.5">
             <span className="text-xs font-semibold text-sky-100">Today's Daily 10: {dailyDoneCount}/{dailyPlaces.length} done. Finish these first, then keep going with all {allPlaces.length}.</span>
             <button type="button" onClick={() => setShowAllDaily((v) => !v)} aria-expanded={showAllDaily} className="min-h-[40px] shrink-0 rounded-xl border border-sky-400/50 bg-slate-950/40 px-3 text-xs font-bold text-sky-200">{showAllDaily ? 'Show Daily 10 only' : `Show all ${allPlaces.length}`}</button>

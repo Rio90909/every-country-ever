@@ -110,7 +110,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
     const move = moves[event.key];
     if (!move) return;
     event.preventDefault();
-    setOffset((prev) => ({ x: prev.x + move.x, y: prev.y + move.y }));
+    setOffset((prev) => ({ x: Math.max(-VIEW_W/2,Math.min(VIEW_W/2,prev.x + move.x)), y: Math.max(-VIEW_H/2,Math.min(VIEW_H/2,prev.y + move.y)) })); // V7.20 slider keys clamp
   };
 
   const selectClass =
@@ -202,7 +202,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
           tabIndex={0}
           role="slider"
           aria-label={`Drag ${overlay.name} over ${base.name}`}
-          aria-valuetext={`${overlay.name} offset ${Math.round(offset.x)}, ${Math.round(offset.y)}`}
+          aria-valuetext={`${overlay.name} offset ${Math.round(offset.x)}, ${Math.round(offset.y)}`} aria-valuemin={-170} aria-valuemax={170} aria-valuenow={Math.round(offset.x)} data-testid="true-size-slider"
           className="cursor-grab touch-none outline-none focus:opacity-90 active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -210,7 +210,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
           onPointerCancel={endDrag}
           onKeyDown={onKeyDown}
         >
-          <path
+          <rect x={-VIEW_W/2} y={-VIEW_H/2} width={VIEW_W} height={VIEW_H} fill="transparent" />{/* V7.20 focus/hit area for arrow keys */}<path
             d={outlinePath(overlayOutline.rings, scale)}
             fill="#FBBF24"
             fillOpacity="0.55"
@@ -256,7 +256,7 @@ export function TrueSizeCompare({ allPlaces }: { allPlaces: Place[] }) {
       </div>
       <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
         <Move className="h-3.5 w-3.5" aria-hidden="true" />
-        Drag with finger or mouse. {eligible.length} places can be compared this way.
+        Drag with finger or mouse, or focus the amber shape and use arrow keys. {eligible.length} places can be compared this way.
       </p>
     </section>
   );
