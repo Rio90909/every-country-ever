@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { feature } from 'topojson-client';
 import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-10m.json';
-import { findPlaceAtLatLng, GEO_INDEX_MAP, getPlaceAreaKm2 } from '../data/geoIndex';
+import { findPlaceAtLatLng, GEO_INDEX_MAP, getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
 import { POPULATION_MAP } from '../data/population';
 import { DEFAULT_GLOBE_LAYERS } from '../hooks/useGlobeLayers';
 import { CityRecord } from '../types/content';
@@ -73,7 +73,7 @@ interface GlobeCanvasProps {
 
 const GLOBE_RADIUS = 1.58;
 const CAMERA_FOV = 42;
-const MIN_CAMERA_DIST = 2.65;
+const MIN_CAMERA_DIST = 1.95; // V7.19 deeper zoom for Vatican/small places
 const MAX_CAMERA_DIST = 14.5;
 
 const _origin = { x: 0, y: 0, z: 0 };
@@ -411,7 +411,7 @@ export function GlobeCanvas({
     });
     const roughnessMap = createEarthRoughnessTexture(maxAnisotropy, isSoftwareGl);
 
-    const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 64, 48);
+    const earthGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 128, 96) // V7.19 smoother coast silhouette;
     const earthMat = new THREE.MeshStandardMaterial({
       map: currentAlbedoMap,
       roughnessMap,
@@ -481,7 +481,7 @@ export function GlobeCanvas({
       pakistanBorderMesh.visible = highlightedIdRef.current === 'pakistan';
       globeGroup.add(pakistanBorderMesh);
     }
-    const vaticanBorderGeo = (() => { const ring=[[12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],[12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060]]; const verts:number[]=[]; for(let i=0;i<ring.length-1;i++){const a=latLngToVector3(41.9022+(ring[i][1]-41.9022)*28,12.4539+(ring[i][0]-12.4539)*28,GLOBE_RADIUS+0.012); const b=latLngToVector3(41.9022+(ring[i+1][1]-41.9022)*28,12.4539+(ring[i+1][0]-12.4539)*28,GLOBE_RADIUS+0.012); verts.push(a.x,a.y,a.z,b.x,b.y,b.z);} const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3)); return g; })(); // V7.17 Vatican real outline exaggerated
+    const vaticanBorderGeo = (() => { const ring=[[12.4450,41.9060],[12.4530,41.9080],[12.4580,41.9050],[12.4570,41.9000],[12.4500,41.8980],[12.4450,41.9010],[12.4450,41.9060]]; const verts:number[]=[]; for(let i=0;i<ring.length-1;i++){const a=latLngToVector3(41.9022+(ring[i][1]-41.9022)*28,12.4539+(ring[i][0]-12.4539)*18,GLOBE_RADIUS+0.012); const b=latLngToVector3(41.9022+(ring[i+1][1]-41.9022)*28,12.4539+(ring[i+1][0]-12.4539)*18,GLOBE_RADIUS+0.012); verts.push(a.x,a.y,a.z,b.x,b.y,b.z);} const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3)); return g; })(); // V7.17 Vatican real outline exaggerated
     const vaticanBorderMesh = vaticanBorderGeo ? new THREE.LineSegments(vaticanBorderGeo, new THREE.LineBasicMaterial({color:0xfacc15,transparent:true,opacity:0.98})) : null;
     if (vaticanBorderMesh) { vaticanBorderMesh.visible = false; globeGroup.add(vaticanBorderMesh); }
 
@@ -766,7 +766,7 @@ export function GlobeCanvas({
 
     const syncHighlight = () => {
       if (pakistanBorderMesh) pakistanBorderMesh.visible = highlightedIdRef.current === 'pakistan';
-      if (vaticanBorderMesh) vaticanBorderMesh.visible = selectedIdRef.current === 'vatican_city' || highlightedIdRef.current === 'vatican_city' || camera.position.length() < 3.1;
+      if (vaticanBorderMesh) vaticanBorderMesh.visible = selectedIdRef.current === 'vatican_city' || highlightedIdRef.current === 'vatican_city' || camera.position.length() < 3.6;
     };
 
     // Synchronized 2D Canvas Overlay for Country Names, Flags, and Cities
@@ -1224,14 +1224,12 @@ export function GlobeCanvas({
         applyFlightStep();
       } else {
         const videoMotion = layersRef.current.mapStyle === 'video' || layersRef.current.mapStyle === 'animated';
-        controls.autoRotateSpeed = videoMotion ? 0.85 : 0.4;
+        controls.autoRotateSpeed = layersRef.current.mapStyle==='video' ? 1.7 : videoMotion ? 0.85 : 0.4; // V7.19 Video motion visible
         controls.autoRotate =
           (autoRotateRef.current || videoMotion) &&
           !prefersReducedMotion() &&
           !activeFlight &&
-          !selectedIdRef.current &&
-          !selectedCityIdRef.current &&
-          !highlightedIdRef.current; // V7.17 Video Map visibly moves
+          (layersRef.current.mapStyle==='video' || (!selectedIdRef.current && !selectedCityIdRef.current && !highlightedIdRef.current)); // V7.19 Video moves even selected
       }
 
       controls.update();
@@ -1620,6 +1618,9 @@ export function GlobeCanvas({
             : 'opacity-100'
         }`}
       />
+
+      {layers.mapStyle==='video' && <div data-testid="video-map-motion" aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] overflow-hidden"><div className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-sky-300/25 to-transparent" style={{animation:'earthquest-video-sweep 2.8s linear infinite'}} /><style>{`@keyframes earthquest-video-sweep{from{transform:translateX(-120%)}to{transform:translateX(340%)}}`}</style></div>}
+      {selectedPlaceId && (()=>{const place=places.find(p=>p.id===selectedPlaceId); const area=place?getPlaceAreaKm2(place.id):null; const path=place?getPlaceShapePath(place.id):null; if(!place||!path||(area!==null&&area>=120000&&place.id!=='vatican_city')) return null; return <div data-testid="small-place-inset" className="pointer-events-none absolute left-2.5 top-16 z-10 w-28 rounded-2xl border border-amber-300/60 bg-slate-950/90 p-2 text-center shadow-xl lg:left-4"><svg viewBox="0 0 200 140" className="mx-auto h-20 w-full" role="img" aria-label={`${place.name} enlarged outline`}><path d={path} fill="rgba(250,204,21,.85)" stroke="#fff" strokeWidth="3"/></svg><p className="text-[11px] font-bold text-white">{place.flag} {place.name}</p><p className="text-[10px] text-slate-300">Enlarged outline · {place.lat.toFixed(4)}°, {place.lng.toFixed(4)}°</p></div>;})()}
 
       {/* Reset View Control (bottom-left of globe viewport) */}
       <div

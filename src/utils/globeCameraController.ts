@@ -118,7 +118,7 @@ export function computeTargetCameraDistance(
   const safeRadius = Number.isFinite(bounds.globeRadius) && bounds.globeRadius > 0 ? bounds.globeRadius : 1.58;
   const safeFov = clampNumber(Number.isFinite(bounds.fovDeg) ? bounds.fovDeg : 42, 20, 90);
   const safeAspect = clampNumber(Number.isFinite(bounds.aspect) && bounds.aspect > 0 ? bounds.aspect : 1, 0.45, 3);
-  const safeMin = Math.max(bounds.minDistance, safeRadius * 1.55);
+  const safeMin = Math.max(bounds.minDistance, safeRadius * 1.23); // V7.19 small-place deep zoom
   const safeMax = Math.max(bounds.maxDistance, safeMin + 1);
 
   const halfVerticalFovRad = (safeFov * Math.PI) / 360;

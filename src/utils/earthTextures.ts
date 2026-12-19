@@ -7,6 +7,7 @@ import { getPopulationColor, POPULATION_MAP, POPULATION_SERIES_META } from '../d
 import { estimateSeasonalTempC, temperatureColor } from '../data/temperature';
 import type { MapStyleMode } from '../types/layers';
 import { ALL_PLACES } from '../utils/placeRegistry';
+import { LAKE_POLYGONS, SMALL_ISLAND_LAND, VATICAN_OUTLINE } from '../data/mapDetail';
 
 interface RingCoord {
   lng: number;
@@ -376,6 +377,7 @@ function* buildBase(W: number, H: number): Generator<void, HTMLCanvasElement> {
   ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
   ctx.lineWidth = W / 2048 * 0.70;
   ctx.stroke(plan.coasts);
+  drawMapDetailOverlay(ctx,W,H,'flags');
   flush();
   return albedoCanvas;
 }
@@ -526,14 +528,35 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
   return {albedoCanvas, ctx};
 }
 
+
+// V7.19 Clear Map 2: lakes blue, small-island land visible, Vatican outline.
+function drawMapDetailOverlay(ctx:CanvasRenderingContext2D,width:number,height:number,mapStyle:string){
+ const xy=(lng:number,lat:number):[number,number]=> [((lng+180)/360)*width,((90-lat)/180)*height];
+ ctx.save();
+ // Lakes after land fill: country polygons often fill lakes as land.
+ ctx.beginPath();
+ for(const lake of LAKE_POLYGONS){ lake.ring.forEach(([lng,lat],i)=>{const [x,y]=xy(lng,lat); i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.closePath(); }
+ ctx.fillStyle=mapStyle==='video'?'#2f7fb8':mapStyle==='night'?'#164e7a':'#1d6fa8'; ctx.fill();
+ ctx.strokeStyle='rgba(186,230,253,.65)'; ctx.lineWidth=Math.max(1,width/4096); ctx.stroke();
+ // Exaggerated island land dots (honest visibility aid, real locations).
+ for(const d of SMALL_ISLAND_LAND){const [x,y]=xy(d.lng,d.lat); const rx=Math.max(2.2,d.r/360*width); const ry=Math.max(1.8,d.r/180*height);
+  for(const ox of [-width,0,width]){ctx.beginPath();ctx.ellipse(x+ox,y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=mapStyle==='video'?'#e7d7a8':mapStyle==='clean'?'#f8fafc':mapStyle==='paper'?'#fef3c7':'#2d6a4f';ctx.fill();ctx.strokeStyle='rgba(224,242,254,.9)';ctx.lineWidth=Math.max(1,width/4096);ctx.stroke();}}
+ // Vatican territory exaggerated x18 around exact centre so outline is
+ // visible inside Rome; true territory is sub-pixel at globe scale.
+ const cLat=41.9022,cLng=12.4539; ctx.beginPath();
+ VATICAN_OUTLINE.forEach(([lng,lat],i)=>{const [x,y]=xy(cLng+(lng-cLng)*18,cLat+(lat-cLat)*18); i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+ ctx.closePath(); ctx.fillStyle='rgba(250,204,21,.88)'; ctx.fill(); ctx.strokeStyle='#713f12'; ctx.lineWidth=Math.max(1.2,width/3072); ctx.stroke();
+ ctx.restore();
+}
 /** Retain synchronous Three.js factories and the software resolution tier. */
 export function createEarthAlbedoTexture(
   maxAnisotropy: number,
   isSoftwareGl: boolean,
   options: EarthAlbedoOptions = { mapStyle: 'classic', borders: true },
 ): THREE.CanvasTexture {
-  const width = isSoftwareGl ? 2048 : 4096; // V7.17 Clear Map heavy detail
-  const height = isSoftwareGl ? 1024 : 2048;
+  const desktop = typeof window!=='undefined' && window.innerWidth>=1024;
+  const width = isSoftwareGl ? 2048 : desktop ? 8192 : 4096; // V7.19 result over MB: 8192 desktop, 4096 phone
+  const height = width/2;
   const { mapStyle, borders } = options;
   if (mapStyle === 'flags') {
     return wrapFlagCanvas(flagCanvas(width, height, borders), maxAnisotropy);
@@ -634,6 +657,7 @@ export function createEarthAlbedoTexture(
     ctx.fill('evenodd');
   }
 
+  drawMapDetailOverlay(ctx,width,height,mapStyle);
   // 3. Toggleable Political Country Borders (strictly separated from coastline contours)
   if (borders) {
     const bordersGeo = mesh(topology, topology.objects.countries, (a, b) => a !== b);

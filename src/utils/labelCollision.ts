@@ -165,13 +165,13 @@ export function resolveScreenLabels(
     // V7.16: if the exact anchor pill collides / hits HUD / panel edge,
     // small and close-zoom labels try nearby leader positions instead of
     // vanishing (Israel, Vatican, UK at max zoom, Netherlands...).
-    const shifts: [number,number][] = item.allowShift || item.isIslandLeader || item.selected
-      ? [[0,0],[0,-24],[0,24],[-58,0],[58,0],[-58,-24],[58,-24],[-58,24],[58,24],[0,-46],[0,46],[-92,0],[92,0]]
+    const inwardX=item.x<viewportWidth/2?58:-58; const inwardY=item.y<viewportHeight/2?24:-24; const shifts: [number,number][] = item.allowShift || item.isIslandLeader || item.selected
+      ? [[0,0],[inwardX,inwardY],[0,-24],[0,24],[-58,0],[58,0],[-58,-24],[58,-24],[-58,24],[58,24],[0,-46],[0,46],[-92,0],[92,0]]
       : [[0,0]];
     let placed: {x:number;y:number;rect:Rect2D}|null=null;
     for (const [dx,dy] of shifts) {
-      const x=Math.min(Math.max(item.x+dx,item.boxWidth/2+4),Math.max(item.boxWidth/2+4,viewportWidth-item.boxWidth/2-4));
-      const y=Math.min(Math.max(item.y+dy,item.boxHeight/2+4),Math.max(item.boxHeight/2+4,viewportHeight-item.boxHeight/2-4));
+      const x=Math.min(Math.max(item.x+dx,item.boxWidth/2+10),Math.max(item.boxWidth/2+10,viewportWidth-item.boxWidth/2-10));
+      const y=Math.min(Math.max(item.y+dy,item.boxHeight/2+10),Math.max(item.boxHeight/2+10,viewportHeight-item.boxHeight/2-10));
       const rect:Rect2D={x:x-item.boxWidth/2,y:y-item.boxHeight/2,width:item.boxWidth,height:item.boxHeight};
       if (reservedRects.some((r) => rectsIntersect(rect, r, 2))) continue;
       if (occupied.some((r) => rectsIntersect(rect, r, collisionPadding))) continue;

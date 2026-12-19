@@ -43,7 +43,7 @@ const SMALL_ISLAND_OFFSETS: Record<string, { dx: number; dy: number }> = {
   kuwait: { dx: 20, dy: -16 },
   timor_leste: { dx: 0, dy: -22 },
   liechtenstein: { dx: 46, dy: -20 },
-  vatican_city: { dx: -42, dy: -26 }, // leader pill, anchor inside Vatican/Rome
+  vatican_city: { dx: 54, dy: -34 }, // V7.19 leader pill NE over Rome land, pin exact
   qatar: { dx: 16, dy: 6 },
   maldives: { dx: 16, dy: 8 },
   mauritius: { dx: 16, dy: 8 },
@@ -211,6 +211,7 @@ function distToRing(ring: number[][], lat: number, lng: number, refLng: number, 
   return Math.sqrt(best);
 }
 export function computeLabelAnchor(place: Place): { lat: number; lng: number } {
+  if (place.id==='vatican_city') return {lat:41.9022,lng:12.4539}; // V7.19 exact pin
   const fallback = { lat: place.lat, lng: place.lng };
   if (place.id === 'antarctica') return fallback;
   const polygons = GEOMETRY_BY_PLACE_ID.get(place.id);

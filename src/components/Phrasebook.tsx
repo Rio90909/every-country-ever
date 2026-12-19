@@ -13,14 +13,14 @@ function speak(phrase: Phrase, pack: PhrasePack, onStatus: (msg:string)=>void) {
   const synth = window.speechSynthesis;
   const run = () => {
     try {
-      synth.cancel(); synth.resume();
+      synth.resume(); // V7.19 cancel can kill first utterance in cloud Chrome
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = pack.speechLang; utterance.rate = 0.8; utterance.volume = 1;
+      utterance.lang = pack.speechLang; utterance.rate = 0.8; utterance.volume = 1; utterance.pitch = 1;
       const voices = synth.getVoices();
       const match = voices.find(v=>v.lang.toLowerCase()===pack.speechLang.toLowerCase()) || voices.find(v=>v.lang.toLowerCase().startsWith(pack.speechLang.slice(0,2).toLowerCase()));
       if (match) utterance.voice = match;
       utterance.onstart = () => onStatus(`Playing ${pack.name}: ${text} — Say: ${phrase.say}`);
-      utterance.onerror = () => onStatus(`Voice could not play here. Say: ${phrase.say}`);
+      utterance.onerror = (event:any) => { if(event?.error!=='canceled' && event?.error!=='interrupted'){ const retry=new SpeechSynthesisUtterance(phrase.say); retry.lang='en-US'; retry.rate=.85; retry.onerror=()=>onStatus(`Voice could not play here. Say: ${phrase.say}`); retry.onstart=()=>onStatus(`Playing Say guide: ${phrase.say}`); try{synth.speak(retry);}catch{onStatus(`Voice could not play here. Say: ${phrase.say}`);} } };
       synth.speak(utterance);
       onStatus(match ? `Playing ${pack.name}: ${text}` : `No ${pack.name} voice installed here; trying default voice. Say: ${phrase.say}`);
     } catch { onStatus(`Voice could not play here. Say: ${phrase.say}`); }
