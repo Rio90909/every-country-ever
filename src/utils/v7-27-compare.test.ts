@@ -53,6 +53,6 @@ test('compare UI wired once with badge and honest labels', () => {
   assert.match(ui, /real 1991–2020 country climate average \(whole land, not live weather\)/); // V7.50
   assert.match(ui, /Culture card not yet/);
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.50 Climate').length - 1, 1);
+  assert.equal(hud.split('V7.51 History').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.26/);
 });

@@ -85,7 +85,7 @@ test('history dataset includes all required milestones, old countries, and conti
     assert.ok(milestoneYears.has(yr), `Missing milestone year ${yr}`);
   }
 
-  assert.equal(OLD_COUNTRIES.length, 10);
+  assert.equal(OLD_COUNTRIES.length, 30); // V7.51 History
   assert.equal(CONTINENT_ORIGINS.length, 7);
 
   const milestone1947 = getMilestoneForYear(1950, TIMELINE_MILESTONES);

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// V7.50 Climate: guide, privacy, honest-data and fair-use sections in Learn.
+// V7.51 History: guide, privacy, honest-data and fair-use sections in Learn.
 const card = readFileSync(new URL('../components/OnboardingPrivacy.tsx', import.meta.url), 'utf8');
 const learn = readFileSync(new URL('../components/LearnView.tsx', import.meta.url), 'utf8');
 const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
@@ -27,7 +27,7 @@ test('V7.49 estimates and snapshots are never claimed live', () => {
 });
 
 test('V7.49 badge once and About jump nav wired', () => {
-  assert.equal(hud.split('V7.50 Climate').length - 1, 1);
+  assert.equal(hud.split('V7.51 History').length - 1, 1);
   assert.ok(learn.includes('id="learn-about"'));
   assert.ok(learn.includes("['learn-about', 'About']"));
   assert.ok(card.includes('min-h-[44px]'));

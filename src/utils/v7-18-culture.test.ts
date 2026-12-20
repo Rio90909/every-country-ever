@@ -9,6 +9,6 @@ test('culture batch 3: 90 total, no duplicates, all complete',()=>{
 });
 test('exactly one V7.18 badge, no old badge',()=>{
  const hud=readFileSync('src/components/TopHud.tsx','utf8');
- assert.equal(hud.split('V7.50 Climate').length-1,1);
+ assert.equal(hud.split('V7.51 History').length-1,1);
  assert.ok(!hud.includes('V7.17'));
 });

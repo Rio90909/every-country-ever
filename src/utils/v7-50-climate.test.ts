@@ -6,7 +6,7 @@ import { estimateSeasonalTempC } from '../data/temperature';
 import { ALL_PLACES } from './placeRegistry';
 import { compareSide } from './compareCountries';
 
-// V7.50 Climate (big-list #11): real World Bank CCKP / CRU TS 4.09
+// V7.51 History (big-list #11): real World Bank CCKP / CRU TS 4.09
 // 1991-2020 monthly country climate averages replace the latitude-only
 // estimate for 202 of 209 places; 7 hidden/polar places keep a labelled
 // estimate. Values below are the retrieved source values (1 decimal).
@@ -67,5 +67,5 @@ test('V7.50 Compare and globe/detail/legend wiring use real climate', () => {
   assert.ok(layers.includes('Country climate average 1991–2020'));
   assert.ok(layers.includes('202 of 209'));
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
-  assert.equal(hud.split('V7.50 Climate').length - 1, 1);
+  assert.equal(hud.split('V7.51 History').length - 1, 1);
 });

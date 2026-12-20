@@ -154,7 +154,7 @@ test('progressBackup round-trips valid data, preserves V2 idempotently, rejects 
   if (parsed.ok) {
     assert.equal(parsed.payload.app, 'EarthQuest');
     assert.equal(parsed.payload.schemaVersion, 1);
-    assert.equal(parsed.payload.appVersion, '7.50');
+    assert.equal(parsed.payload.appVersion, '7.51');
     assert.deepEqual(parsed.payload.progress, sampleProgress);
     assert.equal(parsed.summary.learnedCount, 2);
   }

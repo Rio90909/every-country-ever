@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Globe2, History, Layers, MapPin } from 'lucide-react';
-import { CONTINENT_ORIGINS, OLD_COUNTRIES, TIMELINE_MILESTONES } from '../data/history';
+import { CONTINENT_ORIGINS, OLD_COUNTRIES, TIMELINE_MILESTONES, searchOldCountries } from '../data/history'; // V7.51 History search
 import { getMilestoneForYear } from '../utils/geoMath';
 
 interface HistoryViewProps {
@@ -9,13 +9,15 @@ interface HistoryViewProps {
 
 type HistorySection = 'timeline' | 'old' | 'continents';
 
-const QUICK_YEARS = [1026, 1200, 1453, 1492, 1648, 1776, 1947, 1991, 2026];
+const QUICK_YEARS = TIMELINE_MILESTONES.map((m) => m.year); // V7.51 derived, no duplicate list
 
 export function HistoryView({ onFocusCoords }: HistoryViewProps) {
   const [section, setSection] = useState<HistorySection>('timeline');
   const [year, setYear] = useState<number>(2026);
   const [selectedOldId, setSelectedOldId] = useState<string | null>(null);
   const [selectedContinentId, setSelectedContinentId] = useState<string | null>(null);
+  const [oldQuery, setOldQuery] = useState(''); // V7.51 old-country search
+  const visibleOld = searchOldCountries(oldQuery);
 
   const activeMilestone = useMemo(
     () => getMilestoneForYear(year, TIMELINE_MILESTONES),
@@ -38,7 +40,7 @@ export function HistoryView({ onFocusCoords }: HistoryViewProps) {
       <div>
         <h2 className="font-display text-xl font-bold text-white">V7 Big Time Machine</h2>
         <p className="text-xs text-slate-400 mt-1">
-          Travel 1,000 years: old countries, empires, continent names, and how the world changed.
+          Travel 1,000 years: {TIMELINE_MILESTONES.length} big moments, {OLD_COUNTRIES.length} old countries and empires, continent names, and how the world changed.
         </p>
       </div>
 
@@ -194,7 +196,23 @@ export function HistoryView({ onFocusCoords }: HistoryViewProps) {
       {/* OLD COUNTRIES SECTION */}
       {section === 'old' && (
         <div className="flex flex-col gap-2.5">
-          {OLD_COUNTRIES.map((old) => {
+          <label className="text-xs font-semibold text-slate-300" htmlFor="old-country-search">
+            Search {OLD_COUNTRIES.length} old countries and empires
+          </label>
+          <input
+            id="old-country-search"
+            type="search"
+            value={oldQuery}
+            onChange={(e) => setOldQuery(e.target.value)}
+            placeholder="Try Mongol, Africa, Vienna, 1800s…"
+            className="min-h-[44px] w-full rounded-xl border border-slate-700 bg-[#080E20] px-3 text-sm text-white placeholder:text-slate-500"
+          />
+          {visibleOld.length === 0 && (
+            <p className="rounded-xl border border-slate-800 bg-[#0A1024] p-3 text-xs text-slate-300">
+              No old country matches “{oldQuery}” yet. Try a name, region or capital.
+            </p>
+          )}
+          {visibleOld.map((old) => {
             const active = selectedOldId === old.id;
             return (
               <button

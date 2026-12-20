@@ -10,7 +10,7 @@ import {
 
 const seeded = (seed: number) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
 
-// V7.50 Climate Challenge: equal turns, fair scoring, winner/tie, wiring.
+// V7.51 History Challenge: equal turns, fair scoring, winner/tie, wiring.
 test('V7.49 names cleaned, 2-4 players enforced', () => {
   assert.deepEqual(cleanFamilyNames(['  Rio ']), ['Rio', 'Player 2']);
   assert.deepEqual(cleanFamilyNames(['', 'Maa', 'Dad', 'Ali', 'Extra']), ['Player 1', 'Maa', 'Dad', 'Ali']);
@@ -54,7 +54,7 @@ test('V7.49 tied scores give a shared win, finished game ignores answers', () =>
 
 test('V7.49 badge once and family wiring present, progress untouched', () => {
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
-  assert.equal(hud.split('V7.50 Climate').length - 1, 1);
+  assert.equal(hud.split('V7.51 History').length - 1, 1);
   const quiz = readFileSync(new URL('../components/QuizView.tsx', import.meta.url), 'utf8');
   assert.equal(quiz.split('<FamilyChallenge').length - 1, 1);
   const family = readFileSync(new URL('../components/FamilyChallenge.tsx', import.meta.url), 'utf8');

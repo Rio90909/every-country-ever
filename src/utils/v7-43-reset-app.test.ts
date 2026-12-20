@@ -30,5 +30,5 @@ test('V7.43 UI reset button + badge', () => {
   assert.match(ui, /Reset App \(clean cache\)/);
   assert.match(ui, /progress.*safe|kept safe/i);
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
-  assert.match(hud, /V7.50 Climate/);
+  assert.match(hud, /V7.51 History/);
 });
