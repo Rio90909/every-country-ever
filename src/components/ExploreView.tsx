@@ -2,7 +2,8 @@ import { PlaceFlag } from './PlaceFlag';
 import { useMemo, useRef, useState, Suspense, lazy } from 'react';
 import { Building2, CheckCircle2, Compass, Layers, Maximize, Play, Search, X } from 'lucide-react';
 import { STARTER_CITIES } from '../data/cities';
-import { LANDMARKS } from '../data/landmarks';
+import { LANDMARKS, searchLandmarks } from '../data/landmarks';
+import { NATURE_FEATURES, NATURE_KIND_LABEL, searchNature, NatureKind } from '../data/nature'; // V7.47
 import { POPULATION_BINS, POPULATION_SERIES_META } from '../data/population';
 import { CityRecord } from '../types/content';
 import { ContinentFilter, Place } from '../types/earthquest';
@@ -69,7 +70,10 @@ export function ExploreView({
 }: ExploreViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [layersOpen, setLayersOpen] = useState(false);
+  const [landmarkQuery, setLandmarkQuery] = useState(''); // V7.46 landmark explorer filter
   const [selectedLandmark, setSelectedLandmark] = useState<(typeof LANDMARKS)[number] | null>(null); // V7.41 landmark detail card visible on click
+  const [natureKind, setNatureKind] = useState<NatureKind | 'all'>('all'); // V7.47
+  const [selectedNature, setSelectedNature] = useState<(typeof NATURE_FEATURES)[number] | null>(null); // V7.47
   const layersTriggerRef = useRef<HTMLButtonElement>(null);
 
   const learnedSet = useMemo(() => new Set(learnedIds), [learnedIds]);
@@ -96,6 +100,10 @@ export function ExploreView({
   }, [places, searchQuery]);
 
   const searchedLakes = useMemo(() => { if(layers.detailLakesIslands===false) return []; const q=searchQuery.trim().toLowerCase(); if(!q) return []; return LAKE_POLYGONS.filter(l=>l.name.toLowerCase().includes(q)).map(l=>({name:l.name,lat:l.ring.reduce((a,r)=>a+r[1],0)/l.ring.length,lng:l.ring.reduce((a,r)=>a+r[0],0)/l.ring.length})).slice(0,8); },[searchQuery]); // V7.24 Geneva lake search
+  const searchedLandmarks = useMemo(() => searchLandmarks(searchQuery, new Map(places.map((pl) => [pl.id, pl.name]))), [places, searchQuery]); // V7.46
+  const visibleLandmarks = useMemo(() => landmarkQuery.trim() ? searchLandmarks(landmarkQuery, new Map(places.map((pl) => [pl.id, pl.name])), LANDMARKS.length) : LANDMARKS, [places, landmarkQuery]); // V7.46
+  const searchedNature = useMemo(() => searchNature(searchQuery), [searchQuery]); // V7.47
+  const visibleNature = useMemo(() => natureKind === 'all' ? NATURE_FEATURES : NATURE_FEATURES.filter((f) => f.kind === natureKind), [natureKind]); // V7.47
   const visibleCities = useMemo(() => {
     if (!layers.cities) return [];
     const allowedIds = new Set(layerFilteredPlaces.map((p) => p.id));
@@ -256,10 +264,23 @@ export function ExploreView({
         </div>
       )}
 
+      {searchedLandmarks.length > 0 && (
+        <div className="rounded-xl border border-violet-500/30 bg-[#120B2A] p-2.5">
+          <p className="text-xs font-semibold text-violet-200">Landmark Results ({searchedLandmarks.length})</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {searchedLandmarks.map((landmark) => (
+              <button key={landmark.id} type="button" onClick={() => { setSelectedLandmark(landmark); onFocusCoords(landmark.lat, landmark.lng, landmark.name, { view: 'city', markerMode: 'beacon' }); }} className="min-h-[34px] rounded-lg border border-violet-500/35 bg-[#1B123D] px-2.5 text-[11px] font-medium text-violet-100 hover:border-violet-300">{landmark.name}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <details className="rounded-xl border border-violet-500/30 bg-[#120B2A] p-2.5">
         <summary className="cursor-pointer text-xs font-semibold text-violet-200">Landmark Explorer ({LANDMARKS.length})</summary>
+        <input value={landmarkQuery} onChange={(e) => setLandmarkQuery(e.target.value)} placeholder="Search landmarks, cities, countries…" aria-label="Search landmarks" className="mt-2 min-h-[40px] w-full rounded-lg border border-violet-500/35 bg-[#0B1228] px-3 text-xs text-white placeholder:text-slate-500" />
+        {visibleLandmarks.length === 0 && <p className="mt-2 text-xs text-slate-400">No landmark matches that search yet.</p>}
         <div className="mt-2 flex flex-wrap gap-1.5">
-          {LANDMARKS.map((landmark) => (
+          {visibleLandmarks.map((landmark) => (
             <button key={landmark.id} type="button" title={`${landmark.city} - ${landmark.fact}`} onClick={() => { setSelectedLandmark(landmark); onFocusCoords(landmark.lat, landmark.lng, landmark.name, { view: 'city', markerMode: 'beacon' }); }} className="min-h-[34px] rounded-lg border border-violet-500/35 bg-[#1B123D] px-2.5 text-[11px] font-medium text-violet-100 hover:border-violet-300">{landmark.name}</button>
           ))}
         </div>
@@ -272,6 +293,45 @@ export function ExploreView({
             <p className="mt-1 text-xs font-semibold text-violet-200">{selectedLandmark.city} · {places.find((place) => place.id === selectedLandmark.placeId)?.name ?? selectedLandmark.placeId}</p>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-200">{selectedLandmark.fact}</p>
             <p className="mt-1 text-[11px] text-slate-400">{selectedLandmark.lat.toFixed(3)}°, {selectedLandmark.lng.toFixed(3)}°</p>
+            {places.find((place) => place.id === selectedLandmark.placeId) && (
+              <button type="button" onClick={() => { const place = places.find((pl) => pl.id === selectedLandmark.placeId); if (place) { onSelectPlace(place); onFocusGlobe(place); } }} className="mt-2 min-h-[40px] rounded-lg border border-violet-400/50 bg-violet-500/20 px-3 text-xs font-bold text-violet-100">Open {places.find((place) => place.id === selectedLandmark.placeId)?.name}</button>
+            )}
+          </article>
+        )}
+      </details>
+
+      {searchedNature.length > 0 && (
+        <div className="rounded-xl border border-teal-500/30 bg-[#06201F] p-2.5">
+          <p className="text-xs font-semibold text-teal-200">Nature Results ({searchedNature.length})</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {searchedNature.map((f) => (
+              <button key={f.id} type="button" onClick={() => { setSelectedNature(f); onFocusCoords(f.lat, f.lng, f.name, { view: 'city', markerMode: 'beacon' }); }} className="min-h-[34px] rounded-lg border border-teal-500/35 bg-[#0A2E2C] px-2.5 text-[11px] font-medium text-teal-100 hover:border-teal-300">{f.name}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <details className="rounded-xl border border-teal-500/30 bg-[#06201F] p-2.5">
+        <summary className="cursor-pointer text-xs font-semibold text-teal-200">Nature Explorer: Rivers, Mountains, Deserts, Oceans ({NATURE_FEATURES.length})</summary>
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Nature kind filter">
+          {(['all','river','mountains','desert','ocean'] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={natureKind === k} onClick={() => setNatureKind(k)} className={natureKind === k ? 'min-h-[34px] rounded-lg bg-teal-400 px-2.5 text-[11px] font-bold text-slate-950' : 'min-h-[34px] rounded-lg border border-teal-500/35 bg-[#0A2E2C] px-2.5 text-[11px] font-medium text-teal-100'}>{k === 'all' ? 'All' : NATURE_KIND_LABEL[k]}</button>
+          ))}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {visibleNature.map((f) => (
+            <button key={f.id} type="button" title={`${f.region} - ${f.fact}`} onClick={() => { setSelectedNature(f); onFocusCoords(f.lat, f.lng, f.name, { view: 'city', markerMode: 'beacon' }); }} className="min-h-[34px] rounded-lg border border-teal-500/35 bg-[#0A2E2C] px-2.5 text-[11px] font-medium text-teal-100 hover:border-teal-300">{f.name}</button>
+          ))}
+        </div>
+        {selectedNature && (
+          <article data-testid="nature-detail-card" className="mt-2.5 rounded-xl border border-teal-400/40 bg-[#0B1228] p-3">
+            <div className="flex items-start justify-between gap-2">
+              <h4 className="text-sm font-bold text-white">{selectedNature.name}</h4>
+              <button type="button" aria-label="Close nature details" onClick={() => setSelectedNature(null)} className="min-h-[36px] min-w-[36px] rounded-lg border border-slate-700 text-slate-300">×</button>
+            </div>
+            <p className="mt-1 text-xs font-semibold text-teal-200">{NATURE_KIND_LABEL[selectedNature.kind]} · {selectedNature.region}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-200">{selectedNature.fact}</p>
+            <p className="mt-1 text-[11px] text-slate-400">Pin is one learning point on it, not its full size: {selectedNature.lat.toFixed(2)}°, {selectedNature.lng.toFixed(2)}°</p>
           </article>
         )}
       </details>

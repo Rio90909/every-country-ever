@@ -40,9 +40,11 @@ import {
   buildQuizDeck,
   createQuizSession,
   submitQuizAnswer,
+  weakFactFromQuestion,
 } from './utils/quizEngine';
 import { GlobeCanvas, GlobeFocusTarget } from './components/GlobeCanvas';
 import { loadVisitedIds, sanitizeVisitedIds, saveVisitedIds } from './utils/visitedPlaces';
+import { applyAnswerToWeakState, clearWeakFactsForPlace } from './utils/weakFacts';
 import { TopHud } from './components/TopHud';
 import { BottomNav } from './components/BottomNav';
 import { ExploreView } from './components/ExploreView';
@@ -398,13 +400,14 @@ export default function App() {
         ? prev.learnedIds.filter((id) => id !== placeId)
         : Array.from(new Set([...prev.learnedIds, placeId]));
       const weakIds = exists ? prev.weakIds : prev.weakIds.filter((id) => id !== placeId);
-      return { ...prev, learnedIds, weakIds };
+      const weakFacts = exists ? prev.weakFacts : clearWeakFactsForPlace(prev.weakFacts, placeId);
+      return { ...prev, learnedIds, weakIds, weakFacts };
     });
   };
 
-  const handleStartQuiz = () => { setCustomQuiz(null); startQuizDeck(buildQuizDeck(ALL_PLACES, quizDifficulty, quizMode, progress.weakIds, 8)); };
-  const handleStartCustomQuiz = (options: CustomQuizOptions) => { setCustomQuiz(options); startQuizDeck(buildCustomQuizDeck(ALL_PLACES, options, progress.weakIds)); };
-  const handlePlayAgainQuiz = () => { if (customQuiz) startQuizDeck(buildCustomQuizDeck(ALL_PLACES, customQuiz, progress.weakIds)); else handleStartQuiz(); };
+  const handleStartQuiz = () => { setCustomQuiz(null); startQuizDeck(buildQuizDeck(ALL_PLACES, quizDifficulty, quizMode, progress.weakIds, 8, Math.random, progress.weakFacts ?? [])); };
+  const handleStartCustomQuiz = (options: CustomQuizOptions) => { setCustomQuiz(options); startQuizDeck(buildCustomQuizDeck(ALL_PLACES, options, progress.weakIds, Math.random, progress.weakFacts ?? [])); };
+  const handlePlayAgainQuiz = () => { if (customQuiz) startQuizDeck(buildCustomQuizDeck(ALL_PLACES, customQuiz, progress.weakIds, Math.random, progress.weakFacts ?? [])); else handleStartQuiz(); };
   const startQuizDeck = (deck: ReturnType<typeof buildQuizDeck>) => {
     quizAnswerLockRef.current = false;
     const next = {
@@ -439,15 +442,17 @@ export default function App() {
       setFeedbackState(isCorrect ? 'correct' : 'wrong');
       setQuizSession(nextSession);
       focusOnPlace(current.place);
-      const weakIds = isCorrect
-        ? prev.weakIds.filter((id) => id !== current.place.id)
-        : prev.weakIds.includes(current.place.id)
-          ? prev.weakIds
-          : [...prev.weakIds, current.place.id];
+      // V7.44: remember/clear the exact missed fact, not just the place.
+      const { weakIds, weakFacts } = applyAnswerToWeakState(prev.weakIds, prev.weakFacts, {
+        isCorrect,
+        placeId: current.place.id,
+        fact: weakFactFromQuestion(current),
+      });
 
       return {
         ...prev,
         weakIds,
+        weakFacts,
         currentStreak: nextSession.streak,
         highScore: Math.max(prev.highScore, nextSession.score),
         bestStreak: Math.max(prev.bestStreak, nextSession.streak),
@@ -489,7 +494,8 @@ export default function App() {
           ? [...prev.learnedIds, placeId]
           : prev.learnedIds;
       const weakIds = !dailyDone ? prev.weakIds.filter((id) => id !== placeId) : prev.weakIds;
-      return { ...prev, dailyCompletedIds, learnedIds, weakIds };
+      const weakFacts = !dailyDone ? clearWeakFactsForPlace(prev.weakFacts, placeId) : prev.weakFacts;
+      return { ...prev, dailyCompletedIds, learnedIds, weakIds, weakFacts };
     });
   };
 
@@ -497,6 +503,7 @@ export default function App() {
     commitProgress((prev) => ({
       ...prev,
       weakIds: prev.weakIds.filter((id) => id !== placeId),
+      weakFacts: clearWeakFactsForPlace(prev.weakFacts, placeId),
       learnedIds: prev.learnedIds.includes(placeId) ? prev.learnedIds : [...prev.learnedIds, placeId],
     }));
   };

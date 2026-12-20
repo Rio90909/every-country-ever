@@ -1,8 +1,8 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import {readFileSync} from 'node:fs';
 import {auditGeoIndex,GEO_INDEX} from '../data/geoIndex';
-test('10m geometry coverage 206/209, only disputed marker-only',()=>{
- const a=auditGeoIndex(); assert.equal(a.totalMappedGeometries,206); assert.equal(a.markerOnlyCount,3);
- assert.deepEqual(GEO_INDEX.filter(x=>x.representation==='marker-only').map(x=>x.placeId).sort(),['abkhazia','south_ossetia','transnistria']);
+test('geometry coverage 209/209 after V7.45 hidden land outlines',()=>{
+ const a=auditGeoIndex(); assert.equal(a.totalMappedGeometries,209); assert.equal(a.markerOnlyCount,0);
+ assert.deepEqual(GEO_INDEX.filter(x=>x.representation==='marker-only').map(x=>x.placeId),[]);
  for(const id of ['vatican_city','singapore','maldives','seychelles','tuvalu','gibraltar','bahrain','barbados','french_guiana','hong_kong']) assert.notEqual(GEO_INDEX.find(x=>x.placeId===id)?.representation,'marker-only',id);
 });
 test('clear map heavy: 10m everywhere, blue water, 4096 texture, ring only, video motion',()=>{
@@ -11,7 +11,7 @@ test('clear map heavy: 10m everywhere, blue water, 4096 texture, ring only, vide
  assert.match(tex,/V7\.17 water is blue/); assert.match(tex,/4096/); assert.doesNotMatch(tex,/#04101f|#09152b/);
  const globe=readFileSync('src/components/GlobeCanvas.tsx','utf8');
  assert.match(globe,/isSelected \? 0 :/); assert.match(globe,/selection never cancels Rotate Earth/);
- const hud=readFileSync('src/components/TopHud.tsx','utf8'); assert.match(hud,/V7\.43 Reset App/);
+ const hud=readFileSync('src/components/TopHud.tsx','utf8'); assert.match(hud,/V7.49 About/);
 });
 test('Vatican territory and Antarctica solid ice geometry',()=>{
  const v=GEO_INDEX.find(x=>x.placeId==='vatican_city')!; assert.equal(v.representation,'polygon');

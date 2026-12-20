@@ -1,4 +1,5 @@
 import type { Place, UserProgress } from '../types/earthquest';
+import { sanitizeWeakFacts } from './weakFacts';
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);
@@ -59,7 +60,7 @@ export function validateProgress(
 ): { ok: true; progress: UserProgress; legacy: boolean } | { ok: false; error: string } {
   if (!isPlainObject(prog)) return { ok: false, error: 'Invalid progress object.' };
   const fields =
-    'learnedIds weakIds highScore totalCorrect totalAnswered currentStreak bestStreak dailyDate dailyIds dailyCompletedIds'.split(
+    'learnedIds weakIds weakFacts highScore totalCorrect totalAnswered currentStreak bestStreak dailyDate dailyIds dailyCompletedIds'.split(
       ' ',
     );
   if (Object.keys(prog).some((k) => !fields.includes(k)))
@@ -117,9 +118,14 @@ export function validateProgress(
     return { ok: false, error: 'This backup is damaged or incomplete.' };
   }
 
+  // V7.44: damaged fact entries drop individually; a fact about a place
+  // also keeps that place in the weak list so the two never disagree.
+  const weakFacts = sanitizeWeakFacts(prog.weakFacts, validIds);
+  const weakIds = Array.from(new Set([...weakRes.ids, ...weakFacts.map((f) => f.placeId)]));
   const cleanProgress: UserProgress = {
     learnedIds: learnedRes.ids,
-    weakIds: weakRes.ids,
+    weakIds,
+    weakFacts,
     highScore: prog.highScore,
     totalCorrect: prog.totalCorrect,
     totalAnswered: prog.totalAnswered,

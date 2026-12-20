@@ -2,7 +2,7 @@ import { flagText } from './customFlags';
 import { isFlagQuizEligible } from '../data/flagMetadata';
 import { getFlagColors } from '../data/flagColors';
 import { getBorderDistance, getNeighbourPlaces, getPlaceAreaKm2, isBiggerQuizEligible, isNeighboursQuizEligible, isShapeQuizEligible } from '../data/geoIndex';
-import { ContinentFilter, Difficulty, Place, QuizMode, QuizQuestion } from '../types/earthquest';
+import { ContinentFilter, Difficulty, Place, QuizMode, QuizQuestion, WeakFact } from '../types/earthquest';
 
 /** Border Trails routes are short learning hops: never 1 (too trivial),
  *  never more than 3 borders (too long to hold in mind / reteach). */
@@ -48,6 +48,46 @@ export function reteachFactForQuestion(question: QuizQuestion): string {
         : `${place.name} is the bigger place.`;
     default: return `Remember ${place.name} (${place.capital}).`;
   }
+}
+
+/** V7.44: store the exact missed fact so it survives closing the app. */
+export function weakFactFromQuestion(question: QuizQuestion): WeakFact {
+  return {
+    key: reviewKeyForQuestion(question),
+    placeId: question.place.id,
+    mode: question.mode,
+    relationId: question.relationPlace?.id,
+    compareId: question.comparePlace?.id,
+    reteachFact: reteachFactForQuestion(question),
+  };
+}
+
+/** V7.44: rebuild the same missed fact/relation in a later session. */
+export function createQuestionFromWeakFact(
+  fact: WeakFact,
+  allPlaces: Place[],
+  rng: () => number = Math.random,
+): QuizQuestion | null {
+  const place = allPlaces.find((p) => p.id === fact.placeId);
+  if (!place) return null;
+  const byId = (id?: string) => allPlaces.find((p) => p.id === id);
+  return createReviewQuestion(
+    {
+      id: `stored-${fact.key}`,
+      place,
+      mode: fact.mode,
+      prompt: '',
+      options: [place],
+      correctId: place.id,
+      isReview: true,
+      relationPlace: byId(fact.relationId),
+      comparePlace: byId(fact.compareId),
+      reviewKey: fact.key,
+      reteachFact: fact.reteachFact,
+    },
+    allPlaces,
+    rng,
+  );
 }
 
 function withReviewIdentity(question: QuizQuestion): QuizQuestion {
@@ -444,6 +484,7 @@ export function buildQuizDeck(
   weakIds: string[],
   count = 8,
   rng: () => number = Math.random,
+  weakFacts: WeakFact[] = [],
 ): QuizQuestion[] {
   const modePlaces =
     mode === 'mixed'
@@ -461,14 +502,22 @@ export function buildQuizDeck(
   );
 
   const chosen = [...weakCandidates, ...freshCandidates].slice(0, Math.min(count, pool.length));
+  // V7.44: a weak place with a stored missed fact is retested on that
+  // exact fact when this deck's mode allows it (always in Mixed).
+  const factQuestion = (place: Place): QuizQuestion | null => {
+    const fact = weakFacts.find((f) => f.placeId === place.id && (mode === 'mixed' || f.mode === mode));
+    return fact ? createQuestionFromWeakFact(fact, places, rng) : null;
+  };
   if (mode !== 'mixed') {
-    return chosen.map((place) => createQuestionForPlace(place, modePlaces, mode, weakSet.has(place.id), rng));
+    return chosen.map((place) => factQuestion(place) ?? createQuestionForPlace(place, modePlaces, mode, weakSet.has(place.id), rng));
   }
   // Mixed Games rotates every game type. Shape/bigger need map geometry,
   // so swap in an eligible unused place when the drawn one has none.
   const rotation: QuizMode[] = ['flag', 'capital', 'shape', 'spelling', 'bigger', 'neighbours', 'border', 'flagcolors', 'country'];
   const usedIds = new Set(chosen.map((p) => p.id));
   return chosen.map((place, i) => {
+    const stored = factQuestion(place);
+    if (stored) return stored;
     const questionMode = rotation[i % rotation.length];
     let target = place;
     if (!isQuizModeEligible(target, questionMode)) {
@@ -609,6 +658,7 @@ export function buildCustomQuizDeck(
   options: CustomQuizOptions,
   weakIds: string[],
   rng: () => number = Math.random,
+  weakFacts: WeakFact[] = [],
 ): QuizQuestion[] {
   const topics = options.topics.filter((t) => t !== 'mixed');
   const pool = customQuizPool(places, options, weakIds);
@@ -621,6 +671,10 @@ export function buildCustomQuizDeck(
   const chosen = ordered.slice(0, Math.min(Math.max(1, options.count), pool.length));
   const topicOrder = shuffleWithRng(topics, rng);
   return chosen.map((place, i) => {
+    // V7.44: retest the exact missed fact when its topic was chosen.
+    const fact = weakFacts.find((f) => f.placeId === place.id && (topics as QuizMode[]).includes(f.mode));
+    const stored = fact ? createQuestionFromWeakFact(fact, places, rng) : null;
+    if (stored) return stored;
     // Rotate chosen topics; if this place cannot do that topic, use the
     // first chosen topic it can do (pool guarantees at least one).
     let topic = topicOrder[i % topicOrder.length];

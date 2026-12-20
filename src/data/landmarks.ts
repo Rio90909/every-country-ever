@@ -24,4 +24,39 @@ export const LANDMARKS: LandmarkRecord[] = [
 {id:'petra',name:'Petra',placeId:'jordan',city:'Ma an',lat:30.3285,lng:35.4444,fact:'Ancient city carved into rose-red rock.'},
 {id:'hagia-sophia',name:'Hagia Sophia',placeId:'turkey',city:'Istanbul',lat:41.0086,lng:28.9802,fact:'Historic domed landmark in Istanbul.'},
 {id:'niagara-falls',name:'Niagara Falls',placeId:'canada',city:'Ontario',lat:43.0962,lng:-79.0377,fact:'Powerful waterfalls on the Canada-USA border.'},
+{id:'acropolis',name:'Acropolis',placeId:'greece',city:'Athens',lat:37.9715,lng:23.7267,fact:'Ancient hilltop temples above Athens, including the Parthenon.'},
+{id:'neuschwanstein',name:'Neuschwanstein Castle',placeId:'germany',city:'Bavaria',lat:47.5576,lng:10.7498,fact:'Fairytale castle in the Bavarian hills.'},
+{id:'stonehenge',name:'Stonehenge',placeId:'uk',city:'Wiltshire',lat:51.1789,lng:-1.8262,fact:'Ancient circle of huge standing stones.'},
+{id:'mont-saint-michel',name:'Mont Saint-Michel',placeId:'france',city:'Normandy',lat:48.6361,lng:-1.5115,fact:'Island abbey that rises from the sea at high tide.'},
+{id:'matterhorn',name:'Matterhorn',placeId:'switzerland',city:'Zermatt',lat:45.9763,lng:7.6585,fact:'Famous pyramid-shaped Alpine peak.'},
+{id:'st-basils',name:"St Basil's Cathedral",placeId:'russia',city:'Moscow',lat:55.7525,lng:37.6231,fact:'Colourful onion-domed cathedral on Red Square.'},
+{id:'blue-mosque',name:'Blue Mosque',placeId:'turkey',city:'Istanbul',lat:41.0054,lng:28.9768,fact:'Ottoman mosque known for its blue tiles and six minarets.'},
+{id:'sheikh-zayed-mosque',name:'Sheikh Zayed Grand Mosque',placeId:'uae',city:'Abu Dhabi',lat:24.4128,lng:54.4750,fact:'Huge white marble mosque in Abu Dhabi.'},
+{id:'petronas-towers',name:'Petronas Towers',placeId:'malaysia',city:'Kuala Lumpur',lat:3.1579,lng:101.7116,fact:'Twin towers joined by a sky bridge.'},
+{id:'marina-bay-sands',name:'Marina Bay Sands',placeId:'singapore',city:'Singapore',lat:1.2836,lng:103.8607,fact:'Three towers topped by a ship-shaped sky park.'},
+{id:'borobudur',name:'Borobudur',placeId:'indonesia',city:'Java',lat:-7.6079,lng:110.2038,fact:'World largest Buddhist temple, built like a stone pyramid.'},
+{id:'shwedagon',name:'Shwedagon Pagoda',placeId:'myanmar',city:'Yangon',lat:16.7983,lng:96.1496,fact:'Golden pagoda and sacred Buddhist site.'},
+{id:'bagan',name:'Bagan Temples',placeId:'myanmar',city:'Bagan',lat:21.1717,lng:94.8585,fact:'Thousands of ancient temples spread across a plain.'},
+{id:'sigiriya',name:'Sigiriya',placeId:'sri_lanka',city:'Central Province',lat:7.9570,lng:80.7603,fact:'Ancient fortress on top of a giant rock.'},
+{id:'victoria-falls',name:'Victoria Falls',placeId:'zambia',city:'Livingstone',lat:-17.9243,lng:25.8572,fact:'One of the largest waterfalls on Earth, on the Zambezi River.'},
+{id:'kilimanjaro',name:'Mount Kilimanjaro',placeId:'tanzania',city:'Kilimanjaro region',lat:-3.0674,lng:37.3556,fact:'Highest mountain in Africa, a snow-capped volcano near the equator.'},
+{id:'lalibela',name:'Lalibela Churches',placeId:'ethiopia',city:'Lalibela',lat:12.0319,lng:39.0412,fact:'Churches carved down into solid rock.'},
+{id:'salar-uyuni',name:'Salar de Uyuni',placeId:'bolivia',city:'Potosi',lat:-20.1338,lng:-67.4991,fact:'Largest salt flat in the world, mirror-like after rain.'},
+{id:'iguazu-falls',name:'Iguazu Falls',placeId:'argentina',city:'Misiones',lat:-25.6953,lng:-54.4367,fact:'Huge waterfall system in rainforest on the Brazil border.'},
+{id:'chichen-itza',name:'Chichen Itza',placeId:'mexico',city:'Yucatan',lat:20.6843,lng:-88.5678,fact:'Ancient Maya city with the El Castillo pyramid.'},
+{id:'cn-tower',name:'CN Tower',placeId:'canada',city:'Toronto',lat:43.6426,lng:-79.3871,fact:'Tall tower landmark beside Lake Ontario.'},
+{id:'golden-gate',name:'Golden Gate Bridge',placeId:'usa',city:'San Francisco',lat:37.8199,lng:-122.4783,fact:'Famous red-orange suspension bridge over the bay.'},
+{id:'mount-rushmore',name:'Mount Rushmore',placeId:'usa',city:'South Dakota',lat:43.8791,lng:-103.4591,fact:'Mountain carving of four United States presidents.'},
+{id:'moai-easter-island',name:'Moai of Easter Island',placeId:'chile',city:'Rapa Nui',lat:-27.1127,lng:-109.3497,fact:'Giant stone head statues on a remote Pacific island.'},
+{id:'milford-sound',name:'Milford Sound',placeId:'new_zealand',city:'Fiordland',lat:-44.6414,lng:167.8974,fact:'Steep fjord with waterfalls in Fiordland.'},
+{id:'great-barrier-reef',name:'Great Barrier Reef',placeId:'australia',city:'Queensland coast',lat:-18.2871,lng:147.6992,fact:'Largest coral reef system in the world.'},
 ];
+
+// V7.46: one shared landmark search (name, city, fact, country name).
+export function searchLandmarks(query: string, placeNameById: ReadonlyMap<string, string>, limit = 12): LandmarkRecord[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return LANDMARKS.filter((l) =>
+    [l.name, l.city, l.fact, placeNameById.get(l.placeId) ?? ''].some((v) => v.toLowerCase().includes(q)),
+  ).slice(0, limit);
+}

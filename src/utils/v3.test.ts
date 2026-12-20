@@ -127,6 +127,7 @@ test('progressBackup round-trips valid data, preserves V2 idempotently, rejects 
   const sampleProgress: UserProgress = {
     learnedIds: ['pakistan', 'japan'],
     weakIds: ['fiji'],
+    weakFacts: [],
     highScore: 120,
     totalCorrect: 14,
     totalAnswered: 18,
@@ -153,7 +154,7 @@ test('progressBackup round-trips valid data, preserves V2 idempotently, rejects 
   if (parsed.ok) {
     assert.equal(parsed.payload.app, 'EarthQuest');
     assert.equal(parsed.payload.schemaVersion, 1);
-    assert.equal(parsed.payload.appVersion, '5.1');
+    assert.equal(parsed.payload.appVersion, '7.49');
     assert.deepEqual(parsed.payload.progress, sampleProgress);
     assert.equal(parsed.summary.learnedCount, 2);
   }

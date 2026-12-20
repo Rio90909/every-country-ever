@@ -34,6 +34,7 @@ export function createInitialProgress(
   return {
     learnedIds: [],
     weakIds: [],
+    weakFacts: [],
     highScore: 0,
     totalCorrect: 0,
     totalAnswered: 0,

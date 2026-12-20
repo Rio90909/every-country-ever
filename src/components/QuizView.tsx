@@ -5,6 +5,7 @@ import { getPlaceAreaKm2, getPlaceShapePath } from '../data/geoIndex';
 import { ContinentFilter, Difficulty, Place, QuizMode } from '../types/earthquest';
 import { getFlagColors } from '../data/flagColors';
 import { CustomQuizOptions, QuizSessionState, customQuizPool, reteachFactForQuestion } from '../utils/quizEngine';
+import { FamilyChallenge } from './FamilyChallenge'; // V7.49
 
 interface QuizViewProps {
   places: Place[];
@@ -232,6 +233,8 @@ export function QuizView({
             Start My Custom Quiz
           </button>
         </div>
+
+        <FamilyChallenge places={places} difficulty={difficulty} onSpeak={(text) => speakText(text, 0.75, setSpeechFallback)} />
       </div>
     );
   }

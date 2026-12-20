@@ -8,6 +8,7 @@ import {
 } from './progressValidation';
 import { COUNTRIES } from '../data/countries';
 import { sanitizeVisitedIds } from './visitedPlaces';
+import { sanitizeWeakFacts } from './weakFacts';
 import { HIDDEN_PLACES, SPECIAL_PLACES } from '../data/hiddenPlaces';
 const catalogue = [...COUNTRIES, ...HIDDEN_PLACES, ...SPECIAL_PLACES];
 import {
@@ -20,7 +21,7 @@ import {
 
 export const MAX_BACKUP_BYTES = 1_048_576; // 1 MB limit
 export const CURRENT_BACKUP_SCHEMA_VERSION = 1;
-export const EARTHQUEST_APP_VERSION = '5.1';
+export const EARTHQUEST_APP_VERSION = '7.49'; // V7.44: real app version, was stale '5.1'
 
 export interface EarthQuestBackupPayload {
   app: 'EarthQuest';
@@ -92,6 +93,7 @@ export function buildExportBackupObject(
     progress: {
       learnedIds: Array.from(new Set(progress.learnedIds)),
       weakIds: Array.from(new Set(progress.weakIds)),
+      weakFacts: sanitizeWeakFacts(progress.weakFacts, new Set(catalogue.map((p) => p.id))),
       highScore: Math.max(0, Math.trunc(progress.highScore)),
       totalCorrect,
       totalAnswered,

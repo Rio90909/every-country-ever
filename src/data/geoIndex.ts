@@ -159,6 +159,33 @@ for (const feat of ATLAS_FEATURES) {
 // V7.17 Vatican: 10m atlas polygon is a degenerate quantized line, so use
 // a simplified real territory outline inside Rome for anchor/shape/outline.
 GEOMETRY_BY_PLACE_ID.set('vatican_city', [[[[12.4415,41.9055],[12.4460,41.9075],[12.4515,41.9085],[12.4565,41.9065],[12.4590,41.9035],[12.4575,41.9005],[12.4540,41.8985],[12.4490,41.8975],[12.4445,41.8990],[12.4410,41.9020],[12.4415,41.9055]]]]); // V7.24 Vatican irregular outline inset
+// V7.45 Hidden Land: the 10m atlas has no polygons for these three de facto
+// places, so they were marker-only and tapping their land selected Georgia
+// or Moldova instead. Simplified de facto territory outlines (coast/river/
+// ridge lines, area-calibrated to reported 8665/3900/4163 km2) give real
+// tap selection, label anchors inside their own land, shape and true-size
+// area. These are learning outlines, not legal/survey borders; status
+// wording in placeDetail stays disputed/partly-recognised.
+const HIDDEN_LAND_OUTLINES: Record<string, number[][]> = {
+  // Psou coast -> Gagra/Pitsunda/Gudauta/Sukhumi/Ochamchire -> Inguri mouth,
+  // up the Inguri, Caucasus ridge back west to the Psou source.
+  abkhazia: [[40.01,43.39],[40.27,43.28],[40.34,43.16],[40.63,43.10],[40.81,43.09],[41.02,43.00],[41.47,42.71],[41.73,42.63],[41.57,42.40],[41.85,42.55],[42.05,42.72],[42.12,42.92],[42.05,43.12],[41.75,43.25],[41.40,43.32],[41.05,43.42],[40.70,43.50],[40.40,43.50],[40.10,43.48],[40.02,43.43]],
+  // Caucasus ridge north (Roki), Leningor/Akhalgori east, south of
+  // Tskhinvali, Znaur/Kvaisa west.
+  south_ossetia: [[43.52,42.42],[43.68,42.62],[43.95,42.72],[44.22,42.62],[44.48,42.38],[44.58,42.14],[44.32,42.02],[44.05,42.10],[43.78,42.16],[43.55,42.28]],
+  // Camenca north, Ukraine border east past Ribnita/Dubasari/Grigoriopol/
+  // Tiraspol/Slobozia to the south tip, Dniester west bank back north with
+  // the Bender west-bank bulge.
+  transnistria: [[28.68,48.06],[29.18,48.03],[29.32,47.80],[29.38,47.45],[29.52,47.18],[29.72,46.95],[29.95,46.75],[30.05,46.60],[29.78,46.56],[29.55,46.68],[29.42,46.82],[29.50,46.92],[29.30,47.12],[29.14,47.27],[29.02,47.55],[28.98,47.77],[28.78,47.95]],
+};
+for (const [placeId, ring] of Object.entries(HIDDEN_LAND_OUTLINES)) {
+  GEOMETRY_BY_PLACE_ID.set(placeId, [[[...ring, ring[0]]]]);
+  MATCHED_ATLAS_BY_PLACE_ID.set(placeId, {
+    atlasIds: [],
+    atlasNames: ['Simplified de facto territory outline (V7.45)'],
+    representation: 'reviewed-name-exception',
+  });
+}
 // V7.15 Map Truth: label anchors must sit inside the country's own land,
 // not on its capital (place.lat/lng are capital-ish for many places, which
 // put e.g. the Egypt label near Cairo and Canada's near Ottawa).

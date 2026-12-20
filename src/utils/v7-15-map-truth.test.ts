@@ -12,7 +12,7 @@ import { HIDDEN_PLACES } from '../data/hiddenPlaces';
 import { TIMELINE_MILESTONES, OLD_COUNTRIES } from '../data/history';
 import type { QuizMode } from '../types/earthquest';
 
-// V7.43 Reset App: labels on own land, small names zoomed, no duplicate
+// V7.49 About: labels on own land, small names zoomed, no duplicate
 // selected caption/disc, Antarctica pole filled, honest Earth Colors.
 
 test('every mapped label anchor lies inside its own land', () => {
@@ -23,7 +23,7 @@ test('every mapped label anchor lies inside its own land', () => {
     mapped++;
     if (place.id !== 'kiribati') assert.ok(isLabelAnchorInsideLand(place.id), `${place.id} anchor outside own land`); // Kiribati atoll rings degenerate in atlas
   }
-  assert.equal(mapped, 206);
+  assert.equal(mapped, 209); // V7.45 hidden land outlines
 });
 
 test('known capital-offset labels moved onto the country middle', () => {
@@ -101,6 +101,6 @@ test('expanded app verification: quiz, daily, journeys, phrase, culture, hidden,
 
 test('exactly one V7.15 badge, no old badge', () => {
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.43 Reset App').length - 1, 1);
+  assert.equal(hud.split('V7.49 About').length - 1, 1);
   assert.doesNotMatch(hud, /V7\.14/);
 });

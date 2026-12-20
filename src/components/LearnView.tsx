@@ -27,6 +27,7 @@ import { Passport } from './Passport';
 import { MostExpensive } from './MostExpensive';
 import { OnboardingPrivacy } from './OnboardingPrivacy';
 import { getNeighbourPlaces } from '../data/geoIndex';
+import { weakFactsForPlace, weakFactTopicLabel } from '../utils/weakFacts';
 import {
   DAMAGED_KEY,
   BackupValidationSuccess,
@@ -357,10 +358,10 @@ export function LearnView({
         </div>
       </div>
 
-      <OnboardingPrivacy />
+      <div id="learn-about" className="scroll-mt-28"><OnboardingPrivacy /></div>
       <div id="learn-passport" className="scroll-mt-28"><Passport allPlaces={allPlaces} progress={progress} onFocusGlobe={onFocusGlobe} /></div>{/* Offline PWA Readiness & Storage Usage Card */}
       <nav aria-label="Learn tools" className="flex flex-wrap gap-1.5">
-        {[['learn-daily','Daily 10'], ['learn-true-size', 'True Size Drag'], ['learn-journeys', 'Journeys'], ['learn-phrasebook', 'Phrasebook'], ['learn-culture', 'Culture Cards'], ['learn-compare', 'Compare'], ['learn-passport', 'Passport'], ['learn-expensive', 'Price Levels']].map(([id, label]) => (
+        {[['learn-daily','Daily 10'], ['learn-true-size', 'True Size Drag'], ['learn-journeys', 'Journeys'], ['learn-phrasebook', 'Phrasebook'], ['learn-culture', 'Culture Cards'], ['learn-compare', 'Compare'], ['learn-passport', 'Passport'], ['learn-expensive', 'Price Levels'], ['learn-about', 'About']].map(([id, label]) => (
           <button key={id} type="button" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="scroll-mt-28 min-h-[44px] rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 text-xs font-bold text-sky-200">{label}</button>
         ))}
       </nav>
@@ -659,7 +660,7 @@ export function LearnView({
             <>
               <div className="flex items-center justify-between">
                 <p className="text-xs text-slate-400">
-                  Review Queue: learn these in order, say the name, check neighbours, then quiz again to clear them.
+                  Review Queue: each card shows the exact fact you missed. Learn it, say the name, then quiz again — the same fact comes back until you get it right.
                 </p>
                 <button
                   type="button"
@@ -691,6 +692,12 @@ export function LearnView({
                       <div className="text-[11px] text-amber-200/90">
                         Neighbours: {getNeighbourPlaces(place.id).map((n) => n.name).join(', ') || 'No land neighbours (island or ocean place)'}
                       </div>
+                      {/* V7.44: reteach the exact fact missed, kept across sessions */}
+                      {weakFactsForPlace(progress.weakFacts, place.id).map((fact) => (
+                        <div key={fact.key} className="text-[11px] font-semibold text-amber-100">
+                          You missed · {weakFactTopicLabel(fact.mode)}: {fact.reteachFact}
+                        </div>
+                      ))}
                       <div className="text-[11px] text-slate-400">
                         Remember: {place.funFact}
                       </div>

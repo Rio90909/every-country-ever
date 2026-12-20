@@ -63,5 +63,5 @@ test('V7.36 custom quiz: builder UI wired, one badge, no duplicate builder', () 
   const app = read('src/App.tsx');
   assert.match(app, /buildCustomQuizDeck/);
   assert.match(app, /handlePlayAgainQuiz/);
-  assert.equal(read('src/components/TopHud.tsx').split('V7.43 Reset App').length - 1, 1);
+  assert.equal(read('src/components/TopHud.tsx').split('V7.49 About').length - 1, 1);
 });

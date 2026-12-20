@@ -21,7 +21,7 @@ const day = '2026-04-11';
 const sample = {
   ...createInitialProgress(COUNTRIES, day),
   learnedIds: ['japan'],
-  weakIds: ['pakistan'],
+  weakIds: ['pakistan'], weakFacts: [],
   totalAnswered: 5,
   totalCorrect: 4,
   currentStreak: 2,
@@ -93,7 +93,7 @@ for (const version of ['3.0', '4.0', '5.1'])
     const previous = createInitialProgress(COUNTRIES, day);
     const data = mock(JSON.stringify(previous));
     const file = buildExportBackupObject(sample);
-    assert.equal(file.appVersion, '5.1');
+    assert.equal(file.appVersion, '7.49');
     const parsed = parseAndValidateBackup(JSON.stringify({ ...file, appVersion: version }), COUNTRIES);
     assert.ok(parsed.ok);
     assert.ok(applyProgressImportWithRecovery(previous, parsed.payload.progress, COUNTRIES, day).ok);

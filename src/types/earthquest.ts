@@ -107,9 +107,21 @@ export interface QuizQuestion {
   reteachFact?: string;
 }
 
+/** V7.44: the exact fact missed about a weak place, kept across sessions. */
+export interface WeakFact {
+  key: string;
+  placeId: string;
+  mode: QuizMode;
+  relationId?: string;
+  compareId?: string;
+  reteachFact: string;
+}
+
 export interface UserProgress {
   learnedIds: string[];
   weakIds: string[];
+  /** Optional since V7.44; absent in older saves/backups. */
+  weakFacts?: WeakFact[];
   highScore: number;
   totalCorrect: number;
   totalAnswered: number;
