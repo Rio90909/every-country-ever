@@ -58,7 +58,7 @@ test('V7.42 V7.41 fixes present in code + badge once', () => {
   assert.match(read('src/data/geoIndex.ts'), /INLAND_ANCHORS/);
   assert.match(read('src/components/QuizView.tsx'), /speechFallback/);
   assert.match(read('src/components/ExploreView.tsx'), /landmark-detail-card/);
-  assert.equal(read('src/components/TopHud.tsx').split('V7.51 History').length - 1, 1);
+  assert.equal(read('src/components/TopHud.tsx').split('V7.52 Settings Reset').length - 1, 1);
   const worker = read('src/pwa/worker.js');
   assert.match(worker, /SKIP_WAITING/);
   assert.match(worker, /clients\.claim/);

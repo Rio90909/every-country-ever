@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Globe2, History, Layers, MapPin } from 'lucide-react';
-import { CONTINENT_ORIGINS, OLD_COUNTRIES, TIMELINE_MILESTONES, searchOldCountries } from '../data/history'; // V7.51 History search
+import { CONTINENT_ORIGINS, OLD_COUNTRIES, TIMELINE_MILESTONES, searchOldCountries } from '../data/history'; // V7.52 Settings Reset search
 import { getMilestoneForYear } from '../utils/geoMath';
 
 interface HistoryViewProps {

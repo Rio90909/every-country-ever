@@ -640,7 +640,7 @@ export const CONTINENT_ORIGINS: ContinentOrigin[] = [
   },
 ];
 
-// V7.51 History: search old countries by name, region, capital or era.
+// V7.52 Settings Reset: search old countries by name, region, capital or era.
 export function searchOldCountries(query: string): OldCountry[] {
   const q = query.trim().toLowerCase();
   if (!q) return OLD_COUNTRIES;

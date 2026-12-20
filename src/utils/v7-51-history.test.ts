@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { OLD_COUNTRIES, TIMELINE_MILESTONES, searchOldCountries } from '../data/history';
 
-// V7.51 History: old countries 10 -> 30, timeline 9 -> 19 milestones,
+// V7.52 Settings Reset: old countries 10 -> 30, timeline 9 -> 19 milestones,
 // old-country search. Dates web-checked 2026-12-20 (empire date lists).
 
 test('V7.51 old countries: 30 unique, complete, sane years and coords', () => {
@@ -51,5 +51,5 @@ test('V7.51 search + wiring: name/region/capital, empty query, badge once', () =
   assert.ok(view.includes('searchOldCountries(oldQuery)'));
   assert.ok(view.includes('TIMELINE_MILESTONES.map((m) => m.year)'));
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
-  assert.equal(hud.split('V7.51 History').length - 1, 1);
+  assert.equal(hud.split('V7.52 Settings Reset').length - 1, 1);
 });

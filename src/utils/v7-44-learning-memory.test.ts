@@ -106,7 +106,7 @@ test('V7.44 decks retest the exact missed fact (mixed + custom)', () => {
 });
 
 test('V7.44 export carries facts and the real app version', () => {
-  assert.equal(EARTHQUEST_APP_VERSION, '7.51');
+  assert.equal(EARTHQUEST_APP_VERSION, '7.52');
   const fact = weakFactFromQuestion(
     createQuestionForPlace(byId('brazil'), ALL, 'capital', false, rng),
   );
@@ -115,8 +115,8 @@ test('V7.44 export carries facts and the real app version', () => {
     totalCorrect: 0, totalAnswered: 0, currentStreak: 0, bestStreak: 0,
     dailyDate: '2026-12-19', dailyIds: [], dailyCompletedIds: [],
   });
-  assert.equal(backup.appVersion, '7.51');
+  assert.equal(backup.appVersion, '7.52');
   assert.equal(backup.progress.weakFacts?.length, 1);
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
-  assert.equal(hud.split('V7.51 History').length - 1, 1, 'exactly one badge');
+  assert.equal(hud.split('V7.52 Settings Reset').length - 1, 1, 'exactly one badge');
 });

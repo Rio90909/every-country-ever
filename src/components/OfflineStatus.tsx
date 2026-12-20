@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, Download, HardDrive, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
 import { OfflineStatusState } from '../hooks/useOfflineStatus';
 import { formatBytesCompact } from '../pwa/offlineManager';
-import { resetAppCache, resetProgressOnly } from '../pwa/resetApp';
+import { resetAllData, resetAppCache } from '../pwa/resetApp';
 
 interface OfflineStatusProps {
   offline: OfflineStatusState;
@@ -11,7 +11,8 @@ interface OfflineStatusProps {
 export function OfflineStatus({ offline }: OfflineStatusProps) {
   const [persistFeedback, setPersistFeedback] = useState<string | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
-  const [resetStep, setResetStep] = useState<0|1|2>(0);
+  const [resetStep, setResetStep] = useState<0|1>(0);
+  const [resetAllStep, setResetAllStep] = useState<0|1|2>(0);
 
   const handlePersistClick = async () => {
     const result = await offline.requestPersistence();
@@ -120,7 +121,8 @@ export function OfflineStatus({ offline }: OfflineStatusProps) {
       </dl>
 
       {offline.swState === 'dev-skipped' && (
-        <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
+  
+      <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
           Preview runs in live development mode. Offline worker caches automatically in the production
           build.
         </p>
@@ -239,21 +241,43 @@ export function OfflineStatus({ offline }: OfflineStatusProps) {
               className="min-h-11 rounded-lg bg-amber-400 px-3 text-xs font-bold text-slate-950">
               Yes, clean cache and reload — keep my progress
             </button>
-            <button type="button" onClick={() => setResetStep(2)}
-              className="min-h-11 rounded-lg border border-red-500/50 px-3 text-xs font-semibold text-red-200">
-              Also reset my progress…
-            </button>
             <button type="button" onClick={() => setResetStep(0)} className="min-h-11 text-xs text-slate-300">Cancel</button>
           </div>
         )}
-        {resetStep === 2 && (
+      </div>
+
+      <div className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 p-2.5" data-testid="settings-reset-all">
+        <p className="text-xs font-bold text-red-200">Settings — Reset All Data</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+          This is different from Reset App above. Reset All Data deletes progress, learned and
+          visited places, streak, backup/recovery data, settings and preferences on this device,
+          clears cache and offline files, then reloads EarthQuest like the first open.
+          This cannot be undone. Export a backup first if you may want your progress later.
+        </p>
+        {resetAllStep === 0 && (
+          <button type="button" data-testid="reset-all-data-btn" onClick={() => setResetAllStep(1)}
+            className="mt-2 min-h-11 w-full rounded-lg border border-red-500/60 px-3 text-xs font-bold text-red-100">
+            Reset All Data
+          </button>
+        )}
+        {resetAllStep === 1 && (
           <div className="mt-2 flex flex-col gap-2">
-            <p className="text-[11px] text-red-200">This deletes learned/visited progress on this device. Export first if unsure.</p>
-            <button type="button" onClick={() => void resetProgressOnly()}
-              className="min-h-11 rounded-lg bg-red-500 px-3 text-xs font-bold text-white">
-              Yes, delete progress and reset
+            <p className="text-[11px] font-semibold text-red-200">Are you sure? All EarthQuest data on this device will be deleted and cannot be recovered.</p>
+            <button type="button" onClick={() => setResetAllStep(2)}
+              className="min-h-11 rounded-lg border border-red-500/60 px-3 text-xs font-bold text-red-100">
+              I understand — continue
             </button>
-            <button type="button" onClick={() => setResetStep(0)} className="min-h-11 text-xs text-slate-300">Cancel — keep progress</button>
+            <button type="button" onClick={() => setResetAllStep(0)} className="min-h-11 text-xs text-slate-300">Cancel — keep all my data</button>
+          </div>
+        )}
+        {resetAllStep === 2 && (
+          <div className="mt-2 flex flex-col gap-2">
+            <p className="text-[11px] font-semibold text-red-200">Final confirmation: delete everything and start EarthQuest fresh?</p>
+            <button type="button" data-testid="reset-all-data-confirm" onClick={() => void resetAllData()}
+              className="min-h-11 rounded-lg bg-red-600 px-3 text-xs font-bold text-white">
+              Yes, delete all data and reset
+            </button>
+            <button type="button" onClick={() => setResetAllStep(0)} className="min-h-11 text-xs text-slate-300">Cancel — keep all my data</button>
           </div>
         )}
       </div>

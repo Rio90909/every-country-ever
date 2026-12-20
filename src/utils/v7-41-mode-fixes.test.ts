@@ -17,7 +17,7 @@ test('V7.41 flag mode badges off, landmark card, cutoffs, count',()=>{
  assert.match(quiz,/speechFallback/); assert.match(quiz,/synth\.resume/);
  assert.doesNotMatch(quiz,/speakText\(activeQuestion\.place\.name/);
  const hud=read('src/components/TopHud.tsx');
- assert.equal(hud.split('V7.51 History').length-1,1);
+ assert.equal(hud.split('V7.52 Settings Reset').length-1,1);
 });
 test('V7.41 inland anchors inside land for Europe/coast labels',()=>{
  for(const id of ['norway','denmark','netherlands','uk','spain','andorra','senegal','liberia']){
