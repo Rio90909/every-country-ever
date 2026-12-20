@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NATURE_FEATURES, searchNature } from '../data/nature';
 
-// V7.49 About Explorer: 40 rivers/mountains/deserts/oceans, search, wiring.
+// V7.50 Climate Explorer: 40 rivers/mountains/deserts/oceans, search, wiring.
 test('V7.47 forty nature features, ten per kind, unique, sane coords', () => {
   assert.equal(NATURE_FEATURES.length, 40);
   assert.equal(new Set(NATURE_FEATURES.map((f) => f.id)).size, 40);
@@ -32,7 +32,7 @@ test('V7.47 nature search matches name, kind, region and fact', () => {
 
 test('V7.47 badge once and explorer wiring present', () => {
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
-  assert.equal(hud.split('V7.49 About').length - 1, 1);
+  assert.equal(hud.split('V7.50 Climate').length - 1, 1);
   const explore = readFileSync(new URL('../components/ExploreView.tsx', import.meta.url), 'utf8');
   assert.ok(explore.includes('Nature Results'));
   assert.ok(explore.includes('Nature Explorer'));

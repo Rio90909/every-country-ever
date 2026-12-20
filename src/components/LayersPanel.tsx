@@ -152,7 +152,7 @@ export function LayersPanel({
       {layers.mapStyle === 'temperature' && (
         <div data-testid="temperature-legend" className="mt-2.5 rounded-xl border border-orange-500/30 bg-[#070E20] p-2.5">
           <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="font-semibold text-orange-200">Seasonal temperature estimate</span>
+            <span className="font-semibold text-orange-200">Country climate average 1991–2020</span>
             <span className="text-slate-400">Not live weather</span>
           </div>
           <label className="mt-2 block text-[11px] text-slate-300">
@@ -169,7 +169,7 @@ export function LayersPanel({
               </div>
             ))}
           </div>
-          <p className="mt-1.5 text-[10px] text-slate-400">Red/orange = hot, yellow/green = warm/cool, blue/white = cold, neutral gray = no estimate for that land. North and south seasons reverse. Real weather also changes with mountains, ocean and wind.</p>
+          <p className="mt-1.5 text-[10px] text-slate-400">Real World Bank / CRU 30-year averages over each whole country (202 of 209 places; 7 hidden/polar places use a labelled estimate). Big countries average cold far north with warm south, so Canada and Russia look cold even where most people live. Not live weather; neutral gray = no data for that land.</p>
         </div>
       )}
 

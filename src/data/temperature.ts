@@ -1,8 +1,10 @@
 /**
  * Seasonal temperature estimate for learning, not live weather.
- * Model: latitude + month solar season. Northern and southern hemispheres
- * reverse, equator stays warm, poles stay cold. Real places also depend on
- * altitude, ocean, wind and local climate, so UI must label this estimate.
+ * Fallback only for the 7 places with no real 1991-2020 country climate
+ * average in climate.ts (V7.50). Model: latitude + month solar season,
+ * calibrated so London/Reykjavik/Sydney-style latitudes land near their
+ * real normals instead of far too cold. Northern and southern hemispheres
+ * reverse, equator stays warm, poles stay cold. UI must label estimate.
  */
 export const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 export function estimateSeasonalTempC(lat: number, month: number): number {
@@ -10,9 +12,9 @@ export function estimateSeasonalTempC(lat: number, month: number): number {
   // Solar declination peaks around June solstice, lowest December.
   const season = Math.cos(((m - 5.7) / 12) * Math.PI * 2); // +1 near June, -1 near December
   const hemisphereSeason = lat >= 0 ? season : -season;
-  const base = 29 - Math.abs(lat) * 0.48;
-  const seasonalSwing = Math.min(11, Math.abs(lat) * 0.25) * hemisphereSeason;
-  const polarPenalty = Math.max(0, Math.abs(lat) - 60) * 0.85;
+  const base = 27.5 - Math.abs(lat) * 0.28;
+  const seasonalSwing = Math.min(10, Math.abs(lat) * 0.18) * hemisphereSeason;
+  const polarPenalty = Math.max(0, Math.abs(lat) - 60) * 0.9 + Math.max(0, Math.abs(lat) - 75) * 1.2;
   return Math.round(base + seasonalSwing - polarPenalty);
 }
 /** Neutral gray for land with no temperature estimate — never a hot/cold colour. */

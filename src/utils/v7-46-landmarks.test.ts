@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { LANDMARKS, searchLandmarks } from '../data/landmarks';
 import { PLACE_DETAIL } from '../data/placeDetail';
 
-// V7.49 About: 24 -> 50, shared search, explorer filter, open-country.
+// V7.50 Climate: 24 -> 50, shared search, explorer filter, open-country.
 test('V7.46 fifty landmarks, unique ids, real places, sane coords', () => {
   assert.equal(LANDMARKS.length, 50);
   assert.equal(new Set(LANDMARKS.map((l) => l.id)).size, 50);
@@ -29,7 +29,7 @@ test('V7.46 landmark search matches name, city, fact and country', () => {
 
 test('V7.46 badge once and explorer wiring present', () => {
   const hud = readFileSync(new URL('../components/TopHud.tsx', import.meta.url), 'utf8');
-  assert.equal(hud.split('V7.49 About').length - 1, 1);
+  assert.equal(hud.split('V7.50 Climate').length - 1, 1);
   const explore = readFileSync(new URL('../components/ExploreView.tsx', import.meta.url), 'utf8');
   assert.ok(explore.includes('Landmark Results'));
   assert.ok(explore.includes('Search landmarks'));

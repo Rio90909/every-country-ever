@@ -38,6 +38,6 @@ test('Canada Arctic clean, phrasebook voices fallback, scroll cutoff',()=>{
 });
 test('exactly one V7.16 badge',()=>{
   const hud=readFileSync('src/components/TopHud.tsx','utf8');
-  assert.equal(hud.split('V7.49 About').length-1,1);
+  assert.equal(hud.split('V7.50 Climate').length-1,1);
   assert.doesNotMatch(hud,/V7\.15/);
 });

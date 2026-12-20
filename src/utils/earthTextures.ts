@@ -4,7 +4,8 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import worldAtlas from 'world-atlas/countries-10m.json';
 import { GEO_INDEX, getPlacePolygons } from '../data/geoIndex';
 import { getPopulationColor, POPULATION_MAP, POPULATION_SERIES_META } from '../data/population';
-import { estimateSeasonalTempC, temperatureColor } from '../data/temperature';
+import { temperatureColor } from '../data/temperature';
+import { placeTempC } from '../data/climate'; // V7.50 real 1991-2020 country climate averages
 import type { MapStyleMode } from '../types/layers';
 import { ALL_PLACES } from '../utils/placeRegistry';
 import { LAKE_POLYGONS, SMALL_ISLAND_LAND, TAIWAN_OUTLINE, VATICAN_OUTLINE } from '../data/mapDetail';
@@ -551,14 +552,14 @@ function backdrop(width: number, height: number, mapStyle: EarthAlbedoOptions['m
 /** Taiwan fill follows the active map style (it used to be bright green
  *  in every style, covering its flag and breaking choropleths):
  *  population = its data colour (neutral gray, no 2023 World Bank row),
- *  temperature = its seasonal estimate colour, flags = no fill (flag
+ *  temperature = its real 1991-2020 climate-average colour, flags = no fill (flag
  *  shows through, outline only), other styles = that style's land colour. */
 export function taiwanFillForMapStyle(mapStyle: string, seasonMonth?: number): string | null {
   if (mapStyle === 'flags') return null;
   if (mapStyle === 'population') return getPopulationColor(POPULATION_MAP.get('taiwan'));
   if (mapStyle === 'temperature') {
     const taiwan = ALL_PLACES.find((p) => p.id === 'taiwan');
-    return temperatureColor(taiwan ? estimateSeasonalTempC(taiwan.lat, seasonMonth ?? new Date().getMonth()) : null);
+    return temperatureColor(taiwan ? placeTempC(taiwan, seasonMonth ?? new Date().getMonth()).tempC : null);
   }
   if (mapStyle === 'night' || mapStyle === 'neon') return '#1e293b';
   if (mapStyle === 'paper') return '#e3c878';
@@ -675,7 +676,7 @@ export function createEarthAlbedoTexture(
       const place = placeId ? ALL_PLACES.find((p) => p.id === placeId) : undefined;
       const popRecord = placeId ? POPULATION_MAP.get(placeId) : undefined;
       const fillHex = mapStyle === 'temperature'
-        ? temperatureColor(place ? estimateSeasonalTempC(place.lat, options.seasonMonth ?? new Date().getMonth()) : null)
+        ? temperatureColor(place ? placeTempC(place, options.seasonMonth ?? new Date().getMonth()).tempC : null)
         : placeId
           ? getPopulationColor(popRecord)
           : POPULATION_SERIES_META.missingColor;
@@ -693,12 +694,12 @@ export function createEarthAlbedoTexture(
     }
     // French Guiana is its own place: repaint its split polygons with its
     // own data colour instead of France's (population: neutral gray, no
-    // separate 2023 World Bank row; temperature: its own latitude).
+    // separate 2023 World Bank row; temperature: its own real climate average).
     const guiana = ALL_PLACES.find((p) => p.id === 'french_guiana');
     ctx.beginPath();
     for (const rings of getPlacePolygons('french_guiana')) drawPolygonCoords(ctx, rings, width, height);
     ctx.fillStyle = mapStyle === 'temperature'
-      ? temperatureColor(guiana ? estimateSeasonalTempC(guiana.lat, options.seasonMonth ?? new Date().getMonth()) : null)
+      ? temperatureColor(guiana ? placeTempC(guiana, options.seasonMonth ?? new Date().getMonth()).tempC : null)
       : getPopulationColor(POPULATION_MAP.get('french_guiana'));
     ctx.fill('evenodd');
   } else {

@@ -5,7 +5,7 @@ import { compareSide, compareVerdicts, CompareSide } from '../utils/compareCount
 
 // Compare Countries (V7.27): pick any two of the 209 places and see them
 // side by side — capital, continent, language, money, people, land area
-// measured from the map shapes, neighbours, seasonal temperature estimate,
+// measured from the map shapes, neighbours, real 1991-2020 climate averages,
 // hello, famous food and landmark. Missing data says "not yet" plainly.
 
 const PRESETS: { label: string; a: string; b: string }[] = [
@@ -51,7 +51,7 @@ export function CompareCountries({ allPlaces }: { allPlaces: Place[] }) {
         : 'None — island or ocean place',
     },
     {
-      label: '🌡️ Temperature estimate',
+      label: '🌡️ Climate average 1991–2020',
       a: `Jan about ${sideA.januaryTempC}°C · Jul about ${sideA.julyTempC}°C`,
       b: `Jan about ${sideB.januaryTempC}°C · Jul about ${sideB.julyTempC}°C`,
     },
@@ -86,7 +86,7 @@ export function CompareCountries({ allPlaces }: { allPlaces: Place[] }) {
       <h3 className="font-display text-lg font-bold text-white">⚖️ Compare Countries</h3>
       <p className="mt-1 text-xs text-slate-300">
         Pick any two places and see them side by side. Land area is measured from the map
-        shapes, temperature is a seasonal estimate (not live weather), and anything not in
+        shapes, temperature is the real 1991–2020 country climate average (whole land, not live weather), and anything not in
         EarthQuest yet says so honestly.
       </p>
 

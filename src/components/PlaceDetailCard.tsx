@@ -8,6 +8,7 @@ import { cultureCardForPlace } from '../data/culture';
 import { LEADER_SNAPSHOT_CHECKED, placeDetailFor, populationRankFor, selectedPopulation } from '../data/placeDetail';
 import { getNeighbourPlaces } from '../data/geoIndex';
 import { phrasePackForLanguage } from '../data/phrasebook';
+import { climateForPlace } from '../data/climate'; // V7.50 real climate averages
 
 interface PlaceDetailCardProps {
   place: Place;
@@ -56,6 +57,7 @@ export function PlaceDetailCard({
   const culture = cultureCardForPlace(place.id);
   const neighbours = getNeighbourPlaces(place.id);
   const phrasePack = phrasePackForLanguage(place.language);
+  const climate = climateForPlace(place.id);
   const populationRank = populationRankFor(place.id);
   const popSublabel = selectedPop
     ? selectedPop.sourceLabel
@@ -131,6 +133,7 @@ export function PlaceDetailCard({
             <li>🏛️ Leader (snapshot checked {LEADER_SNAPSHOT_CHECKED}, not live — leaders can change): <strong className="text-white">{detail.leader ? `${detail.leader} (${detail.leaderTitle})` : 'No leader — no government'}</strong></li>
             <li>⚖️ Government: <strong className="text-white">{detail.government}</strong></li>
             <li>🌍 Status: <strong className="text-white">{detail.statusNote}</strong></li>
+            <li>🌡️ Climate (real 1991–2020 average over the whole country, World Bank/CRU — not live weather): <strong className="text-white">{climate ? `year average ${climate.annualMeanC}°C · warmest ${climate.warmestMonth} ${climate.warmestC}°C · coldest ${climate.coldestMonth} ${climate.coldestC}°C · Jan ${climate.monthlyC[0]}°C · Jul ${climate.monthlyC[6]}°C` : 'no verified climate average for this place yet — Temperature Mode shows a labelled estimate'}</strong></li>
             <li>🧭 Land neighbours: <strong className="text-white">{neighbours.length ? neighbours.map((n) => n.name).join(', ') : 'None — island or no land border'}</strong></li>
             {phrasePack ? <li>🗣️ Learn the language: <strong className="text-white">{phrasePack.name}</strong> — hello “{phrasePack.hello.text}” (say {phrasePack.hello.say}) in the Phrasebook{place.language.includes(',') ? ` (one of the languages listed for ${place.name}: ${place.language})` : ''}</li> : <li>🗣️ Learn the language: <strong className="text-white">no Phrasebook pack yet for {place.language}</strong> — nothing wrong is shown instead</li>}
           </ul>

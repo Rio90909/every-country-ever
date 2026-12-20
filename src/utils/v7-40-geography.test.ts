@@ -92,7 +92,7 @@ test('V7.40 temperature missing data is neutral gray with legend entry', () => {
   assert.ok(TEMPERATURE_BINS.some((b) => b.color === TEMPERATURE_MISSING_COLOR && /No estimate/.test(b.label)));
   const tex = read('src/utils/earthTextures.ts');
   assert.doesNotMatch(tex, /place\?\.lat \?\? 0/); // unmapped land is not equator-hot
-  assert.match(read('src/components/LayersPanel.tsx'), /neutral gray = no estimate/);
+  assert.match(read('src/components/LayersPanel.tsx'), /neutral gray = no data/); // V7.50 real climate averages
 });
 
 test('V7.40 Taiwan fill follows map style, never covers its flag', () => {

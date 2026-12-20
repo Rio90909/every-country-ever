@@ -21,7 +21,7 @@ import {
 
 export const MAX_BACKUP_BYTES = 1_048_576; // 1 MB limit
 export const CURRENT_BACKUP_SCHEMA_VERSION = 1;
-export const EARTHQUEST_APP_VERSION = '7.49'; // V7.44: real app version, was stale '5.1'
+export const EARTHQUEST_APP_VERSION = '7.50'; // V7.44: real app version, was stale '5.1'
 
 export interface EarthQuestBackupPayload {
   app: 'EarthQuest';

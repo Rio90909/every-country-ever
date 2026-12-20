@@ -6,7 +6,7 @@ import {
   getPlaceAreaKm2, getPlaceShapePath, isLabelAnchorInsideLand,
 } from '../data/geoIndex';
 
-// V7.49 About: Abkhazia, South Ossetia and Transnistria were the
+// V7.50 Climate: Abkhazia, South Ossetia and Transnistria were the
 // last marker-only places; tapping their land selected Georgia/Moldova.
 const at = (lat: number, lng: number) => findPlaceAtLatLng(lat, lng)?.id ?? null;
 
@@ -50,5 +50,5 @@ test('V7.45 outline areas stay near reported areas (simplified, not survey)', ()
 
 test('V7.45 badge appears exactly once', () => {
   const hud = readFileSync('src/components/TopHud.tsx', 'utf8');
-  assert.equal(hud.split('V7.49 About').length - 1, 1);
+  assert.equal(hud.split('V7.50 Climate').length - 1, 1);
 });

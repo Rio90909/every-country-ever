@@ -1,13 +1,13 @@
 import { Place } from '../types/earthquest';
 import { getBorderDistance, getNeighbourPlaces, getPlaceAreaKm2 } from '../data/geoIndex';
-import { estimateSeasonalTempC } from '../data/temperature';
+import { placeTempC } from '../data/climate'; // V7.50 real climate averages
 import { cultureCardForPlace } from '../data/culture';
 import { phrasePackForLanguage } from '../data/phrasebook';
 
 // Compare Countries (V7.27, big-list #13): side-by-side facts built only
 // from data already verified inside EarthQuest — place fields, measured
-// map geometry area, neighbour graph, the seasonal temperature estimate
-// (labelled an estimate), culture cards and phrasebook packs. Anything
+// map geometry area, neighbour graph, real 1991-2020 country climate
+// averages (estimate only where no real data), culture and phrasebook. Anything
 // missing says so plainly instead of inventing a number.
 
 export function parsePopulationApprox(value: string): number | null {
@@ -39,8 +39,8 @@ export function compareSide(place: Place): CompareSide {
     areaKm2: getPlaceAreaKm2(place.id),
     populationApprox: parsePopulationApprox(place.population),
     neighbours: getNeighbourPlaces(place.id),
-    januaryTempC: estimateSeasonalTempC(place.lat, 0),
-    julyTempC: estimateSeasonalTempC(place.lat, 6),
+    januaryTempC: Math.round(placeTempC(place, 0).tempC),
+    julyTempC: Math.round(placeTempC(place, 6).tempC),
     hello: pack ? `${pack.hello.text} (say: ${pack.hello.say})` : null,
     famousFood: card ? card.food : null,
     famousLandmark: card ? card.landmark : null,

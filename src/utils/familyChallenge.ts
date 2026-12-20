@@ -1,4 +1,4 @@
-// V7.49 About Challenge (big-list #15): 2-4 players, one phone, equal
+// V7.50 Climate Challenge (big-list #15): 2-4 players, one phone, equal
 // turns. Pure logic only — questions come from the existing quiz engine,
 // and a family game never touches Rio's own progress/weak memory.
 import { QuizQuestion } from '../types/earthquest';

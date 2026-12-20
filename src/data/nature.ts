@@ -1,4 +1,4 @@
-// V7.49 About Explorer: rivers, mountain ranges, deserts, oceans/seas.
+// V7.50 Climate Explorer: rivers, mountain ranges, deserts, oceans/seas.
 // Pin = representative learning point on the feature, not its full extent.
 // Lengths/areas are standard rounded reference figures (Britannica river
 // table; CIA World Factbook ocean/range rankings, checked 2026-12-20).

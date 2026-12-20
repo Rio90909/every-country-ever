@@ -10,7 +10,7 @@ import {
   familyTurnPlayerIndex, familyWinners, submitFamilyAnswer,
 } from '../utils/familyChallenge';
 
-// V7.49 About Challenge: 2-4 players pass one phone, equal turns, mixed
+// V7.50 Climate Challenge: 2-4 players pass one phone, equal turns, mixed
 // questions from the same engine as the normal quiz. It does not change
 // Rio's own progress, streak or weak-country memory.
 const PLAYER_COUNTS = [2, 3, 4];

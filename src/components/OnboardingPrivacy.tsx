@@ -1,4 +1,4 @@
-/** V7.49 About, guide, privacy and honest-data notes, shown in Learn.
+/** V7.50 Climate, guide, privacy and honest-data notes, shown in Learn.
  *  Plain facts only: progress lives on this device, no account is needed
  *  to learn/play, and a backup file is the user's to share or keep.
  *  Estimates and snapshots are labelled as what they are — never live. */
@@ -22,7 +22,7 @@ const SECTIONS: Array<{ title: string; body: string[] }> = [
     body: [
       'Borders: some places are disputed or not recognised by every country. EarthQuest shows them so you can learn about them; showing a place or an outline is not a political claim. A few hidden-place outlines are simplified learning outlines, not legal or survey borders.',
       'Leaders and governments are a dated snapshot (checked 19 December 2026), not live news — leaders can change. Population and price-level figures carry their year and source in each place card; where no verified figure exists, EarthQuest says so instead of inventing one.',
-      'Temperature colours are a seasonal learning estimate from latitude and month, not live weather and not measured climate averages. Altitude, oceans and wind make real places differ. Phrasebook words use standard forms; local pronunciation can vary, and listen buttons depend on the voices on your device.',
+      'Temperature colours are real 1991–2020 country climate averages from the World Bank Climate Change Knowledge Portal (CRU data) for 202 of 209 places, averaged over each whole country — not live weather, and a capital can feel different. The 7 places without real data use a labelled latitude estimate. Phrasebook words use standard forms; local pronunciation can vary, and listen buttons depend on the voices on your device.',
       'Flags are drawn inside each place\u2019s own land in Flag Mode. Tiny places get a small enlarged view so you can still see and tap them — that enlarged view is not to the same scale as the globe, and its scale bar tells you the real size.',
     ],
   },

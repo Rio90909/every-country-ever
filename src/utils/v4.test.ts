@@ -184,7 +184,7 @@ test('4.2 Backup validation rejects impossible stats/daily subsets and preserves
 
   // Verify current export version, rollover on import, and undo recovery cleanup isolation
   const v4Obj = buildExportBackupObject(validProgress);
-  assert.equal(v4Obj.appVersion, '7.49');
+  assert.equal(v4Obj.appVersion, '7.50');
   assert.equal(v4Obj.schemaVersion, 1);
 
   const mockUndo = installMockStorage({
